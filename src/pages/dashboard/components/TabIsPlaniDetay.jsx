@@ -104,7 +104,7 @@ const BASE_COLUMN_COUNT = 13
 // Tablo satırı içine sığan, kutu/etiket olmayan sade bir durum seçici —
 // TabIsPlan.jsx'teki (Gantt detay panelindeki) MilestoneStatusControl'ün
 // aynı RPC'yi (set_task_milestone_status) çağıran, satır-içi sıkıştırılmış hâli.
-function InlineMilestoneStatus({ task, onSaved }) {
+export function InlineMilestoneStatus({ task, onSaved }) {
   const [status, setStatus] = useState(task.status)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -153,7 +153,7 @@ function InlineMilestoneStatus({ task, onSaved }) {
 
 // TabIsPlan.jsx'in eski Gantt detay panelindeki modalın birebir aynısı —
 // ilerleme girişi artık yalnızca burada, Detaylı İş Planı'nda yapılıyor.
-function ProgressEntryModal({ task, onClose, onSaved }) {
+export function ProgressEntryModal({ task, onClose, onSaved }) {
   const [quantity, setQuantity] = useState('')
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)

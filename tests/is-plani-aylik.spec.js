@@ -137,19 +137,19 @@ test.describe.serial('Aylık İş Planı arayüzü (canlı, salt okunur)', () =>
 
   test('bölüm geçişi URL’e yazılır ve yenilemede korunur', async ({ page }) => {
     await page.goto(`/dashboard/projeler/${DYB1}/gantt`)
-    const aylikBtn = page.getByRole('button', { name: 'Aylık İş Planı' })
-    await expect(aylikBtn).toBeVisible({ timeout: 20000 })
-    await aylikBtn.click()
+    const views = page.getByRole('combobox', { name: 'Diğer görünümler' })
+    await expect(views).toBeVisible({ timeout: 20000 })
+    await views.selectOption('aylik')
     await expect(page).toHaveURL(/[?&]view=aylik/)
     await expect(page.locator('table.aylik-table')).toBeVisible({ timeout: 20000 })
 
     await page.reload()
     await expect(page).toHaveURL(/[?&]view=aylik/)
     await expect(page.locator('table.aylik-table')).toBeVisible({ timeout: 20000 })
-    await expect(page.getByRole('button', { name: 'Aylık İş Planı' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('combobox', { name: 'Diğer görünümler' })).toHaveValue('aylik')
 
-    await page.getByRole('button', { name: 'Genel İş Planı' }).click()
-    await expect(page).toHaveURL(/[?&]view=gantt/)
+    await page.locator('.is-plani-sections').getByRole('button', { name: 'İş Planı', exact: true }).click()
+    await expect(page).toHaveURL(/[?&]view=sade/)
     await expect(page.locator('table.aylik-table')).toHaveCount(0)
   })
 
