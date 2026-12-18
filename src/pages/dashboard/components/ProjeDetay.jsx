@@ -8,6 +8,7 @@ import {
 } from '../../../utils/exportUtils'
 import TicketListesi from '../../../components/tickets/TicketListesi'
 import ProjeTabSatinAlma from './ProjeTabSatinAlma'
+import MoreTabsSelect from '../../../components/ui/MoreTabsSelect'
 import ProjeTabFinans from './ProjeTabFinans'
 import { supabase } from '../../../lib/supabase'
 import { useAuth } from '../../../context/AuthContext'
@@ -1205,15 +1206,20 @@ export default function ProjeDetay({ projectId, projectName, onBack, initialTab,
           <button onClick={() => setTab('finans')} style={tab === 'finans' ? tabBtnActive : tabBtn}>
             Finans
           </button>
-          <button onClick={() => setTab('tickets')} style={tab === 'tickets' ? tabBtnActive : tabBtn}>
-            Ticket
-          </button>
           <button onClick={() => setTab('raporlar')} style={tab === 'raporlar' ? tabBtnActive : tabBtn}>
             Raporlar
           </button>
-          <button onClick={() => setTab('ekip')} style={tab === 'ekip' ? tabBtnActive : tabBtn}>
-            Ekip
-          </button>
+          {/* Sorunlar (ticket) ve Ekip nadir kullanılır; seçicinin etiketi içindekileri açıkça yazar.
+              Sekme anahtarları (tickets, ekip) aynı, derin bağlantılar çalışır. */}
+          <MoreTabsSelect
+            label="Sorunlar / Ekip"
+            tabs={[
+              { key: 'tickets', label: 'Sorunlar' },
+              { key: 'ekip', label: 'Ekip' },
+            ]}
+            active={tab}
+            onSelect={setTab}
+          />
         </div>
 
         {/* ── Sağ grup: Tarih Navigasyon + Dışa Aktar ── */}

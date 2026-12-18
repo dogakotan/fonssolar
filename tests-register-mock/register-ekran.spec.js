@@ -14,12 +14,11 @@ function assertReadOnly(calls) {
 }
 
 for (const role of Object.keys(EXPECTED_TABS)) {
-  test(`${role}: Register menüsü ve görünen alt sekmeler (Karar 6)`, async ({ page }) => {
+  test(`${role}: Register sayfası ve görünen alt sekmeler (Karar 6)`, async ({ page }) => {
     const calls = []
     await installMock(page, role, { calls })
     await page.goto('/dashboard/register')
-    const nav = page.locator('.sidebar-nav')
-    await expect(nav.getByRole('button', { name: 'Register' })).toBeVisible()
+    // Eski tek "Register" menü öğesi artık menüde yok (Kayıtlar); sayfa adresle açılmaya devam eder.
     const tabs = page.getByRole('tablist', { name: 'Register türleri' }).getByRole('tab')
     await expect(tabs).toHaveText(EXPECTED_TABS[role])
     await expect(page.locator('.register-title')).toHaveText(EXPECTED_TABS[role][0])

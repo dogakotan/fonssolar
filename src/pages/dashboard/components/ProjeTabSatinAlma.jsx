@@ -9,6 +9,7 @@ import ProjeTabAylikPlan from './ProjeTabAylikPlan'
 import ProjeTabFaturaKesilecekler, { BekleyenDegisikliklerPanel } from './ProjeTabFaturaKesilecekler'
 import ProjeTabRiskler from './ProjeTabRiskler'
 import { buildMaterialListRows } from '../../../utils/satinAlma'
+import MoreTabsSelect from '../../../components/ui/MoreTabsSelect'
 
 // activeSubTab/onSubTabChange kontrollüyse (ProjeDetay — Genel Proje'deki Riskler
 // kartından "riskler" alt-sekmesine deep-link yapabilsin ve bildirimden gelen bir
@@ -104,22 +105,24 @@ export default function ProjeTabSatinAlma({
   // kaldırıldı, bkz. ProjeDetay.jsx) buraya taşındı — ikisi de rol kısıtı olmadan
   // (siteChiefView dahil tüm roller) görünür, tek fark siteChiefView'da
   // Onay Bekleyenler/Teklif-Pazarlık-Sipariş/Aylık Plan'ın hâlâ gizli kalması.
+  // Sade şerit: üç ana sekme (Talepler, Malzeme Listesi, Onaylar), seyrek kullanılanlar "Diğer"
+  // listesinde. Onaylar tek sekmede iki kuyruğu birlikte gösterir: admin için bekleyen talepler
+  // (eski "Onay Bekleyenler") ve malzeme listesi değişiklik talepleri.
   const TABS = [
     { key: 'talepler', label: 'Talepler' },
-    ...(isAdmin ? [{ key: 'onay', label: 'Onay Bekleyenler' }] : []),
-    ...(canManageProcurement ? [{ key: 'surec', label: 'Teklif / Pazarlık / Sipariş' }] : []),
-    ...(canManageProcurement ? [{ key: 'aylik-plan', label: 'Aylık Satın Alma Planı' }] : []),
     { key: 'malzeme', label: 'Malzeme Listesi' },
-    { key: 'riskler', label: 'Riskler' },
-    // Malzeme değişikliği/ekleme onay kuyruğu — "Onay Bekleyenler"den (yalnızca admin,
-    // eski satın alma talebi zinciri için) ayrı: bu proje yöneticisine de açık, çünkü
-    // approver_role artık bazı talepleri ona yönlendiriyor (bkz. 09.09.2026 değişikliği).
     ...(canManageProcurement ? [{ key: 'onaylar', label: 'Onaylar' }] : []),
+    ...(canManageProcurement ? [{ key: 'surec', label: 'Teklif / Pazarlık / Sipariş', more: true }] : []),
+    ...(canManageProcurement ? [{ key: 'aylik-plan', label: 'Aylık Satın Alma Planı', more: true }] : []),
+    { key: 'riskler', label: 'Riskler', more: true },
   ]
+  const primaryTabs = TABS.filter(t => !t.more)
+  const moreTabs = TABS.filter(t => t.more)
 
   // localStorage'dan gelen sekme farklı bir rolden/görünümden kalmış olabilir —
   // geçerli değilse varsayılana düş (bkz. TabFinans.jsx'teki aynı desen).
   useEffect(() => {
+    if (tab === 'onay' && canManageProcurement) { setTab('onaylar'); return }
     if (!TABS.some(t => t.key === tab)) setTab(defaultTab)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin, canManageProcurement])
@@ -136,8 +139,8 @@ export default function ProjeTabSatinAlma({
           buraya taşınınca şantiye şefinin bunlara erişebilmesi için TABS zaten
           Onay Bekleyenler/Teklif-Pazarlık-Sipariş/Aylık Plan'ı bu rolde filtreliyor,
           yalnızca Talepler/Malzeme Listesi/Riskler kalıyor. */}
-      <div style={{ display: 'flex', gap: 0, marginBottom: 20, borderBottom: '2px solid var(--color-border-md)' }}>
-        {TABS.map(t => (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 0, marginBottom: 20, borderBottom: '2px solid var(--color-border-md)' }}>
+        {primaryTabs.map(t => (
           <button key={t.key} onClick={() => setTab(t.key)} style={{
             background: 'none', border: 'none', padding: '10px 22px',
             fontSize: 14, fontWeight: tab === t.key ? 600 : 400,
@@ -149,6 +152,7 @@ export default function ProjeTabSatinAlma({
             {t.label}
           </button>
         ))}
+        <MoreTabsSelect label={moreTabs.map(t => t.label.split(' / ')[0]).join(' / ')} tabs={moreTabs} active={tab} onSelect={setTab} />
       </div>
       {tab === 'talepler' && (
         <TabSatinAlmaTalepListesi
@@ -182,7 +186,6 @@ export default function ProjeTabSatinAlma({
           onGoTab={target => { if (target === 'satin-alma') setTab('talepler'); else onGoTab?.(target) }}
         />
       )}
-      {tab === 'onay' && isAdmin && <TabSatinAlmaOnayKuyrugu projectId={projectId} filterDate={filterDate} onChanged={refresh} procurement={procurement} refreshKey={refreshKey} />}
       {tab === 'surec' && canManageProcurement && (
         <TabSatinAlmaTalepListesi
           projectId={projectId}
@@ -198,7 +201,16 @@ export default function ProjeTabSatinAlma({
         <ProjeTabAylikPlan projectId={projectId} onOpenRequest={openLinkedRequest} />
       )}
       {tab === 'onaylar' && canManageProcurement && (
-        <BekleyenDegisikliklerPanel items={reviewablePendingChanges} onReviewed={refresh} />
+        <>
+          {isAdmin && (
+            <>
+              <h3 className="section-subtitle">Onay bekleyen talepler</h3>
+              <TabSatinAlmaOnayKuyrugu projectId={projectId} filterDate={filterDate} onChanged={refresh} procurement={procurement} refreshKey={refreshKey} />
+              <h3 className="section-subtitle">Malzeme listesi değişiklikleri</h3>
+            </>
+          )}
+          <BekleyenDegisikliklerPanel items={reviewablePendingChanges} onReviewed={refresh} />
+        </>
       )}
     </div>
   )
