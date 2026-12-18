@@ -236,6 +236,7 @@ function CategoryBulletRow({ item }) {
 }
 
 function DetailRow({ label, value, tone }) {
+  if (!value || value === '—') return null
   return (
     <div className="project-detail-row">
       <span>{label}</span>
@@ -708,7 +709,7 @@ export default function ProjectOverviewDashboard({
             { label: 'İlerleme Yapılan Kalem', value: progressItems.filter(i => Number(i.pct) > 0).length ? `${progressItems.filter(i => Number(i.pct) > 0).length} kalem` : '—' },
             { label: 'Rapor Tarihi', value: report ? fmtDate(report.report_date) : '—' },
             { label: 'Gönderen', value: report?.creator_name || '—' },
-          ].map(item => (
+          ].filter(item => item.value !== '—').map(item => (
             <div key={item.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 0', borderBottom: '1px solid #f1f5f9' }}>
               <span style={{ fontSize: 12, color: 'var(--color-text)', fontWeight: 500 }}>{item.label}</span>
               <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text)', textAlign: 'right', maxWidth: '55%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.value}</span>

@@ -10,7 +10,7 @@ const Dashboard = lazy(() => import('../pages/dashboard'))
 function DashboardFallback() {
   return (
     <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#f8fafc', color: '#64748b', fontSize: 14 }}>
-      Dashboard yükleniyor…
+      Yükleniyor…
     </div>
   )
 }
