@@ -68,7 +68,36 @@ export function sectionBadge(itemKeys, counts) {
   return n > 0 ? n : null
 }
 
-// İlk girişte açık bölümler: günlük kullanılanlar. Register bölümleri (proje-kontrol, dokuman, ticari) kapalı başlar.
+// Sade menü düzeni (ön yüzde): günlük sayfalar başlıksız en üstte, register sayfaları iki kapalı bölümde,
+// yönetim en altta. Rol erişimi yine veritabanından (role_sidebar_items) gelir; burası yalnızca sıra ve gruplama.
+// Burada olmayan bir anahtar başlıksız grubun sonuna eklenir.
+export const MENU_LAYOUT = [
+  { key: null, label: null, items: [
+    'genel', 'projeler', 'is-plani', 'rapor-listesi', 'satin-alma', 'teklif-pazarlik-siparis',
+    'finans', 'odemeler', 'tickets', 'bildirimler',
+  ] },
+  { key: 'proje-kontrol', label: 'Proje Kontrol', items: [
+    'register-rfi', 'register-action', 'register-decision', 'register-risk', 'register-interface',
+    'register-change', 'register-claim',
+  ] },
+  { key: 'dokuman', label: 'Doküman ve Onaylar', items: [
+    'register-document', 'register-drawing', 'register-submittal', 'register-material-approval',
+  ] },
+  { key: 'yonetim', label: 'Yönetim', items: ['proje-ekle', 'kullanicilar'] },
+]
+
+// visibleKeys: rolün görebildiği menü anahtarları. Dönüş groupSidebarItems ile aynı biçimde; boş grup yok.
+export function layoutSidebarItems(visibleKeys, layout = MENU_LAYOUT) {
+  const visible = new Set(visibleKeys)
+  const placed = new Set(layout.flatMap(g => g.items))
+  const groups = layout.map(g => ({ key: g.key, label: g.label, items: g.items.filter(k => visible.has(k)) }))
+  const extra = visibleKeys.filter(k => !placed.has(k))
+  const top = groups.find(g => g.key === null)
+  if (top) top.items.push(...extra)
+  return groups.filter(g => g.items.length > 0)
+}
+
+// İlk girişte açık bölümler. Register bölümleri (proje-kontrol, dokuman, ticari) kapalı başlar.
 export const DEFAULT_OPEN_SECTIONS = ['proje', 'satinalma-finans', 'iletisim', 'yonetim']
 
 // Açık bölümler. stored: tarayıcıda saklanan liste (yoksa null → varsayılan). Etkin sayfa kapalı bir bölümdeyse

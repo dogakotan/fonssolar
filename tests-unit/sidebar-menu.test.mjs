@@ -141,3 +141,17 @@ test('durum süzgeci', () => {
   assert.equal(filterByStatus(rows, 'açık').length, 2)
   assert.equal(filterByStatus(rows, '').length, 3)
 })
+
+test('layoutSidebarItems: günlük sayfalar üstte, register iki bölümde, yönetim altta', async () => {
+  const { layoutSidebarItems } = await import('../src/lib/menu/sidebarMenu.js')
+  const admin = ['genel', 'projeler', 'register-rfi', 'register-claim', 'register-document', 'satin-alma',
+    'finans', 'tickets', 'bildirimler', 'proje-ekle', 'kullanicilar', 'bilinmeyen']
+  assert.deepEqual(layoutSidebarItems(admin), [
+    { key: null, label: null, items: ['genel', 'projeler', 'satin-alma', 'finans', 'tickets', 'bildirimler', 'bilinmeyen'] },
+    { key: 'proje-kontrol', label: 'Proje Kontrol', items: ['register-rfi', 'register-claim'] },
+    { key: 'dokuman', label: 'Doküman ve Onaylar', items: ['register-document'] },
+    { key: 'yonetim', label: 'Yönetim', items: ['proje-ekle', 'kullanicilar'] },
+  ])
+  assert.deepEqual(layoutSidebarItems(['genel', 'bildirimler']), [{ key: null, label: null, items: ['genel', 'bildirimler'] }])
+  assert.deepEqual(layoutSidebarItems([]), [])
+})

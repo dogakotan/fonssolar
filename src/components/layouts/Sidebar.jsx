@@ -3,10 +3,11 @@ import { createPortal } from 'react-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useRegisterAlerts } from '../../hooks/useRegisterAlerts'
 import {
-  REGISTER_MENU_ITEMS, groupSidebarItems, menuBadge, sectionBadge, openSectionsFor, toggleSection,
+  REGISTER_MENU_ITEMS, MENU_LAYOUT, layoutSidebarItems, menuBadge, sectionBadge, openSectionsFor, toggleSection,
 } from '../../lib/menu/sidebarMenu'
 
 const OPEN_SECTIONS_KEY = 'sidebar-open-sections'
+const MENU_SECTION_OF = Object.fromEntries(MENU_LAYOUT.flatMap(g => g.items.map(k => [k, g.key])))
 
 const svg = children => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">{children}</svg>
@@ -45,7 +46,7 @@ export default function Sidebar({ active, onTab, onLogout, isOpen }) {
 
   // Açılır-kapanır bölümler: ilk girişte günlük bölümler açık, register bölümleri kapalı (DEFAULT_OPEN_SECTIONS);
   // etkin sayfa kapalı bir bölüme geçince o bölüm açılır. Kullanıcının seçimi tarayıcıda saklanır.
-  const activeSection = navigation?.sectionOf?.[active] || null
+  const activeSection = MENU_SECTION_OF[active] || null
   const [openSections, setOpenSections] = useState(() => {
     let stored = null
     try { stored = JSON.parse(localStorage.getItem(OPEN_SECTIONS_KEY)) } catch {}
@@ -215,7 +216,7 @@ export default function Sidebar({ active, onTab, onLogout, isOpen }) {
   if (navigation && !sidebarKeys.includes('bildirimler')) sidebarKeys.push('bildirimler')
   const hasRegisterPages = sidebarKeys.some(k => k in REGISTER_MENU_ITEMS)
   const visibleKeys = sidebarKeys.filter(k => itemByKey.has(k) && !(k === 'register' && hasRegisterPages))
-  const groups = groupSidebarItems(visibleKeys, navigation?.sectionOf, navigation?.sidebarSections)
+  const groups = layoutSidebarItems(visibleKeys)
 
   function renderItem(key) {
     const item = itemByKey.get(key)
