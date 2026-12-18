@@ -375,7 +375,8 @@ export default function TabProjeYonetimi({ onViewProject }) {
                             <button
                               onClick={() => handleDelete(p)}
                               disabled={isDel || isExp}
-                              style={{ padding: '4px 10px', background: 'transparent', color: 'var(--color-danger)', border: '1px solid var(--color-danger)', borderRadius: 'var(--radius-md)', fontSize: 12, fontWeight: 500, cursor: isDel ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: isDel ? 0.6 : 1 }}
+                              title="Projeyi kalıcı olarak sil"
+                              style={{ marginLeft: 18, padding: '4px 6px', background: 'transparent', color: 'var(--color-muted)', border: 'none', fontSize: 12, textDecoration: 'underline', cursor: isDel ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: isDel ? 0.6 : 1 }}
                             >
                               {isDel ? '…' : 'Sil'}
                             </button>
