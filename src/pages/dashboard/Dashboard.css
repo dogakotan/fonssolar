@@ -39,7 +39,9 @@
   flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto;
   transition: width 0.2s ease, padding 0.2s ease;
   overflow-x: hidden;
+  scrollbar-width: none;
 }
+.sidebar::-webkit-scrollbar { display: none; }
 
 .sidebar-brand {
   display: flex; align-items: center; gap: 0.625rem;
