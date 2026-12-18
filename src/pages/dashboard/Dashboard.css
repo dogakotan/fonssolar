@@ -2261,3 +2261,4 @@ th.aylik-col-detay { color: var(--color-primary) !important; user-select: none; 
 .msp-legend.is-top { margin: 0 0 8px; }
 /* Sağ alttaki asistan düğmesi sayfanın son satırlarını/sütunlarını kapatmasın */
 .dash-content { padding-bottom: 96px; }
+.msp-shift-date{height:28px;border:1px solid #cbd5e1;border-radius:6px;padding:0 6px;font:inherit;font-size:13px}

@@ -3,7 +3,7 @@ import { supabase } from '../../../lib/supabase'
 import { splitTaskName } from '../../../utils/taskName'
 import { buildGroupTree, collectNodeTasks } from './TabIsPlan'
 import { useAuth } from '../../../context/AuthContext'
-import { addDays, daysInclusive, formatDate, isTaskLate, todayKey, toKey } from '../../../lib/isPlan'
+import { addDays, diffDays, daysInclusive, formatDate, isTaskLate, todayKey, toKey } from '../../../lib/isPlan'
 import {
   ZOOM_LEVELS, barGeometry, chartRange, durationText, endFromDuration, flattenTree, headerTier,
   isMilestone, nextTaskCode, parseDateInput, parseDuration, parsePredecessors, predecessorText,
@@ -59,6 +59,8 @@ export default function TabIsPlaniProje({ tasks, project, projectId, asOf, onCha
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null) // { type: 'error'|'ok', text }
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [shiftDate, setShiftDate] = useState('')
+  const [shiftAsk, setShiftAsk] = useState(false)
   const cancelRef = useRef(false)
   const [zoom, setZoom] = useState(readZoom)
   const [collapsed, setCollapsed] = useState(new Set())
@@ -230,6 +232,34 @@ export default function TabIsPlaniProje({ tasks, project, projectId, asOf, onCha
     await afterWrite(`"${code}" kodlu yeni görev eklendi. Adını değiştirmek için hücreye çift tıklayın.`)
   }
 
+  const firstStart = useMemo(() => tasks.map(t => t.planned_start).filter(Boolean).sort()[0] || null, [tasks])
+  const shiftDelta = shiftDate && firstStart ? diffDays(shiftDate, firstStart) : 0
+
+  async function shiftProject() {
+    if (!shiftDelta) return
+    setBusy(true)
+    let failed = null
+    for (const t of tasks) {
+      if (!t.planned_start || !t.planned_end) continue
+      const { error } = await supabase.from('project_tasks').update({
+        planned_start: addDays(t.planned_start, shiftDelta),
+        planned_end: addDays(t.planned_end, shiftDelta),
+      }).eq('id', t.id)
+      if (error) { failed = error.message; break }
+    }
+    if (!failed && project?.start_date) {
+      const upd = { start_date: addDays(project.start_date, shiftDelta) }
+      if (project.target_date) upd.target_date = addDays(project.target_date, shiftDelta)
+      const { error } = await supabase.from('projects').update(upd).eq('id', projectId)
+      if (error) failed = error.message
+    }
+    setBusy(false)
+    setShiftAsk(false)
+    setShiftDate('')
+    if (failed) { setMessage({ type: 'error', text: `Kaydırma yarım kaldı: ${failed}. Sayfayı yenileyip plana bakın.` }); await afterWrite(); return }
+    await afterWrite(`Plan ${Math.abs(shiftDelta)} gün ${shiftDelta > 0 ? 'ileri' : 'geri'} kaydırıldı.`)
+  }
+
   async function deleteSelected() {
     if (selectedRow?.kind !== 'task') return
     setBusy(true)
@@ -379,6 +409,15 @@ export default function TabIsPlaniProje({ tasks, project, projectId, asOf, onCha
               {editMode && (
                 <>
                   <button type="button" disabled={!selectedRow || busy} title={selectedRow ? 'Seçili satırın grubuna yeni görev ekler' : 'Önce bir satır seçin'} onClick={addTask}>+ Görev ekle</button>
+                  <input type="date" className="msp-shift-date" value={shiftDate} title="Planın ilk görevi bu tarihe gelecek şekilde tüm görevleri kaydırır" onChange={e => { setShiftDate(e.target.value); setShiftAsk(false) }} />
+                  {shiftAsk ? (
+                    <>
+                      <button type="button" className="is-danger" disabled={busy} onClick={shiftProject}>Evet, {Math.abs(shiftDelta)} gün {shiftDelta > 0 ? 'ileri' : 'geri'} kaydır</button>
+                      <button type="button" onClick={() => setShiftAsk(false)}>Vazgeç</button>
+                    </>
+                  ) : (
+                    <button type="button" disabled={!shiftDelta || busy} title="Tüm görevlerin tarihini, süreleri koruyarak kaydırır" onClick={() => setShiftAsk(true)}>Proje başlangıcını kaydır</button>
+                  )}
                   {confirmDelete ? (
                     <>
                       <button type="button" className="is-danger" disabled={busy} onClick={deleteSelected}>Evet, sil</button>
