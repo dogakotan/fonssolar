@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { loginUi, signIn } from './helpers.js'
 
-// Genel/Detaylı İş Planı hiyerarşi ayrımının gerçek gruplama mantığı
+// Zaman Çizelgesi/Liste hiyerarşi ayrımının gerçek gruplama mantığı
 // (buildGroupTree, group_label'daki " › " ayracına göre çok seviyeli ağaç)
 // hiç test kapsamında değildi — CLAUDE.md'nin belgelediği 09.09.2026 (7-8. tur)
 // regresyonunu doğrudan doğrular: Genel İş Planı bir ara sürümde group_label'ın
@@ -72,44 +72,39 @@ test.describe.serial('İş Planı hiyerarşi gruplaması (buildGroupTree)', () =
     expect(error).toBeNull()
   })
 
-  test('Genel İş Planı çok seviyeli group_label\'ı tek kovaya indirgemeden, her dalı ayrı başlık olarak gösterir', async ({ page }) => {
+  test('Liste çok seviyeli group_label\'ı tek kovaya indirgemeden, her dalı ayrı başlık olarak gösterir', async ({ page }) => {
     await loginUi(page, process.env.TEST_ADMIN_EMAIL, process.env.TEST_ADMIN_PASSWORD)
     await openMenu(page, 'Projeler')
     await page.getByText('Ege Enerji İzmir GES TEST', { exact: true }).first().click()
     await page.getByRole('main').getByRole('button', { name: 'İş Planı', exact: true }).click()
+    await page.locator('.is-plani-sections').getByRole('button', { name: 'Liste', exact: true }).click()
 
     // Üst segment: 3 görevin tamamını kapsayan tek bir kök başlık.
-    await expect(page.getByRole('button', { name: new RegExp(`${TOP}\\b.*3 görev`) })).toBeVisible()
+    await expect(page.getByRole('button', { name: new RegExp(`${TOP}\\b.*3 iş`) })).toBeVisible()
 
     // İki ayrı inverter dalı — REGRESYONDA bu ikisi hiç render edilmiyordu,
     // tüm görevler doğrudan kök başlığın altına düz listeleniyordu.
-    await expect(page.getByRole('button', { name: new RegExp(`${INV1}\\b.*2 görev`) })).toBeVisible()
-    await expect(page.getByRole('button', { name: new RegExp(`${INV2}\\b.*1 görev`) })).toBeVisible()
+    await expect(page.getByRole('button', { name: new RegExp(`${INV1}\\b.*2 iş`) })).toBeVisible()
+    await expect(page.getByRole('button', { name: new RegExp(`${INV2}\\b.*1 iş`) })).toBeVisible()
 
     // Aynı isimli ("AC") iki farklı yaprak düğüm — biri Inverter-1, biri
     // Inverter-2 altında — birbirine karışmadan İKİ AYRI başlık olarak
     // görünmeli (regresyonda tek bir düz kova olduğundan bu ayrım hiç yoktu).
-    await expect(page.getByRole('button', { name: new RegExp(`${AC}\\b.*1 görev`) })).toHaveCount(2)
-    await expect(page.getByRole('button', { name: new RegExp(`${DC}\\b.*1 görev`) })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: new RegExp(`${AC}\\b.*1 iş`) })).toHaveCount(2)
+    await expect(page.getByRole('button', { name: new RegExp(`${DC}\\b.*1 iş`) })).toHaveCount(1)
   })
 
-  test('Detaylı İş Planı da aynı hiyerarşiyi (aynı buildGroupTree ağacını) kullanır', async ({ page }) => {
+  test('Zaman Çizelgesi de aynı hiyerarşiyi (aynı buildGroupTree ağacını) özet görev olarak gösterir', async ({ page }) => {
     await loginUi(page, process.env.TEST_ADMIN_EMAIL, process.env.TEST_ADMIN_PASSWORD)
     await openMenu(page, 'Projeler')
     await page.getByText('Ege Enerji İzmir GES TEST', { exact: true }).first().click()
     await page.getByRole('main').getByRole('button', { name: 'İş Planı', exact: true }).click()
-    await page.getByRole('button', { name: 'Detaylı İş Planı', exact: true }).click()
-
-    // TabIsPlaniDetay.jsx'teki grup başlıkları da Genel'le AYNI buildGroupTree
-    // ağacını kullanır — yalnızca "X görev | %Y" yerine "X görev · %Y" gösterir
-    // (bkz. buildDetayRows). Aynı locator deseni, generic getByText yerine
-    // buton bazlı — TOP metni ayrıca kapalı bir <select><option> içinde de
-    // (grup filtre dropdown'u) geçtiğinden getByText o gizli option'ı
-    // yakalayıp yanlış pozitif/negatife yol açabiliyordu.
-    await expect(page.getByRole('button', { name: new RegExp(`${TOP}\\b.*3 görev`) })).toBeVisible()
-    await expect(page.getByRole('button', { name: new RegExp(`${INV1}\\b.*2 görev`) })).toBeVisible()
-    await expect(page.getByRole('button', { name: new RegExp(`${INV2}\\b.*1 görev`) })).toBeVisible()
-    await expect(page.getByRole('button', { name: new RegExp(`${AC}\\b.*1 görev`) })).toHaveCount(2)
-    await expect(page.getByRole('button', { name: new RegExp(`${DC}\\b.*1 görev`) })).toHaveCount(1)
+    await page.locator('.is-plani-sections').getByRole('button', { name: 'Zaman Çizelgesi', exact: true }).click()
+    const table = page.getByRole('table', { name: 'Zaman çizelgesi' })
+    await expect(table.locator('.msp-toggle').filter({ hasText: new RegExp(`^.${TOP}$`) })).toHaveCount(1)
+    await expect(table.locator('.msp-toggle').filter({ hasText: new RegExp(`^.${INV1}$`) })).toHaveCount(1)
+    await expect(table.locator('.msp-toggle').filter({ hasText: new RegExp(`^.${INV2}$`) })).toHaveCount(1)
+    await expect(table.locator('.msp-toggle').filter({ hasText: new RegExp(`^.${AC}$`) })).toHaveCount(2)
+    await expect(table.locator('.msp-toggle').filter({ hasText: new RegExp(`^.${DC}$`) })).toHaveCount(1)
   })
 })

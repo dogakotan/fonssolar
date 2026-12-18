@@ -20,7 +20,7 @@ function ganttFixture() {
   return { authorized: true, project: { id: 'kurgu-izmir', name: 'Kurgu İzmir GES', start_date: '2026-10-01', target_date: '2027-03-31' }, tasks, task_progress: {} }
 }
 
-test('İş Planı Liste görünümü: süzgeçler, gecikme, diğer görünümler', async ({ page }) => {
+test('İş Planı Liste görünümü: süzgeçler, gecikme; eski görünümler kalktı', async ({ page }) => {
   await installMock(page, 'proje_yoneticisi', { calls: [], menu: 'bolumlu' })
   await page.route(/rpc\/get_project_gantt/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ganttFixture()) }))
   await page.goto('/dashboard/projeler/kurgu-izmir/gantt?view=sade')
@@ -31,9 +31,10 @@ test('İş Planı Liste görünümü: süzgeçler, gecikme, diğer görünümler
   await expect(table).toContainText('18 gün gecikti')
   await page.getByRole('button', { name: /^Geciken/ }).click()
   await expect(table.locator('.isp-row:not(.isp-header)')).toHaveCount(3)
-  await page.getByRole('combobox', { name: 'Diğer görünümler' }).selectOption('detay')
-  await expect(page).toHaveURL(/[?&]view=detay/)
-  await expect(page.getByRole('heading', { name: 'Detaylı İş Planı' })).toBeVisible()
+  // Yalnız üç görünüm kaldı; eski Gantt/Detaylı adresleri son kullanılan görünüme (burada Liste) düşer.
+  await expect(page.locator('.is-plani-sections button')).toHaveText(['Zaman Çizelgesi', 'Liste', 'Aylık Plan'])
+  await page.goto('/dashboard/projeler/kurgu-izmir/gantt?view=detay')
+  await expect(page.getByRole('table', { name: 'İş planı' })).toBeVisible()
 })
 
 const DEPS = [

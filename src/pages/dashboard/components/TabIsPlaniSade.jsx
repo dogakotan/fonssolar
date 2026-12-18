@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { splitTaskName } from '../../../utils/taskName'
 import { buildGroupTree, collectNodeTasks } from './TabIsPlan'
-import { InlineMilestoneStatus, ProgressEntryModal } from './TabIsPlaniDetay'
+import { InlineMilestoneStatus, ProgressEntryModal } from './IsPlaniIlerleme'
 import { computeSapma, diffDays, formatDate, isTaskLate, toKey } from '../../../lib/isPlan'
 
 // Sade İş Planı (18.12.2026): Genel (Gantt) ile Detaylı tablonun yerine varsayılan tek görünüm.
@@ -144,7 +144,7 @@ export default function TabIsPlaniSade({ tasks, project, asOf, canAddProgress = 
       <button key={`g-${node.key}`} type="button" className={`isp-group depth-${Math.min(node.depth, 2)}`} aria-expanded={open}
         onClick={() => toggle(node.key)} style={{ paddingLeft: 12 + node.depth * 16 }}>
         <span className="isp-caret">{open ? '▾' : '▸'}</span>
-        <span>{node.label}</span>
+        <span>{node.label}</span>{' '}
         <small>{all.length} iş · %{avg}</small>
       </button>,
       ...(open ? [...node.tasks.map(t => renderTask(t, node.depth + 1)), ...node.childList.flatMap(renderNode)] : []),

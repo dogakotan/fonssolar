@@ -191,19 +191,13 @@ test.describe.serial('İş planından manuel ilerleme', () => {
     await loginUi(page, process.env.TEST_IZMIR_EMAIL, process.env.TEST_IZMIR_PASSWORD)
 
     await page.getByText('İş Planı', { exact: true }).first().click()
-    await expect(page.getByText('Gantt İş Planı', { exact: true })).toBeVisible()
-    await page.getByText(task.task_name, { exact: false }).first().click()
-    // 02.09.2026: ilerleme girme/durum güncelleme Genel (Gantt) görünümünden kaldırıldı,
-    // "Detaylı İş Planı" görünümüne taşındı — Genel'de artık yalnızca salt-okunur detay +
-    // yönlendirme ipucu var (bkz. CLAUDE.md, TabIsPlan.jsx/TabIsPlaniDetay.jsx).
-    await expect(page.getByText('İlerleme girmek / durum güncellemek için "Detaylı İş Planı" görünümüne geçin.', { exact: true })).toBeVisible()
+    // 18.12.2026: ilerleme girişi İş Planı > Liste görünümünde (Zaman Çizelgesi salt okunur).
+    await page.locator('.is-plani-sections').getByRole('button', { name: 'Liste', exact: true }).click()
+    const detailRow = page.locator('.isp-row').filter({ hasText: task.task_name })
+    await expect(detailRow.getByRole('button', { name: 'İlerleme gir', exact: true })).toBeVisible()
     if (riskTask?.task_name) {
-      await expect(page.getByText(new RegExp(`${riskTask.task_name} \\(.+\\)`)).first()).toBeVisible()
+      await expect(page.locator('.isp-row').filter({ hasText: riskTask.task_name }).first()).toContainText('gecikti')
     }
-
-    await page.getByRole('button', { name: 'Detaylı İş Planı', exact: true }).click()
-    const detailRow = page.getByRole('row').filter({ hasText: task.task_name })
-    await expect(detailRow.getByRole('button', { name: '+ İlerleme Gir', exact: true })).toBeVisible()
 
     await page.getByText('Tickets', { exact: true }).first().click()
     await page.getByRole('button', { name: '+ Yeni Ticket', exact: true }).click()
