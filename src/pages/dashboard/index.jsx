@@ -28,7 +28,6 @@ const TabKullanicilar = lazy(() => import('./components/TabKullanicilar'))
 const TabIsPlan = lazy(() => import('./components/TabIsPlan'))
 const TabBildirimler = lazy(() => import('./components/TabBildirimler'))
 const TabRegister = lazy(() => import('./components/register/TabRegister'))
-const RegisterAlertCards = lazy(() => import('./components/register/RegisterAlertCards'))
 const ProjeDetay = lazy(() => import('./components/ProjeDetay'))
 const TabProjeYonetimi = lazy(() => import('./components/TabProjeYonetimi'))
 const DailyReportForm = lazy(() => import('../../components/daily-report/DailyReportForm'))
@@ -450,7 +449,8 @@ export default function Dashboard() {
           <PageTabs active={activeTab} sidebarItems={navigation?.sidebarItems || []} onTab={handleTabChange} />
         )}
         <Suspense fallback={<div style={{ padding: 24, color: 'var(--color-muted)', fontSize: 13 }}>Yükleniyor…</div>}>
-        {activeTab === 'genel'        && <RegisterAlertCards onNavigate={handleTabChange} />}
+        {/* Register uyarı kartları Kayıtlar menüden gizlendiği için Genel Bakış'ta gösterilmiyor (18.12.2026).
+            Geri almak için: {activeTab === 'genel' && <RegisterAlertCards onNavigate={handleTabChange} />} */}
         {activeTab === 'genel'        && role === 'santiye_sefi' && (
           <TabSantiyeSefi
             key={reportViewKey}

@@ -95,11 +95,14 @@ Kullanıcı `/graphify` yazarsa önce Skill tool'u `skill: "graphify"` ile çağ
   `isMuhasebe`, `navigation`). `loading` yalnızca ilk oturum çözümlemesinde true olur
   (token yenilemesinde tüm Dashboard'u unmount etmesin diye).
 - **Sayfalar:** her menü sayfası bir `Tab*.jsx`; proje içi sekmeler
-  `src/pages/dashboard/components/ProjeTab*.jsx` (`ProjeDetay.jsx` 7 sekme: Genel Proje,
-  İş Planı, Satın Alma, Finans, Ticket, Raporlar, Ekip). Ağır sekmeler `React.lazy`.
+  `src/pages/dashboard/components/ProjeTab*.jsx` (`ProjeDetay.jsx` 4 ana sekme: Genel Proje,
+  İş Planı, Satın Alma, Finans; Ticket, Raporlar ve Ekip sondaki "Diğer" seçicisinde,
+  `src/components/ui/MoreTabsSelect.jsx`). Sekme anahtarları ve derin bağlantılar aynı.
+  Ağır sekmeler `React.lazy`.
 - **Sol menü:** `src/components/layouts/Sidebar.jsx` + `src/lib/menu/sidebarMenu.js`. En fazla
-  8 öğe, bölüm başlığı yok (`MENU_GROUPS`): Genel Bakış, Projeler, İş Planı ve Raporlar,
-  Satın Alma, Finans, Kayıtlar (11 register), Talepler, Yönetim. Bir öğedeki sayfalar
+  7 öğe, bölüm başlığı yok (`MENU_GROUPS`): Genel Bakış, Projeler, İş Planı ve Raporlar,
+  Satın Alma, Finans, Talepler, Yönetim. Kayıtlar (11 register) grubu `hidden: true` ile
+  menüde gizli; sayfaları adresle açılır ve sekme şeridi görünür. Bir öğedeki sayfalar
   sayfanın üstünde sekme olarak görünür (`index.jsx` `PageTabs`); her sayfanın kendi adresi
   (`/dashboard/odemeler`, `/dashboard/register-rfi`…) aynen kalır. Bildirimler menüde yok,
   zildeki "Tümünü gör" ile açılır. `sidebar_sections`/`role_sidebar_items.section_key`
@@ -171,9 +174,10 @@ Cron (hafta içi 06:00) rapor hatırlatması atar.
 - **Kurallar:** talep tek kalemlidir; talep kodu (`request_no`, `SAT-YYYY-NNN`) yıl
   bazlı Postgres SEQUENCE'ten sunucuda üretilir; talep aşamasında tutar ₺0 (fiyat
   faturada girilir).
-- Satın Alma alt sekmeleri: Talepler, Malzeme Listesi (BOM), Riskler, Onaylar
-  (BOM değişiklik onayları), admin için Onay Bekleyenler, PM/admin için
-  Teklif/Pazarlık/Sipariş ve Aylık Satın Alma Planı.
+- Satın Alma alt sekmeleri: ana şeritte Talepler, Malzeme Listesi ve (PM/admin) Onaylar.
+  Onaylar, admin için onay bekleyen talepleri ve BOM değişiklik onaylarını tek sayfada
+  toplar (eski `onay` anahtarı `onaylar`'a yönlenir). "Diğer" seçicisinde
+  Teklif/Pazarlık/Sipariş, Aylık Satın Alma Planı (PM/admin) ve Riskler.
 - **BOM planlanan miktar** üç yoldan değişir: onaylı talebin aşımı (otomatik,
   `procurement_item_adjustments`), onaylı değişiklik talebi
   (`create/review_procurement_item_change_request`) ve yeni kalem talebi
@@ -281,7 +285,9 @@ kaldırıldı; geri eklenmesi önerilirse kararı hatırlat.
 **18.12.2026 (`sadelestirme`)** — Sadeleştirme turu, veritabanına dokunmadan:
 - CLAUDE.md 240 KB'tan kısa güncel özete indi; eski tam not seti
   `docs/gecmis/claude-md-arsiv-2026-12-18.md`'de.
-- Menü 23 öğeden en fazla 8 öğeye indi (yukarıdaki "Sol menü"). Menü bölüm sorgusu
+- Menü 23 öğeden en fazla 7 öğeye indi (yukarıdaki "Sol menü"); Kayıtlar ve register
+  uyarı kartları gizlendi, veri ve adresler duruyor.
+- Proje detayı 7 sekmeden 4 + "Diğer"e, Satın Alma alt sekmeleri 7'den 3 + "Diğer"e indi. Menü bölüm sorgusu
   `AuthContext`'ten kaldırıldı.
 - Şantiye şefi Genel Bakış'ta talep listeleri yüklenemezse sayfa boş kalıyordu
   (`useSantiyeData` bir `Error` nesnesini metin yerine ekrana veriyordu); artık uyarı

@@ -1,4 +1,4 @@
-// Sade menü (8 öğe) + register sayfaları — ağ taklitli, yalnızca okuma (veritabanı yok, yazma yok).
+// Sade menü (en fazla 7 öğe, Kayıtlar gizli) + register sayfaları — ağ taklitli, yalnızca okuma (veritabanı yok, yazma yok).
 // Koşturma: npx playwright test -c playwright.register-mock.config.js
 // Beklenen menüler burada ELLE yazıldı (MENU_bolumler.sql'in canlı ROLLBACK provası çıktısı + Sidebar etiketleri).
 import { test, expect } from '@playwright/test'
@@ -15,19 +15,14 @@ function assertReadOnly(calls) {
 
 // Sade menü: yakın sayfalar tek öğede (sidebarMenu.MENU_GROUPS), bildirimler zilde.
 const EXPECTED_MENU = {
-  admin: ['Genel Bakış', 'Projeler', 'Satın Alma', 'Finans', 'Kayıtlar', 'Talepler', 'Yönetim'],
-  proje_yoneticisi: ['Genel Bakış', 'Projeler', 'Satın Alma', 'Finans', 'Kayıtlar', 'Talepler', 'Yönetim'],
-  santiye_sefi: ['Genel Bakış', 'İş Planı ve Raporlar', 'Satın Alma', 'Kayıtlar', 'Talepler'],
-  muhasebe: ['Genel Bakış', 'Bekleyenler', 'Finans', 'Kayıtlar'],
+  admin: ['Genel Bakış', 'Projeler', 'Satın Alma', 'Finans', 'Talepler', 'Yönetim'],
+  proje_yoneticisi: ['Genel Bakış', 'Projeler', 'Satın Alma', 'Finans', 'Talepler', 'Yönetim'],
+  santiye_sefi: ['Genel Bakış', 'İş Planı ve Raporlar', 'Satın Alma', 'Talepler'],
+  muhasebe: ['Genel Bakış', 'Bekleyenler', 'Finans'],
 }
 
-// Taklit uyarılar: RFI 3, aksiyon 1, karar 1, claim 2, kritik malzeme 1. Kayıtlar rozeti rolün gördüklerinin toplamı.
-const EXPECTED_BADGES = {
-  admin: { Kayıtlar: '7' },
-  proje_yoneticisi: { Kayıtlar: '7' },
-  santiye_sefi: { Kayıtlar: '5' },
-  muhasebe: { Kayıtlar: '2' },
-}
+// Register uyarı rozetleri Kayıtlar ile birlikte menüden kalktı; menüde rozet kalmıyor.
+const EXPECTED_BADGES = { admin: {}, proje_yoneticisi: {}, santiye_sefi: {}, muhasebe: {} }
 
 async function readMenu(page) {
   await expect(page.locator('.sidebar-nav .nav-item').first()).toBeVisible()
@@ -53,12 +48,12 @@ for (const role of Object.keys(EXPECTED_MENU)) {
   })
 }
 
-test('sayfa sekmeleri: Kayıtlar içinde register türleri, etkin öğe korunur; zilden tüm bildirimler', async ({ page }) => {
+test('sayfa sekmeleri: gizli Kayıtlar adresle açılır, register türleri sekmede; zilden tüm bildirimler', async ({ page }) => {
   const calls = []
   await installMock(page, 'proje_yoneticisi', { calls, menu: 'bolumlu' })
   await page.goto('/dashboard/register-claim')
   const nav = page.locator('.sidebar-nav')
-  await expect(nav.getByRole('button', { name: /^Kayıtlar/ })).toHaveAttribute('aria-current', 'page')
+  await expect(nav.getByRole('button', { name: /^Kayıtlar/ })).toHaveCount(0)
   const tabs = page.getByRole('tablist', { name: 'Kayıtlar' })
   await expect(tabs.getByRole('tab', { name: 'Claim' })).toHaveAttribute('aria-selected', 'true')
   await tabs.getByRole('tab', { name: 'Kararlar' }).click()
@@ -95,12 +90,10 @@ test('bölüm tabloları olmasa da menü çizilir', async ({ page }) => {
   assertReadOnly(calls)
 })
 
-test('menüden Kayıtlar → RFI: registerın kendi sekme şeridi yok, durum süzgeci ve arama, yan panelde durum geçmişi', async ({ page }) => {
+test('adresle RFI: registerın kendi sekme şeridi yok, durum süzgeci ve arama, yan panelde durum geçmişi', async ({ page }) => {
   const calls = []
   await installMock(page, 'proje_yoneticisi', { calls, menu: 'bolumlu' })
-  await page.goto('/dashboard/bildirimler')
-  await page.locator('.sidebar-nav').getByRole('button', { name: /^Kayıtlar/ }).click()
-  await expect(page).toHaveURL(/\/dashboard\/register-rfi$/)
+  await page.goto('/dashboard/register-rfi')
   await expect(page.locator('.register-title')).toHaveText('RFI')
   await expect(page.getByRole('tablist', { name: 'Register türleri' })).toHaveCount(0)
   await expect(page.locator('.register-footer')).toContainText('13 kayıt')
@@ -176,29 +169,19 @@ test('authorized=false: "Bu bölüme erişimin yok", hata yok', async ({ page })
   assertReadOnly(calls)
 })
 
-test('muhasebe RFI sayfasını adresten açamaz; Genel ekranda yalnızca claim kartı', async ({ page }) => {
+test('muhasebe RFI sayfasını adresten açamaz', async ({ page }) => {
   const calls = []
   await installMock(page, 'muhasebe', { calls, menu: 'bolumlu' })
   await page.goto('/dashboard/register-rfi')
   await expect(page).not.toHaveURL(/register-rfi/)
-  await page.goto('/dashboard/genel')
-  const cards = page.getByRole('region', { name: 'Proje kontrol uyarıları' }).getByRole('button')
-  await expect(cards).toHaveCount(1)
-  await expect(cards.first()).toContainText('2')
-  await expect(cards.first()).toContainText('Claim bildirim süresi yaklaşan')
   assertReadOnly(calls)
 })
 
-test('Genel ekran uyarı kartları (proje yöneticisi): beş kart, karttan sayfaya geçiş', async ({ page }) => {
+test('Genel ekranda register uyarı kartları yok (Kayıtlar gizli)', async ({ page }) => {
   const calls = []
   await installMock(page, 'proje_yoneticisi', { calls, menu: 'bolumlu' })
   await page.goto('/dashboard/genel')
-  const region = page.getByRole('region', { name: 'Proje kontrol uyarıları' })
-  await expect(region.getByRole('button')).toHaveText([
-    /3\s*Gecikmiş RFI/, /1\s*Süresi geçen karar/, /1\s*Geciken aksiyon/, /2\s*Claim bildirim süresi yaklaşan/, /1\s*Sahada gerekli kritik malzeme/,
-  ])
-  await page.screenshot({ path: `${SHOTS}/genel-uyari-kartlari.png` })
-  await region.getByRole('button', { name: /Gecikmiş RFI/ }).click()
-  await expect(page).toHaveURL(/\/dashboard\/register-rfi$/)
+  await expect(page.locator('.sidebar-nav .nav-item').first()).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Proje kontrol uyarıları' })).toHaveCount(0)
   assertReadOnly(calls)
 })

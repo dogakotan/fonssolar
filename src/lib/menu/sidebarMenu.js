@@ -53,7 +53,7 @@ export function groupBadge(pageKeys, counts) {
   return n > 0 ? n : null
 }
 
-// Sade menü: 8 öğe. Birbirine yakın sayfalar tek menü öğesinde toplanır; öğenin içinde sayfanın üstünde
+// Sade menü: en fazla 7 öğe. Birbirine yakın sayfalar tek menü öğesinde toplanır; öğenin içinde sayfanın üstünde
 // sekmeler olarak görünür (sayfaların kendi adresleri, ör. /dashboard/odemeler, aynen kalır).
 // Rol erişimi yine veritabanından (role_sidebar_items) gelir; burası yalnızca gruplama ve sıra.
 // Bildirimler menüde yok: sağ üstteki zilden açılır. Burada olmayan bir anahtar kendi başına sona eklenir.
@@ -63,7 +63,9 @@ export const MENU_GROUPS = [
   { key: 'is-plani', label: 'İş Planı ve Raporlar', pages: ['is-plani', 'rapor-listesi'] },
   { key: 'satin-alma', label: 'Satın Alma', pages: ['satin-alma', 'teklif-pazarlik-siparis'] },
   { key: 'finans', label: 'Finans', pages: ['finans', 'odemeler'] },
-  { key: 'kayitlar', label: 'Kayıtlar', pages: Object.keys(REGISTER_MENU_ITEMS) },
+  // Kayıtlar (11 register) menüde gizli (18.12.2026, 2. sadeleştirme). Sayfalar adresle açılır
+  // (/dashboard/register-rfi…) ve açılınca sekme şeridi yine görünür. Geri almak için hidden'ı silin.
+  { key: 'kayitlar', label: 'Kayıtlar', pages: Object.keys(REGISTER_MENU_ITEMS), hidden: true },
   { key: 'tickets', label: 'Talepler', pages: ['tickets'] },
   { key: 'yonetim', label: 'Yönetim', pages: ['proje-ekle', 'kullanicilar'] },
 ]
@@ -76,6 +78,7 @@ export function buildMenu(visibleKeys, groups = MENU_GROUPS) {
   const visible = new Set(visibleKeys)
   const placed = new Set(groups.flatMap(g => g.pages))
   const out = groups
+    .filter(g => !g.hidden)
     .map(g => ({ key: g.key, label: g.label, pages: g.pages.filter(k => visible.has(k)) }))
     .filter(g => g.pages.length > 0)
   for (const k of visibleKeys) {

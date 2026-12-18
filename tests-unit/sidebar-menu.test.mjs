@@ -103,8 +103,8 @@ test('durum süzgeci', () => {
   assert.equal(filterByStatus(rows, '').length, 3)
 })
 
-test('sade menü: 8 öğe, yakın sayfalar tek öğede, bildirimler menüde yok', () => {
-  assert.equal(MENU_GROUPS.length, 8)
+test('sade menü: 7 görünür öğe, Kayıtlar gizli, bildirimler menüde yok', () => {
+  assert.equal(MENU_GROUPS.filter(g => !g.hidden).length, 7)
   const placed = MENU_GROUPS.flatMap(g => g.pages)
   assert.equal(new Set(placed).size, placed.length, 'bir sayfa tek grupta')
   for (const k of Object.keys(REGISTER_MENU_ITEMS)) assert.equal(menuGroupOf(k).key, 'kayitlar', k)
@@ -112,7 +112,7 @@ test('sade menü: 8 öğe, yakın sayfalar tek öğede, bildirimler menüde yok'
     'finans', 'tickets', 'bildirimler', 'register', 'proje-ekle', 'kullanicilar', 'bilinmeyen']
   assert.deepEqual(buildMenu(admin).map(g => [g.key, g.pages]), [
     ['genel', ['genel']], ['projeler', ['projeler']], ['satin-alma', ['satin-alma', 'teklif-pazarlik-siparis']],
-    ['finans', ['finans']], ['kayitlar', ['register-rfi', 'register-claim']], ['tickets', ['tickets']],
+    ['finans', ['finans']], ['tickets', ['tickets']],
     ['yonetim', ['proje-ekle', 'kullanicilar']], ['bilinmeyen', ['bilinmeyen']],
   ])
   assert.deepEqual(buildMenu(['genel', 'finans', 'odemeler', 'satin-alma', 'bildirimler']).map(g => [g.key, g.pages]), [

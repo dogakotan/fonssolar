@@ -1,7 +1,8 @@
 // Sade menü (Kayıtlar) — CANLI, yalnızca okuma. Koşar: PW_TARGET=live VE canlıda sidebar_sections varsa (MENU_bolumler.sql).
 // Yoksa atlanır. Hesaplar: admin, proje yöneticisi ve şantiye şefi TEST hesapları (Karar 90). Muhasebe bu testte YOK
 // (.env.test'teki muhasebe hesabı gerçek bir kişiye ait); muhasebe menüsü tests-register-mock'ta taklitle sınanır.
-// Beklenen register sayfaları ELLE yazıldı (MENU_bolumler.sql); menüde hepsi tek "Kayıtlar" öğesinde, sayfa sekmesi olarak.
+// Beklenen register sayfaları ELLE yazıldı (MENU_bolumler.sql). Kayıtlar menüde gizli (18.12.2026); sayfalar
+// adresle açılır ve "Kayıtlar" sekme şeridinde görünür.
 import { test, expect } from '@playwright/test'
 import { signIn, loginUi } from './helpers.js'
 
@@ -30,7 +31,7 @@ test.beforeAll(async () => {
 })
 
 for (const r of ROLES) {
-  test(`canlı — ${r.role}: Kayıtlar menüsü ve register sayfası (yalnızca okuma)`, async ({ page }) => {
+  test(`canlı — ${r.role}: gizli Kayıtlar, register sayfası adresle (yalnızca okuma)`, async ({ page }) => {
     test.skip(!ready, skipReason)
     const writes = []
     page.on('request', req => {
@@ -44,7 +45,8 @@ for (const r of ROLES) {
     const nav = page.locator('.sidebar-nav')
     await expect(nav.locator('.nav-section-toggle')).toHaveCount(0)
     await expect(nav.getByRole('button', { name: 'Register', exact: true })).toHaveCount(0)
-    await nav.getByRole('button', { name: /^Kayıtlar/ }).click()
+    await expect(nav.getByRole('button', { name: /^Kayıtlar/ })).toHaveCount(0)
+    await page.goto('/dashboard/register-rfi')
     await expect(page.getByRole('tablist', { name: 'Kayıtlar' }).getByRole('tab')).toHaveText(r.tabs)
     await expect(page).toHaveURL(/\/dashboard\/register-rfi/)
     await expect(page.locator('.register-title')).toHaveText('RFI')
