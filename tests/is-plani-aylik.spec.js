@@ -148,8 +148,8 @@ test.describe.serial('Aylık İş Planı arayüzü (canlı, salt okunur)', () =>
     await expect(page.locator('table.aylik-table')).toBeVisible({ timeout: 20000 })
     await expect(page.getByRole('combobox', { name: 'Diğer görünümler' })).toHaveValue('aylik')
 
-    await page.locator('.is-plani-sections').getByRole('button', { name: 'İş Planı', exact: true }).click()
-    await expect(page).toHaveURL(/[?&]view=sade/)
+    await page.locator('.is-plani-sections').getByRole('button', { name: 'Zaman Çizelgesi', exact: true }).click()
+    await expect(page).toHaveURL(/[?&]view=proje/)
     await expect(page.locator('table.aylik-table')).toHaveCount(0)
   })
 

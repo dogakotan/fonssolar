@@ -136,20 +136,23 @@ Cron (hafta içi 06:00) rapor hatırlatması atar.
 - Zincir: `progress_daily` → `project_tasks.progress_pct` → `projects.progress`
   (kategori ağırlıklı, `project_category_weights`; yoksa süre ağırlıklı).
   Frontend bunu yeniden hesaplamaz.
-- `TabIsPlan.jsx` dört görünüm (`?view=sade|gantt|detay|aylik`). Varsayılan **sade**
-  (`TabIsPlaniSade.jsx`): tek liste, süzgeç düğmeleri (Tümü/Geciken/Devam eden/Biten), her
-  satırda tarih, ince takvim çubuğu (kırmızı çizgi bugün), ilerleme, durum ve "İlerleme gir".
-  Diğerleri "Diğer görünümler" seçicisinde: Gantt, Ayrıntılı tablo (`TabIsPlaniDetay.jsx`,
-  tarih/sapma kolonları), Aylık plan (`TabIsPlaniAylik.jsx`, salt okunur,
+- `TabIsPlan.jsx` beş görünüm (`?view=proje|sade|gantt|detay|aylik`). Varsayılan **proje**
+  (`TabIsPlaniProje.jsx`, "Zaman Çizelgesi"): MS Project düzeni, solda Kimlik/Görev Adı/
+  Süre/Başlangıç/Bitiş/Öncüller/% Tamam./Kaynak Adları, sağda aynı satırlarda Gantt (özet
+  çubukları siyah, kilometre taşı = başlangıç=bitiş, elmas; öncül okları `task_dependencies`'ten
+  okunur; Gün/Hafta/Ay ölçeği; sürüklenebilir ayırıcı; salt okunur). Saf hesaplar
+  `src/lib/isPlan/msProject.js`. İkinci sekme **Liste** (`TabIsPlaniSade.jsx`): süzgeç
+  düğmeleri, ince takvim çubuğu ve "İlerleme gir". "Diğer görünümler"de eski Gantt,
+  Ayrıntılı tablo (`TabIsPlaniDetay.jsx`) ve Aylık plan (`TabIsPlaniAylik.jsx`,
   `vw_task_monthly_plan_vs_actual`). Hepsi `group_label`'daki ` › ` ayracıyla çok seviyeli
-  ağacı (`buildGroupTree`) ve kod sırasını (`compareTaskCode`) kullanır. Saf tarih/ölçek
-  hesapları `src/lib/isPlan/`. Son görünüm `is-plani-gorunum-{projectId}`'de saklanır.
+  ağacı (`buildGroupTree`) ve kod sırasını (`compareTaskCode`) kullanır. Son görünüm
+  `is-plani-gorunum2-{projectId}`'de saklanır.
 - **Sade arayüz dili** (18.12.2026'dan itibaren ekran ekran yayılıyor, ilk örnek
   `.isp-*` CSS'i): az renk, 14 px gövde yazısı, renk yalnızca anlam için (mavi ilerleme,
   kırmızı gecikme, yeşil bitti), açık Türkçe etiketler, az kullanılan görünümler "Diğer"de.
 - Koruma trigger'ları: şantiye şefi `project_tasks`'ta yalnızca ilerleme/durum/not
   kolonlarını değiştirebilir, `task_dependencies` yazamaz (döngü kontrolü de var).
-- `task_dependencies` tablosu var ama ekranda kullanılmıyor.
+- `task_dependencies` yalnızca Zaman Çizelgesi'nde okunuyor (Öncüller sütunu ve oklar); ekrandan yazılmıyor.
 
 ### Otomatik risk motoru
 `fn_recompute_auto_risks(project_id, close_material_risks)`:
@@ -293,7 +296,8 @@ kaldırıldı; geri eklenmesi önerilirse kararı hatırlat.
   `docs/gecmis/claude-md-arsiv-2026-12-18.md`'de.
 - Menü 23 öğeden en fazla 7 öğeye indi (yukarıdaki "Sol menü"); Kayıtlar ve register
   uyarı kartları gizlendi, veri ve adresler duruyor.
-- İş Planı varsayılanı sade tek liste oldu (Genel/Detaylı ayrımı "Diğer görünümler"e taşındı).
+- İş Planı: varsayılan MS Project düzeninde Zaman Çizelgesi, ikinci sekme sade Liste; Genel/Detaylı
+  ayrımı "Diğer görünümler"e taşındı.
 - Proje detayı 7 sekmeden 4 + "Diğer"e, Satın Alma alt sekmeleri 7'den 3 + "Diğer"e indi. Menü bölüm sorgusu
   `AuthContext`'ten kaldırıldı.
 - Şantiye şefi Genel Bakış'ta talep listeleri yüklenemezse sayfa boş kalıyordu

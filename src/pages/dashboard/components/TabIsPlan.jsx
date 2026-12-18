@@ -14,6 +14,7 @@ import { useAuth } from '../../../context/AuthContext'
 import TabIsPlaniDetay from './TabIsPlaniDetay'
 import TabIsPlaniAylik from './TabIsPlaniAylik'
 import TabIsPlaniSade from './TabIsPlaniSade'
+import TabIsPlaniProje from './TabIsPlaniProje'
 import MoreTabsSelect from '../../../components/ui/MoreTabsSelect'
 
 // Gantt grupları project_tasks.group_label kolonundan DOĞRUDAN gelir — bu
@@ -341,7 +342,7 @@ export function riskSeverityLabel(task) {
 // localStorage'daki son seçim kullanılır (projectId ile sonlandırılmış anahtar —
 // farklı bir proje açmak önceki projenin seçtiği bölümü miras almasın diye).
 // Aylık bölüm tek proje ister; menü seviyesindeki (projesiz) görünümde yok.
-const SECTION_KEYS = ['sade', 'gantt', 'detay', 'aylik']
+const SECTION_KEYS = ['proje', 'sade', 'gantt', 'detay', 'aylik']
 
 function sectionAllowed(key, projectId) {
   return SECTION_KEYS.includes(key) && (key !== 'aylik' || Boolean(projectId))
@@ -349,9 +350,9 @@ function sectionAllowed(key, projectId) {
 
 function readSection(projectId) {
   try {
-    const stored = window.localStorage.getItem(`is-plani-gorunum-${projectId}`)
-    return sectionAllowed(stored, projectId) ? stored : 'sade'
-  } catch { return 'sade' }
+    const stored = window.localStorage.getItem(`is-plani-gorunum2-${projectId}`)
+    return sectionAllowed(stored, projectId) ? stored : 'proje'
+  } catch { return 'proje' }
 }
 
 export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily', siteChiefView = false }) {
@@ -422,7 +423,7 @@ export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily
   // URL'den gelen bölüm de son seçim olarak saklanır — parametresiz bir
   // sonraki ziyarette aynı bölüm açılsın.
   useEffect(() => {
-    try { window.localStorage.setItem(`is-plani-gorunum-${projectId}`, section) } catch { /* yok say */ }
+    try { window.localStorage.setItem(`is-plani-gorunum2-${projectId}`, section) } catch { /* yok say */ }
   }, [section, projectId])
 
   // Diğer sorgu parametreleri korunur; replace — her bölüm değişimi geçmişe
@@ -622,7 +623,18 @@ export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily
     )
   }
 
-  // Sade İş Planı (varsayılan): tek liste, tarihsiz görevler dahil.
+  // Zaman Çizelgesi (varsayılan): MS Project düzeni, tablo + Gantt.
+  if (section === 'proje') {
+    return (
+      <div className="gantt-page">
+        <DataStatusBanner error={error} refreshing={refreshing} onRetry={refetch} />
+        {sectionToggle}
+        <TabIsPlaniProje tasks={tasks} project={project} projectId={projectId} asOf={asOf} />
+      </div>
+    )
+  }
+
+  // Liste: sade tek liste, tarihsiz görevler dahil, ilerleme girişi burada.
   if (section === 'sade') {
     return (
       <div className="gantt-page">
@@ -867,27 +879,36 @@ export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily
   )
 }
 
-// Varsayılan sade liste tek sekme; Gantt, ayrıntılı tablo ve aylık plan "Diğer görünümler"de (18.12.2026).
+// Ana görünümler: Zaman Çizelgesi (MS Project düzeni, varsayılan) ve Liste (ilerleme girişi).
+// Eski Gantt, ayrıntılı tablo ve aylık plan "Diğer görünümler"de (18.12.2026).
+const IS_PLANI_MAIN = [
+  { key: 'proje', label: 'Zaman Çizelgesi' },
+  { key: 'sade', label: 'Liste' },
+]
 const IS_PLANI_MORE = [
-  { key: 'gantt', label: 'Zaman çizelgesi (Gantt)' },
+  { key: 'gantt', label: 'Eski Gantt' },
   { key: 'detay', label: 'Ayrıntılı tablo' },
   { key: 'aylik', label: 'Aylık plan' },
 ]
 
 function SectionToggle({ section, onChange, showAylik }) {
-  const active = section === 'sade'
   return (
     <div className="is-plani-sections" style={{ display: 'flex', alignItems: 'center', gap: 0, marginBottom: 12, borderBottom: '2px solid var(--color-border-md)' }}>
-      <button type="button" aria-pressed={active} onClick={() => onChange('sade')} style={{
-        whiteSpace: 'nowrap', background: 'none', border: 'none', padding: '10px 22px',
-        fontSize: 14, fontWeight: active ? 600 : 400,
-        color: active ? 'var(--color-primary)' : 'var(--color-muted)',
-        cursor: 'pointer', fontFamily: 'inherit',
-        borderBottom: active ? '2px solid var(--color-primary)' : '2px solid transparent',
-        marginBottom: -2,
-      }}>
-        İş Planı
-      </button>
+      {IS_PLANI_MAIN.map(s => {
+        const active = section === s.key
+        return (
+          <button key={s.key} type="button" aria-pressed={active} onClick={() => onChange(s.key)} style={{
+            whiteSpace: 'nowrap', background: 'none', border: 'none', padding: '10px 22px',
+            fontSize: 14, fontWeight: active ? 600 : 400,
+            color: active ? 'var(--color-primary)' : 'var(--color-muted)',
+            cursor: 'pointer', fontFamily: 'inherit',
+            borderBottom: active ? '2px solid var(--color-primary)' : '2px solid transparent',
+            marginBottom: -2,
+          }}>
+            {s.label}
+          </button>
+        )
+      })}
       <MoreTabsSelect
         label="Diğer görünümler"
         tabs={IS_PLANI_MORE.filter(s => showAylik || s.key !== 'aylik')}

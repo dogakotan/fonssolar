@@ -15,22 +15,49 @@ function ganttFixture() {
     t('t8','3.2','İnverter montajı','Elektrik › AC','2027-02-01','2027-02-20',0,'bekliyor',24,'adet'),
     t('t9','3.3','Trafo köşkü','Elektrik › AC','2026-11-20','2026-12-15',30,'devam_ediyor',0,null),
     t('t10','4.1','Kabul ve devreye alma','Devreye Alma','2027-03-01','2027-03-15',0,'bekliyor',0,null),
+    t('t11','4.2','Geçici kabul','Devreye Alma','2027-03-20','2027-03-20',0,'bekliyor',0,null),
   ]
   return { authorized: true, project: { id: 'kurgu-izmir', name: 'Kurgu İzmir GES', start_date: '2026-10-01', target_date: '2027-03-31' }, tasks, task_progress: {} }
 }
 
-test('İş Planı varsayılan sade liste: süzgeçler, gecikme, diğer görünümler', async ({ page }) => {
+test('İş Planı Liste görünümü: süzgeçler, gecikme, diğer görünümler', async ({ page }) => {
   await installMock(page, 'proje_yoneticisi', { calls: [], menu: 'bolumlu' })
   await page.route(/rpc\/get_project_gantt/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ganttFixture()) }))
-  await page.goto('/dashboard/projeler/kurgu-izmir/gantt')
+  await page.goto('/dashboard/projeler/kurgu-izmir/gantt?view=sade')
   const table = page.getByRole('table', { name: 'İş planı' })
   await expect(table).toBeVisible()
-  await expect(page.locator('.is-plani-sections').getByRole('button', { name: 'İş Planı', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await expect(table.locator('.isp-row:not(.isp-header)')).toHaveCount(10)
+  await expect(page.locator('.is-plani-sections').getByRole('button', { name: 'Liste', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(table.locator('.isp-row:not(.isp-header)')).toHaveCount(11)
   await expect(table).toContainText('18 gün gecikti')
   await page.getByRole('button', { name: /^Geciken/ }).click()
   await expect(table.locator('.isp-row:not(.isp-header)')).toHaveCount(3)
   await page.getByRole('combobox', { name: 'Diğer görünümler' }).selectOption('detay')
   await expect(page).toHaveURL(/[?&]view=detay/)
   await expect(page.getByRole('heading', { name: 'Detaylı İş Planı' })).toBeVisible()
+})
+
+const DEPS = [
+  { task_id: 't2', predecessor_id: 't1', dep_type: 'SS', lag_days: 14 },
+  { task_id: 't5', predecessor_id: 't4', dep_type: 'SS', lag_days: 21 },
+  { task_id: 't6', predecessor_id: 't5', dep_type: 'FS', lag_days: 0 },
+  { task_id: 't10', predecessor_id: 't8', dep_type: 'FS', lag_days: 9 },
+]
+
+test('Zaman Çizelgesi varsayılan: MS Project tablosu, öncüller, özet ve kilometre taşı', async ({ page }) => {
+  await installMock(page, 'proje_yoneticisi', { calls: [], menu: 'bolumlu' })
+  await page.route(/rpc\/get_project_gantt/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ganttFixture()) }))
+  await page.route(/rest\/v1\/task_dependencies/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DEPS) }))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/dashboard/projeler/kurgu-izmir/gantt')
+  const table = page.getByRole('table', { name: 'Zaman çizelgesi' })
+  await expect(table).toBeVisible()
+  await expect(table.getByRole('columnheader')).toHaveText(['Kimlik', 'Görev Adı', 'Süre', 'Başlangıç', 'Bitiş', 'Öncüller', '% Tamam.', 'Kaynak Adları'])
+  await expect(table.locator('.msp-row.is-summary')).not.toHaveCount(0)
+  await expect(table.locator('.msp-milestone')).toHaveCount(1)
+  await expect(table.locator('.msp-arrows > path')).toHaveCount(4)
+  await expect(table).toContainText('0 gün')
+  await page.screenshot({ path: process.env.SHOT || 'test-results/zaman-cizelgesi.png' })
+  await page.getByRole('button', { name: 'Ay', exact: true }).click()
+  await page.getByRole('button', { name: 'Özet görevler' }).click()
+  await expect(table.locator('.msp-row:not(.is-summary)')).toHaveCount(0)
 })
