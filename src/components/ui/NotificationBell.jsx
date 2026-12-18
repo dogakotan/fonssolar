@@ -23,7 +23,7 @@ function timeAgo(iso) {
   return `${day} gün önce`
 }
 
-export default function NotificationBell({ onGoToTicket, onOpenReport, onGoToRequest, onGoToInvoice, onGoToMalzemeListesi }) {
+export default function NotificationBell({ onGoToTicket, onOpenReport, onGoToRequest, onGoToInvoice, onGoToMalzemeListesi, onViewAll }) {
   const { user } = useAuth()
   const [items, setItems] = useState([])
   const [unread, setUnread] = useState(0)
@@ -133,6 +133,7 @@ export default function NotificationBell({ onGoToTicket, onOpenReport, onGoToReq
           transition: 'border-color 0.15s, background 0.15s',
         }}
         title={`${unread} okunmamış bildirim`}
+        aria-label={`Bildirimler, ${unread} okunmamış`}
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
@@ -163,6 +164,15 @@ export default function NotificationBell({ onGoToTicket, onOpenReport, onGoToReq
             background: '#fff',
           }}>
             <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text)' }}>Bildirimler</span>
+            <span style={{ display: 'flex', gap: 12 }}>
+            {onViewAll && (
+              <button
+                onClick={() => { setOpen(false); onViewAll() }}
+                style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}
+              >
+                Tümünü gör
+              </button>
+            )}
             {unread > 0 && (
               <button
                 onClick={markAllRead}
@@ -171,6 +181,7 @@ export default function NotificationBell({ onGoToTicket, onOpenReport, onGoToReq
                 Tümünü okundu yap
               </button>
             )}
+            </span>
           </div>
           {items.length === 0 ? (
             <p style={{ padding: '28px 14px', textAlign: 'center', fontSize: 13, color: 'var(--color-muted)' }}>

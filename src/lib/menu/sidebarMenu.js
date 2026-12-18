@@ -21,21 +21,6 @@ export function registerForTab(tabKey) {
   return REGISTER_MENU_ITEMS[tabKey]?.register ?? null
 }
 
-// itemKeys: rolün menü anahtarları (order_index sırasıyla). sectionOf: { item_key: section_key | null }.
-// sections: [{ section_key, label, order_index }]. Dönüş: bölümsüzler en üstte (label null), sonra bölümler
-// sırasıyla; öğesi olmayan bölüm yok. Bilinmeyen bölüm anahtarlı öğe bölümsüz sayılır.
-export function groupSidebarItems(itemKeys, sectionOf = {}, sections = []) {
-  const ordered = [...sections].sort((a, b) => a.order_index - b.order_index)
-  const known = new Set(ordered.map(s => s.section_key))
-  const groups = [{ key: null, label: null, items: [] }, ...ordered.map(s => ({ key: s.section_key, label: s.label, items: [] }))]
-  const byKey = new Map(groups.map(g => [g.key, g]))
-  for (const item of itemKeys) {
-    const sec = sectionOf[item]
-    byKey.get(sec && known.has(sec) ? sec : null).items.push(item)
-  }
-  return groups.filter(g => g.items.length > 0)
-}
-
 const TEKNIK = ['admin', 'proje_yoneticisi', 'santiye_sefi']
 
 // v_register_alerts 20261023134000'den beri register satırlarını register_view_allowed ile süzüyor; yalnızca
@@ -62,53 +47,46 @@ export function menuBadge(tabKey, counts) {
   return n > 0 ? n : null
 }
 
-// Kapalı bölüm başlığında gösterilen toplam uyarı (bölümdeki öğelerin rozetleri); yoksa null.
-export function sectionBadge(itemKeys, counts) {
-  const n = (itemKeys || []).reduce((sum, key) => sum + (menuBadge(key, counts) || 0), 0)
+// Sayfa grubundaki toplam uyarı (gruptaki sayfaların rozetleri); yoksa null.
+export function groupBadge(pageKeys, counts) {
+  const n = (pageKeys || []).reduce((sum, key) => sum + (menuBadge(key, counts) || 0), 0)
   return n > 0 ? n : null
 }
 
-// Sade menü düzeni (ön yüzde): günlük sayfalar başlıksız en üstte, register sayfaları iki kapalı bölümde,
-// yönetim en altta. Rol erişimi yine veritabanından (role_sidebar_items) gelir; burası yalnızca sıra ve gruplama.
-// Burada olmayan bir anahtar başlıksız grubun sonuna eklenir.
-export const MENU_LAYOUT = [
-  { key: null, label: null, items: [
-    'genel', 'projeler', 'is-plani', 'rapor-listesi', 'satin-alma', 'teklif-pazarlik-siparis',
-    'finans', 'odemeler', 'tickets', 'bildirimler',
-  ] },
-  { key: 'proje-kontrol', label: 'Proje Kontrol', items: [
-    'register-rfi', 'register-action', 'register-decision', 'register-risk', 'register-interface',
-    'register-change', 'register-claim',
-  ] },
-  { key: 'dokuman', label: 'Doküman ve Onaylar', items: [
-    'register-document', 'register-drawing', 'register-submittal', 'register-material-approval',
-  ] },
-  { key: 'yonetim', label: 'Yönetim', items: ['proje-ekle', 'kullanicilar'] },
+// Sade menü: 8 öğe. Birbirine yakın sayfalar tek menü öğesinde toplanır; öğenin içinde sayfanın üstünde
+// sekmeler olarak görünür (sayfaların kendi adresleri, ör. /dashboard/odemeler, aynen kalır).
+// Rol erişimi yine veritabanından (role_sidebar_items) gelir; burası yalnızca gruplama ve sıra.
+// Bildirimler menüde yok: sağ üstteki zilden açılır. Burada olmayan bir anahtar kendi başına sona eklenir.
+export const MENU_GROUPS = [
+  { key: 'genel', label: 'Genel Bakış', pages: ['genel'] },
+  { key: 'projeler', label: 'Projeler', pages: ['projeler'] },
+  { key: 'is-plani', label: 'İş Planı ve Raporlar', pages: ['is-plani', 'rapor-listesi'] },
+  { key: 'satin-alma', label: 'Satın Alma', pages: ['satin-alma', 'teklif-pazarlik-siparis'] },
+  { key: 'finans', label: 'Finans', pages: ['finans', 'odemeler'] },
+  { key: 'kayitlar', label: 'Kayıtlar', pages: Object.keys(REGISTER_MENU_ITEMS) },
+  { key: 'tickets', label: 'Talepler', pages: ['tickets'] },
+  { key: 'yonetim', label: 'Yönetim', pages: ['proje-ekle', 'kullanicilar'] },
 ]
 
-// visibleKeys: rolün görebildiği menü anahtarları. Dönüş groupSidebarItems ile aynı biçimde; boş grup yok.
-export function layoutSidebarItems(visibleKeys, layout = MENU_LAYOUT) {
+// Menüde hiç gösterilmeyen anahtarlar (bildirimler zilde; eski tek "register" öğesi Kayıtlar'a dahil).
+export const HIDDEN_MENU_KEYS = ['bildirimler', 'register', 'daily-report']
+
+// visibleKeys: rolün menü anahtarları. Dönüş: [{ key, label, pages }], yalnızca rolün gördüğü sayfalarla; boş grup yok.
+export function buildMenu(visibleKeys, groups = MENU_GROUPS) {
   const visible = new Set(visibleKeys)
-  const placed = new Set(layout.flatMap(g => g.items))
-  const groups = layout.map(g => ({ key: g.key, label: g.label, items: g.items.filter(k => visible.has(k)) }))
-  const extra = visibleKeys.filter(k => !placed.has(k))
-  const top = groups.find(g => g.key === null)
-  if (top) top.items.push(...extra)
-  return groups.filter(g => g.items.length > 0)
+  const placed = new Set(groups.flatMap(g => g.pages))
+  const out = groups
+    .map(g => ({ key: g.key, label: g.label, pages: g.pages.filter(k => visible.has(k)) }))
+    .filter(g => g.pages.length > 0)
+  for (const k of visibleKeys) {
+    if (!placed.has(k) && !HIDDEN_MENU_KEYS.includes(k)) out.push({ key: k, label: null, pages: [k] })
+  }
+  return out
 }
 
-// İlk girişte açık bölümler. Register bölümleri (proje-kontrol, dokuman, ticari) kapalı başlar.
-export const DEFAULT_OPEN_SECTIONS = ['proje', 'satinalma-finans', 'iletisim', 'yonetim']
-
-// Açık bölümler. stored: tarayıcıda saklanan liste (yoksa null → varsayılan). Etkin sayfa kapalı bir bölümdeyse
-// o bölüm de açılır (kullanıcının açıp kapattıkları korunur).
-export function openSectionsFor(stored, activeSection) {
-  const open = Array.isArray(stored) ? stored.filter(k => typeof k === 'string') : [...DEFAULT_OPEN_SECTIONS]
-  return activeSection && !open.includes(activeSection) ? [...open, activeSection] : open
-}
-
-export function toggleSection(open, sectionKey) {
-  return open.includes(sectionKey) ? open.filter(k => k !== sectionKey) : [...open, sectionKey]
+// Sayfanın ait olduğu grup (yoksa null).
+export function menuGroupOf(pageKey, groups = MENU_GROUPS) {
+  return groups.find(g => g.pages.includes(pageKey)) || null
 }
 
 // Genel ekrandaki uyarı kartları. tab: karta tıklayınca açılan menü sayfası.

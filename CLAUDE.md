@@ -97,8 +97,13 @@ Kullanıcı `/graphify` yazarsa önce Skill tool'u `skill: "graphify"` ile çağ
 - **Sayfalar:** her menü sayfası bir `Tab*.jsx`; proje içi sekmeler
   `src/pages/dashboard/components/ProjeTab*.jsx` (`ProjeDetay.jsx` 7 sekme: Genel Proje,
   İş Planı, Satın Alma, Finans, Ticket, Raporlar, Ekip). Ağır sekmeler `React.lazy`.
-- **Sol menü:** `src/components/layouts/Sidebar.jsx` + `src/lib/menu/sidebarMenu.js`
-  (bölümler açılır-kapanır, seçim `localStorage['sidebar-open-sections']`).
+- **Sol menü:** `src/components/layouts/Sidebar.jsx` + `src/lib/menu/sidebarMenu.js`. En fazla
+  8 öğe, bölüm başlığı yok (`MENU_GROUPS`): Genel Bakış, Projeler, İş Planı ve Raporlar,
+  Satın Alma, Finans, Kayıtlar (11 register), Talepler, Yönetim. Bir öğedeki sayfalar
+  sayfanın üstünde sekme olarak görünür (`index.jsx` `PageTabs`); her sayfanın kendi adresi
+  (`/dashboard/odemeler`, `/dashboard/register-rfi`…) aynen kalır. Bildirimler menüde yok,
+  zildeki "Tümünü gör" ile açılır. `sidebar_sections`/`role_sidebar_items.section_key`
+  veritabanında duruyor ama ön yüz artık okumuyor.
 - **Veri çekme:** `useDashboardData` (loading/refreshing/error) ve `useRealtimeRefresh`
   (ekran başına tek Realtime kanalı, 2 sn debounce, 60 sn polling yedeği). Kendi
   sorgusunu yapan alt listeler üst bileşenin `refreshKey`'iyle tazelenir.
@@ -273,6 +278,11 @@ kaldırıldı; geri eklenmesi önerilirse kararı hatırlat.
 
 ## Son değişiklik
 
-**18.12.2026 (`sadelestirme`)** — CLAUDE.md sadeleştirildi: 240 KB'lık tarihli not
-seti `docs/gecmis/claude-md-arsiv-2026-12-18.md`'ye taşındı, bu dosya güncel durumu
-anlatan kısa bir özete indirildi. Kod değişikliği yok.
+**18.12.2026 (`sadelestirme`)** — Sadeleştirme turu, veritabanına dokunmadan:
+- CLAUDE.md 240 KB'tan kısa güncel özete indi; eski tam not seti
+  `docs/gecmis/claude-md-arsiv-2026-12-18.md`'de.
+- Menü 23 öğeden en fazla 8 öğeye indi (yukarıdaki "Sol menü"). Menü bölüm sorgusu
+  `AuthContext`'ten kaldırıldı.
+- Şantiye şefi Genel Bakış'ta talep listeleri yüklenemezse sayfa boş kalıyordu
+  (`useSantiyeData` bir `Error` nesnesini metin yerine ekrana veriyordu); artık uyarı
+  şeridi çıkıyor.

@@ -2,12 +2,7 @@ import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useRegisterAlerts } from '../../hooks/useRegisterAlerts'
-import {
-  REGISTER_MENU_ITEMS, MENU_LAYOUT, layoutSidebarItems, menuBadge, sectionBadge, openSectionsFor, toggleSection,
-} from '../../lib/menu/sidebarMenu'
-
-const OPEN_SECTIONS_KEY = 'sidebar-open-sections'
-const MENU_SECTION_OF = Object.fromEntries(MENU_LAYOUT.flatMap(g => g.items.map(k => [k, g.key])))
+import { REGISTER_MENU_ITEMS, MENU_GROUPS, buildMenu, groupBadge } from '../../lib/menu/sidebarMenu'
 
 const svg = children => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">{children}</svg>
@@ -28,10 +23,8 @@ const REGISTER_ICONS = {
   'register-claim': svg(<><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></>),
 }
 
-// İkon modunda kapalı bölüm tek ikonla gösterilir (tıklayınca bölüm açılır).
-const SECTION_ICONS = {
-  'proje-kontrol': svg(<><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3h6v3H9z"/><path d="m9 13 2 2 4-4"/></>),
-  dokuman: svg(<><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></>),
+const GROUP_ICONS = {
+  kayitlar: svg(<><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></>),
   yonetim: svg(<><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></>),
 }
 
@@ -50,21 +43,6 @@ export default function Sidebar({ active, onTab, onLogout, isOpen }) {
   useEffect(() => {
     try { localStorage.setItem('sidebar-collapsed', String(collapsed)) } catch {}
   }, [collapsed])
-
-  // Açılır-kapanır bölümler: ilk girişte günlük bölümler açık, register bölümleri kapalı (DEFAULT_OPEN_SECTIONS);
-  // etkin sayfa kapalı bir bölüme geçince o bölüm açılır. Kullanıcının seçimi tarayıcıda saklanır.
-  const activeSection = MENU_SECTION_OF[active] || null
-  const [openSections, setOpenSections] = useState(() => {
-    let stored = null
-    try { stored = JSON.parse(localStorage.getItem(OPEN_SECTIONS_KEY)) } catch {}
-    return openSectionsFor(stored, activeSection)
-  })
-  useEffect(() => {
-    if (activeSection) setOpenSections(prev => (prev.includes(activeSection) ? prev : [...prev, activeSection]))
-  }, [activeSection])
-  useEffect(() => {
-    try { localStorage.setItem(OPEN_SECTIONS_KEY, JSON.stringify(openSections)) } catch {}
-  }, [openSections])
 
   const showFull = !collapsed || isOpen
 
@@ -171,27 +149,6 @@ export default function Sidebar({ active, onTab, onLogout, isOpen }) {
       ),
     },
     {
-      // Proje kontrol register'ları (RFI, Doküman, Karar…). Alt sekmeler TabRegister'da, rol bazlı (Karar 6).
-      key: 'register', label: 'Register',
-      icon: (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <rect x="4" y="3" width="16" height="18" rx="2"/>
-          <line x1="8" y1="8" x2="16" y2="8"/>
-          <line x1="8" y1="12" x2="16" y2="12"/>
-          <line x1="8" y1="16" x2="12" y2="16"/>
-        </svg>
-      ),
-    },
-    {
-      key: 'bildirimler', label: 'Bildirimler',
-      icon: (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
-          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
-        </svg>
-      ),
-    },
-    {
       key: 'proje-ekle', label: 'Proje Yönetimi',
       icon: (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -215,34 +172,35 @@ export default function Sidebar({ active, onTab, onLogout, isOpen }) {
   ]
   const itemByKey = new Map(items.map(item => [item.key, item]))
 
-  // Sıra veritabanından (role_sidebar_items.order_index); tanınmayan anahtar atlanır.
-  // 'bildirimler' rol tanımından bağımsız her zaman görünür (RLS: recipient_id=auth.uid())
-  // — role_sidebar_items henüz yüklenmemiş/boşsa bile bildirim erişimi kaybolmasın diye.
-  // Eski tek "register" öğesi, bölümlü register sayfaları geldiyse gizlenir (veritabanından ayrıca kaldırılacak).
+  // Erişim veritabanından (role_sidebar_items); gruplama ve sıra sidebarMenu.MENU_GROUPS'tan.
+  // Tanınmayan anahtar atlanır. Bildirimler menüde yok, sağ üstteki zilden açılır.
   const sidebarKeys = navigation ? [...(navigation.sidebarItems || [])] : []
-  if (navigation && !sidebarKeys.includes('bildirimler')) sidebarKeys.push('bildirimler')
-  const hasRegisterPages = sidebarKeys.some(k => k in REGISTER_MENU_ITEMS)
-  const visibleKeys = sidebarKeys.filter(k => itemByKey.has(k) && !(k === 'register' && hasRegisterPages))
-  const groups = layoutSidebarItems(visibleKeys)
+  const menu = buildMenu(sidebarKeys.filter(k => itemByKey.has(k)))
 
-  function renderItem(key) {
-    const item = itemByKey.get(key)
-    const badge = menuBadge(key, alertCountsByType)
+  function renderGroup(group) {
+    const first = itemByKey.get(group.pages[0])
+    const configured = MENU_GROUPS.find(g => g.key === group.key)
+    // Grupta rolün gördüğü tek sayfa varsa o sayfanın kendi adı kullanılır (ör. muhasebede "Bekleyenler").
+    const label = configured && (configured.pages.length === 1 || group.pages.length > 1 || group.key === 'kayitlar')
+      ? configured.label : first.label
+    const icon = GROUP_ICONS[group.key] || first.icon
+    const isActive = group.pages.includes(active)
+    const badge = groupBadge(group.pages, alertCountsByType)
     return (
       <button
-        key={item.key}
-        className={`nav-item${active === item.key ? ' active' : ''}`}
-        onClick={() => onTab(item.key)}
-        title={item.label}
-        aria-label={badge ? `${item.label}, ${badge} uyarı` : item.label}
-        aria-current={active === item.key ? 'page' : undefined}
-        onMouseEnter={e => showTooltip(e, badge ? `${item.label} (${badge})` : item.label)}
+        key={group.key}
+        className={`nav-item${isActive ? ' active' : ''}`}
+        onClick={() => onTab(isActive ? active : group.pages[0])}
+        title={label}
+        aria-label={badge ? `${label}, ${badge} uyarı` : label}
+        aria-current={isActive ? 'page' : undefined}
+        onMouseEnter={e => showTooltip(e, badge ? `${label} (${badge})` : label)}
         onMouseLeave={hideTooltip}
-        onFocus={e => showTooltip(e, item.label)}
+        onFocus={e => showTooltip(e, label)}
         onBlur={hideTooltip}
       >
-        {item.icon}
-        {showFull && <span className="nav-label">{item.label}</span>}
+        {icon}
+        {showFull && <span className="nav-label">{label}</span>}
         {badge && <span className="nav-badge" aria-hidden="true">{badge}</span>}
       </button>
     )
@@ -265,59 +223,7 @@ export default function Sidebar({ active, onTab, onLogout, isOpen }) {
       </div>
 
       <nav className="sidebar-nav" aria-label="Ana menü">
-        {groups.map(group => {
-          if (!group.label) return <div key="bolumsuz" className="nav-section">{group.items.map(renderItem)}</div>
-          // İkon modunda başlık yok; bölümler ince çizgiyle ayrılır. Kapalı bölüm tek ikon (tıklayınca açılır),
-          // böylece daraltılmış menü kaydırmaya gerek kalmadan sığar.
-          if (!showFull) {
-            const isOpenSec = openSections.includes(group.key) || group.items.includes(active)
-            const total = isOpenSec ? null : sectionBadge(group.items, alertCountsByType)
-            return (
-              <div key={group.key} className="nav-section" role="group" aria-label={group.label}>
-                <div className="nav-section-sep" aria-hidden="true" />
-                {isOpenSec ? group.items.map(renderItem) : (
-                  <button
-                    type="button"
-                    className="nav-item nav-section-icon"
-                    aria-expanded={false}
-                    aria-label={total ? `${group.label}, ${total} uyarı` : group.label}
-                    onClick={() => setOpenSections(prev => toggleSection(prev, group.key))}
-                    onMouseEnter={e => showTooltip(e, group.label)}
-                    onMouseLeave={hideTooltip}
-                    onFocus={e => showTooltip(e, group.label)}
-                    onBlur={hideTooltip}
-                  >
-                    {SECTION_ICONS[group.key] || REGISTER_ICONS[group.items[0]] || svg(<circle cx="12" cy="12" r="3"/>)}
-                    {total && <span className="nav-badge" aria-hidden="true">{total}</span>}
-                  </button>
-                )}
-              </div>
-            )
-          }
-          const open = openSections.includes(group.key)
-          const total = open ? null : sectionBadge(group.items, alertCountsByType)
-          const listId = `nav-section-${group.key}`
-          return (
-            <div key={group.key} className={`nav-section${open ? ' open' : ''}`} role="group" aria-label={group.label}>
-              <button
-                type="button"
-                className="nav-section-toggle"
-                aria-expanded={open}
-                aria-controls={listId}
-                aria-label={total ? `${group.label}, ${total} uyarı` : group.label}
-                onClick={() => setOpenSections(prev => toggleSection(prev, group.key))}
-              >
-                <span className="nav-section-label">{group.label}</span>
-                {total && <span className="nav-badge" aria-hidden="true">{total}</span>}
-                <svg className="nav-section-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>
-              </button>
-              <div id={listId} className="nav-section-items" hidden={!open}>
-                {group.items.map(renderItem)}
-              </div>
-            </div>
-          )
-        })}
+        <div className="nav-section">{menu.map(renderGroup)}</div>
       </nav>
 
       {tooltip && createPortal(
