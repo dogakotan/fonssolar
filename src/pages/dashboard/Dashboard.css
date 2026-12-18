@@ -2258,3 +2258,6 @@ th.aylik-col-detay { color: var(--color-primary) !important; user-select: none; 
 .msp-tools button:disabled { opacity: .45; cursor: not-allowed; }
 .msp-name .msp-editable { display: inline; min-width: 0; }
 .msp-name .msp-input { width: calc(100% - 40px); }
+.msp-legend.is-top { margin: 0 0 8px; }
+/* Sağ alttaki asistan düğmesi sayfanın son satırlarını/sütunlarını kapatmasın */
+.dash-content { padding-bottom: 96px; }

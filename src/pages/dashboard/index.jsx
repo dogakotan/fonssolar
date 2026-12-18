@@ -40,7 +40,7 @@ const TABS = {
   'teklif-pazarlik-siparis': { title: 'Teklif / Pazarlık / Sipariş', subtitle: 'Teklif toplama, pazarlık onayı ve sipariş süreci' },
   finans:           { title: 'Finans',            subtitle: 'Fatura yönetimi ve maliyet takibi' },
   odemeler:         { title: 'Ödemeler',          subtitle: 'Ödeme takibi ve tedarikçi bakiyeleri' },
-  tickets:          { title: 'Talepler',    subtitle: 'Sahadan yöneticiye hata bildirimi' },
+  tickets:          { title: 'Sorunlar',    subtitle: 'Sahadan yöneticiye sorun bildirimi' },
   kullanicilar:     { title: 'Kullanıcı Yönetimi', subtitle: 'Sistem kullanıcıları ve rol atamaları' },
   'proje-ekle':     { title: 'Proje Yönetimi',    subtitle: 'Projeleri görüntüle, ekle ve düzenle' },
   'daily-report':    { title: 'Günlük Rapor Gir',  subtitle: 'Saha günlük raporu oluştur veya düzenle' },

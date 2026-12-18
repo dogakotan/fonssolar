@@ -96,12 +96,12 @@ Kullanıcı `/graphify` yazarsa önce Skill tool'u `skill: "graphify"` ile çağ
   (token yenilemesinde tüm Dashboard'u unmount etmesin diye).
 - **Sayfalar:** her menü sayfası bir `Tab*.jsx`; proje içi sekmeler
   `src/pages/dashboard/components/ProjeTab*.jsx` (`ProjeDetay.jsx` 4 ana sekme: Genel Proje,
-  İş Planı, Satın Alma, Finans; Ticket, Raporlar ve Ekip sondaki "Diğer" seçicisinde,
+  İş Planı, Satın Alma, Finans; Raporlar görünür sekme; Sorunlar (ticket) ve Ekip sondaki "Sorunlar / Ekip" seçicisinde,
   `src/components/ui/MoreTabsSelect.jsx`). Sekme anahtarları ve derin bağlantılar aynı.
   Ağır sekmeler `React.lazy`.
 - **Sol menü:** `src/components/layouts/Sidebar.jsx` + `src/lib/menu/sidebarMenu.js`. En fazla
   7 öğe, bölüm başlığı yok (`MENU_GROUPS`): Genel Bakış, Projeler, İş Planı ve Raporlar,
-  Satın Alma, Finans, Talepler, Yönetim. Kayıtlar (11 register) grubu `hidden: true` ile
+  Satın Alma, Finans, Sorunlar (ticket), Yönetim. Kayıtlar (11 register) grubu `hidden: true` ile
   menüde gizli; sayfaları adresle açılır ve sekme şeridi görünür. Bir öğedeki sayfalar
   sayfanın üstünde sekme olarak görünür (`index.jsx` `PageTabs`); her sayfanın kendi adresi
   (`/dashboard/odemeler`, `/dashboard/register-rfi`…) aynen kalır. Bildirimler menüde yok,

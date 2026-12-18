@@ -21,8 +21,7 @@ test.describe('Satın alma dört rol ekran kabulü', () => {
   test('proje yöneticisi satın alma talebinde proje seçmek zorundadır', async ({ page }) => {
     await loginUi(page, process.env.TEST_PROJEYONETICISI_EMAIL, process.env.TEST_PROJEYONETICISI_PASSWORD)
     await openMenu(page, 'Satın Alma')
-    // 03.09.2026: liste/filtreler artık Detay alt-sekmesinde (bkz. CLAUDE.md "Frontend yapısı").
-    await page.getByRole('button', { name: 'Detay', exact: true }).click()
+    // 18.12.2026: Satın Alma doğrudan talep listesiyle açılıyor (eski Genel/Detay sekmeleri kalktı).
     await expect(page.getByRole('option', { name: 'Fatura Bekleniyor', exact: true })).toHaveCount(1)
     await expect(page.getByRole('option', { name: 'Fatura Onayda', exact: true })).toHaveCount(0)
     await page.getByRole('button', { name: /Yeni Satın Alma Talebi/ }).click()
@@ -154,9 +153,6 @@ test.describe('Satın alma dört rol ekran kabulü', () => {
     try {
       await loginUi(page, process.env.TEST_ADMIN_EMAIL, process.env.TEST_ADMIN_PASSWORD)
       await openMenu(page, 'Satın Alma')
-      // 03.09.2026: Satın Alma artık Genel (KPI özeti) sekmesiyle açılıyor, listeler
-      // Detay altına taşındı (bkz. CLAUDE.md "Frontend yapısı").
-      await page.getByRole('button', { name: 'Detay', exact: true }).click()
       await expect(page.getByRole('button', { name: 'Onay Bekleyenler', exact: true })).toBeVisible()
       // Not: yeni akış durumlarında (pazarlik_onay_bekliyor gibi) satır-içi Onayla/Reddet
       // GÖSTERİLMEZ (bkz. TabSatinAlmaTalepListesi.jsx) — onay yalnızca aşağıdaki detay

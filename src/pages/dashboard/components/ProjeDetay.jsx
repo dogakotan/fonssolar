@@ -1206,12 +1206,15 @@ export default function ProjeDetay({ projectId, projectName, onBack, initialTab,
           <button onClick={() => setTab('finans')} style={tab === 'finans' ? tabBtnActive : tabBtn}>
             Finans
           </button>
-          {/* Az kullanılan sekmeler tek "Diğer" seçicisinde (18.12.2026 sadeleştirme);
-              sekme anahtarları aynı kaldığı için derin bağlantılar çalışmaya devam eder. */}
+          <button onClick={() => setTab('raporlar')} style={tab === 'raporlar' ? tabBtnActive : tabBtn}>
+            Raporlar
+          </button>
+          {/* Sorunlar (ticket) ve Ekip nadir kullanılır; seçicinin etiketi içindekileri açıkça yazar.
+              Sekme anahtarları (tickets, ekip) aynı, derin bağlantılar çalışır. */}
           <MoreTabsSelect
+            label="Sorunlar / Ekip"
             tabs={[
-              { key: 'tickets', label: 'Ticket' },
-              { key: 'raporlar', label: 'Raporlar' },
+              { key: 'tickets', label: 'Sorunlar' },
               { key: 'ekip', label: 'Ekip' },
             ]}
             active={tab}

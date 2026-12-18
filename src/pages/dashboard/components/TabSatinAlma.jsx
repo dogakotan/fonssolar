@@ -3,25 +3,14 @@ import { useAuth } from '../../../context/AuthContext'
 import { useDashboardData } from '../../../hooks/useDashboardData'
 import { useRealtimeRefresh } from '../../../hooks/useRealtimeRefresh'
 import DataStatusBanner from '../../../components/ui/DataStatusBanner'
-import { classifyMaterials, normalizeStatus } from '../../../utils/satinAlma'
-import ProjeTabSatinAlmaStats from './ProjeTabSatinAlmaStats'
 import TabSatinAlmaTalepListesi from './TabSatinAlmaTalepListesi'
 import TabSatinAlmaOnayKuyrugu from './TabSatinAlmaOnayKuyrugu'
 import MuhasebeSatinAlma from './MuhasebeSatinAlma'
 
 export default function TabSatinAlma({ openRequestId, onOpenedRequest, onSelectedRequestChange } = {}) {
   const { isAdmin, isMuhasebe } = useAuth()
-  // Üst sekme: Genel (tüm projeler KPI özeti) | Detay (talep listeleri) — Muhasebe
-  // Finans'taki Genel/Detay pill deseniyle aynı fikir; listeler artık sayfa açılınca
-  // ilk görünen içerik değil, "Detay"ın içine taşındı (kullanıcı kararı, 03.09.2026).
-  const [tab, setTab] = useState(() => {
-    try { return window.localStorage.getItem('satin-alma-active-maintab') || 'genel' } catch { return 'genel' }
-  })
-  useEffect(() => {
-    try { window.localStorage.setItem('satin-alma-active-maintab', tab) } catch {}
-  }, [tab])
-
-  // Detay içindeki liste alt-sekmesi — ayrı anahtarda kalıcı (eski davranışla aynı).
+  // Liste alt-sekmesi (Tüm Talepler | Onay Bekleyenler) — kalıcı. Eski Genel/Detay üst sekmeleri
+  // 18.12.2026'da kaldırıldı: Genel hep 0 gösteriyordu, sayfa doğrudan listeyle açılır.
   const [subTab, setSubTab] = useState(() => {
     try { return window.localStorage.getItem('satin-alma-active-subtab') || 'talepler' } catch { return 'talepler' }
   })
@@ -29,9 +18,9 @@ export default function TabSatinAlma({ openRequestId, onOpenedRequest, onSelecte
     try { window.localStorage.setItem('satin-alma-active-subtab', subTab) } catch {}
   }, [subTab])
 
-  // Bildirimler'den belirli bir talebe gidilince Detay > Talepler'e zorla geç.
+  // Bildirimler'den belirli bir talebe gidilince Talepler'e zorla geç.
   useEffect(() => {
-    if (openRequestId) { setTab('detay'); setSubTab('talepler') }
+    if (openRequestId) setSubTab('talepler')
   }, [openRequestId])
   const [projectFilter, setProjectFilter] = useState('all')
   const { data: overview, refreshing, error, refetch } = useDashboardData('get_satin_alma_overview_all', {})
@@ -80,19 +69,6 @@ export default function TabSatinAlma({ openRequestId, onOpenedRequest, onSelecte
 
   const activeProjectId = projectFilter === 'all' ? undefined : projectFilter
 
-  // "Genel" KPI özeti proje filtresinden bağımsız — her zaman erişilebilir tüm
-  // projelerin toplamı (kullanıcı kararı: filtreye duyarlı değil, ProjeTabSatinAlma'daki
-  // 4 kartla birebir aynı hesap, yalnızca tek proje yerine tüm requests/procurement).
-  const now = new Date()
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
-  const pendingRequests = requests.filter(r => normalizeStatus(r.status) === 'bekliyor')
-  const kpi = {
-    pending: pendingRequests.length,
-    risky: classifyMaterials(procurement, pendingRequests).excess,
-    invoicePending: requests.filter(r => ['satin_alindi', 'fatura_bekliyor', 'fatura_onay_bekliyor'].includes(normalizeStatus(r.status))).length,
-    monthOpened: requests.filter(r => r.created_at && new Date(r.created_at) >= monthStart).length,
-  }
-
   if (isMuhasebe) {
     return (
       <div>
@@ -115,17 +91,7 @@ export default function TabSatinAlma({ openRequestId, onOpenedRequest, onSelecte
   return (
     <div>
       <DataStatusBanner error={error} refreshing={refreshing} onRetry={refetch} />
-      <div className="finans-genel-subtabs">
-        <button className={tab === 'genel' ? 'active' : ''} onClick={() => setTab('genel')}>Genel</button>
-        <button className={tab === 'detay' ? 'active' : ''} onClick={() => setTab('detay')}>Detay</button>
-      </div>
-
-      {tab === 'genel' && (
-        <ProjeTabSatinAlmaStats kpi={kpi} loading={refreshing && requests.length === 0} />
-      )}
-
-      {tab === 'detay' && (
-        <>
+      <>
           <div style={{ display: 'flex', alignItems: 'center', gap: 0, marginBottom: 20, borderBottom: '2px solid var(--color-border-md)', flexWrap: 'wrap' }}>
             {SUB_TABS.map(t => (
               <button key={t.key} onClick={() => setSubTab(t.key)} style={{
@@ -163,8 +129,7 @@ export default function TabSatinAlma({ openRequestId, onOpenedRequest, onSelecte
             />
           )}
           {subTab === 'onay' && isAdmin && <TabSatinAlmaOnayKuyrugu onChanged={refresh} procurement={scopedProcurement} projectId={activeProjectId} refreshKey={refreshKey} />}
-        </>
-      )}
+      </>
     </div>
   )
 }

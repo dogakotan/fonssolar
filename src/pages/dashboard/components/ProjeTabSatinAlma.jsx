@@ -152,7 +152,7 @@ export default function ProjeTabSatinAlma({
             {t.label}
           </button>
         ))}
-        <MoreTabsSelect tabs={moreTabs} active={tab} onSelect={setTab} />
+        <MoreTabsSelect label={moreTabs.map(t => t.label.split(' / ')[0]).join(' / ')} tabs={moreTabs} active={tab} onSelect={setTab} />
       </div>
       {tab === 'talepler' && (
         <TabSatinAlmaTalepListesi

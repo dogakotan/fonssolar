@@ -66,7 +66,7 @@ export const MENU_GROUPS = [
   // Kayıtlar (11 register) menüde gizli (18.12.2026, 2. sadeleştirme). Sayfalar adresle açılır
   // (/dashboard/register-rfi…) ve açılınca sekme şeridi yine görünür. Geri almak için hidden'ı silin.
   { key: 'kayitlar', label: 'Kayıtlar', pages: Object.keys(REGISTER_MENU_ITEMS), hidden: true },
-  { key: 'tickets', label: 'Talepler', pages: ['tickets'] },
+  { key: 'tickets', label: 'Sorunlar', pages: ['tickets'] },
   { key: 'yonetim', label: 'Yönetim', pages: ['proje-ekle', 'kullanicilar'] },
 ]
 

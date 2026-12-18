@@ -15,9 +15,9 @@ function assertReadOnly(calls) {
 
 // Sade menü: yakın sayfalar tek öğede (sidebarMenu.MENU_GROUPS), bildirimler zilde.
 const EXPECTED_MENU = {
-  admin: ['Genel Bakış', 'Projeler', 'Satın Alma', 'Finans', 'Talepler', 'Yönetim'],
-  proje_yoneticisi: ['Genel Bakış', 'Projeler', 'Satın Alma', 'Finans', 'Talepler', 'Yönetim'],
-  santiye_sefi: ['Genel Bakış', 'İş Planı ve Raporlar', 'Satın Alma', 'Talepler'],
+  admin: ['Genel Bakış', 'Projeler', 'Satın Alma', 'Finans', 'Sorunlar', 'Yönetim'],
+  proje_yoneticisi: ['Genel Bakış', 'Projeler', 'Satın Alma', 'Finans', 'Sorunlar', 'Yönetim'],
+  santiye_sefi: ['Genel Bakış', 'İş Planı ve Raporlar', 'Satın Alma', 'Sorunlar'],
   muhasebe: ['Genel Bakış', 'Bekleyenler', 'Finans'],
 }
 
@@ -60,7 +60,7 @@ test('sayfa sekmeleri: gizli Kayıtlar adresle açılır, register türleri sekm
   await expect(page).toHaveURL(/\/dashboard\/register-decision$/)
   await expect(page.locator('.register-title')).toHaveText('Karar')
   // Tek sayfalı öğede şerit yok
-  await nav.getByRole('button', { name: 'Talepler', exact: true }).click()
+  await nav.getByRole('button', { name: 'Sorunlar', exact: true }).click()
   await expect(page.locator('.page-tabs')).toHaveCount(0)
   // Bildirimler: zil → Tümünü gör
   await page.locator('.dash-header').getByRole('button', { name: /bildirim/i }).first().click()

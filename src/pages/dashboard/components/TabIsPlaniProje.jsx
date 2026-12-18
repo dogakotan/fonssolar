@@ -23,7 +23,7 @@ const ROW_H = 28
 const HEADER_H = 46
 const COLUMNS = [
   { key: 'id', label: 'Kimlik', width: 48, align: 'right' },
-  { key: 'name', label: 'Görev Adı', width: 280 },
+  { key: 'name', label: 'Görev Adı', width: 230 },
   { key: 'dur', label: 'Süre', width: 70, align: 'right' },
   { key: 'start', label: 'Başlangıç', width: 82 },
   { key: 'end', label: 'Bitiş', width: 82 },
@@ -62,7 +62,7 @@ export default function TabIsPlaniProje({ tasks, project, projectId, asOf, onCha
   const cancelRef = useRef(false)
   const [zoom, setZoom] = useState(readZoom)
   const [collapsed, setCollapsed] = useState(new Set())
-  const [tableW, setTableW] = useState(Math.min(TABLE_FULL, 640))
+  const [tableW, setTableW] = useState(TABLE_FULL)
   const [deps, setDeps] = useState([])
   const [selected, setSelected] = useState(null)
   const scrollRef = useRef(null)
@@ -402,6 +402,13 @@ export default function TabIsPlaniProje({ tasks, project, projectId, asOf, onCha
         </div>
       </div>
 
+      <p className="msp-legend is-top">
+        <span><i className="lg-bar" /> Görev (koyu kısım tamamlanan)</span>
+        <span><i className="lg-late" /> Kırmızı = planlanan bitişi geçmiş, bitmemiş görev</span>
+        <span><i className="lg-summary" /> Özet görev</span>
+        <span><i className="lg-ms" /> Kilometre taşı</span>
+        <span><i className="lg-today" /> Bugün</span>
+      </p>
       {editMode && (
         <p className="msp-hint">Düzenleme açık: görev satırında bir hücreye çift tıklayın (ad, süre, başlangıç, bitiş, öncüller). Enter kaydeder, Esc vazgeçer. Öncül örneği: <b>3; 5SS+2 g</b> (3 numaralı görev bitince, 5 numaralı görevle birlikte başlayıp 2 gün sonra).</p>
       )}
@@ -446,13 +453,7 @@ export default function TabIsPlaniProje({ tasks, project, projectId, asOf, onCha
           </div>
         </div>
       )}
-      <p className="msp-legend">
-        <span><i className="lg-bar" /> Görev (koyu kısım tamamlanan)</span>
-        <span><i className="lg-late" /> Geciken görev</span>
-        <span><i className="lg-summary" /> Özet görev</span>
-        <span><i className="lg-ms" /> Kilometre taşı</span>
-        <span><i className="lg-today" /> Bugün</span>
-      </p>
+
     </div>
   )
 }
