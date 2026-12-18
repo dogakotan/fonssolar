@@ -2,17 +2,22 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
 import { splitTaskName } from '../../../utils/taskName'
 import { buildGroupTree, collectNodeTasks } from './TabIsPlan'
-import { formatDate, isTaskLate, toKey } from '../../../lib/isPlan'
+import { useAuth } from '../../../context/AuthContext'
+import { addDays, daysInclusive, formatDate, isTaskLate, todayKey, toKey } from '../../../lib/isPlan'
 import {
-  ZOOM_LEVELS, barGeometry, chartRange, durationText, flattenTree, headerTier,
-  isMilestone, predecessorText, taskIdMap,
+  ZOOM_LEVELS, barGeometry, chartRange, durationText, endFromDuration, flattenTree, headerTier,
+  isMilestone, nextTaskCode, parseDateInput, parseDuration, parsePredecessors, predecessorText,
+  taskIdMap, wouldCreateCycle,
 } from '../../../lib/isPlan/msProject'
 
 // MS Project düzeninde zaman çizelgesi (18.12.2026): solda görev tablosu (Kimlik, Görev Adı,
 // Süre, Başlangıç, Bitiş, Öncüller, % Tamamlanan, Kaynak), sağda aynı satırlarda Gantt.
 // Özet görevler siyah köşeli çubuk, kilometre taşı elmas, ilerleme çubuk içinde koyu dolgu,
 // öncül okları task_dependencies'ten, kırmızı çizgi bugün. Tablo ve çizelge tek kaydırma
-// alanında olduğu için satırlar hep hizalı; aradaki ayırıcı sürüklenebilir. Salt okunur.
+// alanında olduğu için satırlar hep hizalı; aradaki ayırıcı sürüklenebilir.
+// Düzenleme (admin ve proje yöneticisi, "Düzenle" düğmesiyle): görev adı, başlangıç, bitiş, süre
+// ve öncüller hücreye çift tıklanarak değişir; görev eklenir/silinir. Yazma yetkisi RLS'te
+// (project_tasks ve task_dependencies: admin + has_project_access olan proje yöneticisi).
 
 const ROW_H = 28
 const HEADER_H = 46
@@ -46,7 +51,15 @@ function summaryPct(node) {
   return w ? Math.round(sum / w) : 0
 }
 
-export default function TabIsPlaniProje({ tasks, project, projectId, asOf }) {
+export default function TabIsPlaniProje({ tasks, project, projectId, asOf, onChanged }) {
+  const { role } = useAuth()
+  const canEdit = Boolean(projectId && ['admin', 'proje_yoneticisi'].includes(role))
+  const [editMode, setEditMode] = useState(false)
+  const [editing, setEditing] = useState(null) // { key, field }
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState(null) // { type: 'error'|'ok', text }
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const cancelRef = useRef(false)
   const [zoom, setZoom] = useState(readZoom)
   const [collapsed, setCollapsed] = useState(new Set())
   const [tableW, setTableW] = useState(Math.min(TABLE_FULL, 640))
@@ -57,13 +70,14 @@ export default function TabIsPlaniProje({ tasks, project, projectId, asOf }) {
 
   useEffect(() => { try { localStorage.setItem('is-plani-proje-zoom', zoom) } catch { /* yok say */ } }, [zoom])
 
+  const [depsVersion, setDepsVersion] = useState(0)
   useEffect(() => {
     if (!projectId) { setDeps([]); return }
     let alive = true
     supabase.from('task_dependencies').select('task_id, predecessor_id, dep_type, lag_days').eq('project_id', projectId)
       .then(({ data }) => { if (alive) setDeps(data || []) })
     return () => { alive = false }
-  }, [projectId, tasks])
+  }, [projectId, tasks, depsVersion])
 
   const tree = useMemo(() => buildGroupTree(tasks), [tasks])
   const rows = useMemo(() => flattenTree(tree, collapsed), [tree, collapsed])
@@ -117,6 +131,141 @@ export default function TabIsPlaniProje({ tasks, project, projectId, asOf }) {
     return out
   }, [deps, rowIndex, rows, range, z])
 
+  const taskByRowId = useMemo(() => new Map([...idMap].map(([taskId, rowId]) => [rowId, taskId])), [idMap])
+  const selectedRow = rows.find(r => r.key === selected) || null
+
+  async function afterWrite(okText) {
+    setMessage(okText ? { type: 'ok', text: okText } : null)
+    setDepsVersion(v => v + 1)
+    await onChanged?.()
+  }
+
+  async function saveField(row, field, text) {
+    const task = row.task
+    setMessage(null)
+    const fail = text2 => { setMessage({ type: 'error', text: text2 }); return false }
+    try {
+      setBusy(true)
+      if (field === 'name') {
+        const name = String(text).trim()
+        if (!name) return fail('Görev adı boş olamaz.')
+        if (name === task.task_name) return true
+        const { error } = await supabase.from('project_tasks').update({ task_name: name }).eq('id', task.id)
+        if (error) return fail(error.message)
+      } else if (field === 'start' || field === 'end' || field === 'dur') {
+        const curStart = toKey(task.planned_start)
+        const curEnd = toKey(task.planned_end)
+        const dur = daysInclusive(curStart, curEnd) || 1
+        let start = curStart
+        let end = curEnd
+        if (field === 'start') {
+          start = parseDateInput(text)
+          if (!start) return fail('Tarih anlaşılamadı. Örnek: 15.01.27')
+          end = addDays(start, dur - 1) // MS Project gibi: başlangıç kayınca süre korunur
+        } else if (field === 'end') {
+          end = parseDateInput(text)
+          if (!end) return fail('Tarih anlaşılamadı. Örnek: 15.01.27')
+          if (end < curStart) return fail('Bitiş, başlangıçtan önce olamaz.')
+        } else {
+          const n = parseDuration(text)
+          if (!n) return fail('Süre en az 1 gün olmalı. Örnek: 12 gün')
+          end = endFromDuration(curStart, n)
+        }
+        if (start === curStart && end === curEnd) return true
+        const { error } = await supabase.from('project_tasks').update({ planned_start: start, planned_end: end }).eq('id', task.id)
+        if (error) return fail(error.message)
+      } else if (field === 'pred') {
+        const parsed = parsePredecessors(text, taskByRowId, row.id)
+        if (parsed.error) return fail(parsed.error)
+        const newIds = parsed.deps.map(d => d.predecessor_id)
+        if (wouldCreateCycle(deps, task.id, newIds)) return fail('Bu öncüller bir döngü oluşturur.')
+        const payload = parsed.deps.map(d => ({ ...d, task_id: task.id, project_id: projectId }))
+        if (payload.length) {
+          const { error } = await supabase.from('task_dependencies').upsert(payload, { onConflict: 'task_id,predecessor_id' })
+          if (error) return fail(error.message)
+        }
+        const removed = deps.filter(d => d.task_id === task.id && !newIds.includes(d.predecessor_id)).map(d => d.predecessor_id)
+        if (removed.length) {
+          const { error } = await supabase.from('task_dependencies').delete().eq('task_id', task.id).in('predecessor_id', removed)
+          if (error) return fail(error.message)
+        }
+      }
+      await afterWrite()
+      return true
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function commitEdit(row, field, text) {
+    if (cancelRef.current) { cancelRef.current = false; setEditing(null); return }
+    setEditing(null)
+    saveField(row, field, text)
+  }
+
+  async function addTask() {
+    if (!selectedRow) return
+    setMessage(null)
+    const node = selectedRow.kind === 'summary' ? selectedRow.node : null
+    const sibling = selectedRow.kind === 'task' ? selectedRow.task : (node ? collectNodeTasks(node)[0] : null) || tasks[0]
+    const groupLabel = selectedRow.kind === 'task' ? selectedRow.task.group_label : node.key
+    const groupCodes = selectedRow.kind === 'task'
+      ? tasks.filter(t => (t.group_label || '') === (selectedRow.task.group_label || '')).map(t => t.task_code)
+      : collectNodeTasks(node).map(t => t.task_code)
+    const code = nextTaskCode(groupCodes.length ? groupCodes : tasks.map(t => t.task_code))
+    const start = toKey(selectedRow.kind === 'task' ? selectedRow.task.planned_end : node.rangeEnd) || asOf || todayKey()
+    setBusy(true)
+    const { error } = await supabase.from('project_tasks').insert({
+      project_id: projectId,
+      task_code: code,
+      task_name: 'Yeni görev',
+      group_label: groupLabel || null,
+      category: sibling?.category || 'mobilizasyon',
+      planned_start: start,
+      planned_end: addDays(start, 6),
+      status: 'beklemede',
+    })
+    setBusy(false)
+    if (error) { setMessage({ type: 'error', text: error.code === '23505' ? `"${code}" kodlu bir görev zaten var.` : error.message }); return }
+    await afterWrite(`"${code}" kodlu yeni görev eklendi. Adını değiştirmek için hücreye çift tıklayın.`)
+  }
+
+  async function deleteSelected() {
+    if (selectedRow?.kind !== 'task') return
+    setBusy(true)
+    const { error } = await supabase.from('project_tasks').delete().eq('id', selectedRow.task.id)
+    setBusy(false)
+    setConfirmDelete(false)
+    if (error) { setMessage({ type: 'error', text: error.message }); return }
+    setSelected(null)
+    await afterWrite('Görev silindi.')
+  }
+
+  function editCell(row, field, display, value) {
+    const isEditing = editing && editing.key === row.key && editing.field === field
+    if (isEditing) {
+      return (
+        <input
+          className="msp-input"
+          autoFocus
+          defaultValue={value}
+          aria-label={`${field} düzenle`}
+          onKeyDown={e => {
+            if (e.key === 'Enter') e.currentTarget.blur()
+            if (e.key === 'Escape') { cancelRef.current = true; e.currentTarget.blur() }
+          }}
+          onBlur={e => commitEdit(row, field, e.currentTarget.value)}
+        />
+      )
+    }
+    if (!editMode || row.kind !== 'task') return display
+    return (
+      <span className="msp-editable" title="Değiştirmek için çift tıklayın" onDoubleClick={() => { setSelected(row.key); setEditing({ key: row.key, field }) }}>
+        {display === '' || display === undefined ? '\u00a0' : display}
+      </span>
+    )
+  }
+
   function toggle(key) {
     setCollapsed(prev => { const n = new Set(prev); if (n.has(key)) n.delete(key); else n.add(key); return n })
   }
@@ -160,11 +309,16 @@ export default function TabIsPlaniProje({ tasks, project, projectId, asOf }) {
     const late = isTaskLate(t, asOf)
     return {
       id: row.id,
-      name: <span className={`msp-name${late ? ' is-late' : ''}`} style={{ paddingLeft: row.depth * 16 + 14 }} title={t.task_name}>{t.task_code ? <em>{t.task_code}</em> : null}{splitTaskName(t.task_name).base || t.task_name}</span>,
-      dur: isMilestone(t) ? '0 gün' : durationText(t.planned_start, t.planned_end),
-      start: t.planned_start ? formatDate(t.planned_start, { shortYear: true }) : '',
-      end: t.planned_end ? formatDate(t.planned_end, { shortYear: true }) : '',
-      pred: predecessorText(depsByTask.get(t.id) || [], idMap),
+      name: (
+        <span className={`msp-name${late ? ' is-late' : ''}`} style={{ paddingLeft: row.depth * 16 + 14 }} title={t.task_name}>
+          {t.task_code ? <em>{t.task_code}</em> : null}
+          {editCell(row, 'name', splitTaskName(t.task_name).base || t.task_name, t.task_name)}
+        </span>
+      ),
+      dur: editCell(row, 'dur', isMilestone(t) ? '0 gün' : durationText(t.planned_start, t.planned_end), String(daysInclusive(t.planned_start, t.planned_end) || 1)),
+      start: editCell(row, 'start', t.planned_start ? formatDate(t.planned_start, { shortYear: true }) : '', t.planned_start ? formatDate(t.planned_start, { shortYear: true }) : ''),
+      end: editCell(row, 'end', t.planned_end ? formatDate(t.planned_end, { shortYear: true }) : '', t.planned_end ? formatDate(t.planned_end, { shortYear: true }) : ''),
+      pred: editCell(row, 'pred', predecessorText(depsByTask.get(t.id) || [], idMap), predecessorText(depsByTask.get(t.id) || [], idMap)),
       pct: `%${Math.round(Number(t.progress_pct || 0))}`,
       res: t.responsible || t.responsible_role || '',
     }
@@ -216,6 +370,27 @@ export default function TabIsPlaniProje({ tasks, project, projectId, asOf }) {
         <div className="msp-tools">
           <button type="button" onClick={() => setAll(true)}>Tümünü aç</button>
           <button type="button" onClick={() => setAll(false)}>Özet görevler</button>
+          {canEdit && (
+            <>
+              <span className="msp-sep" />
+              <button type="button" aria-pressed={editMode} className={editMode ? 'is-on' : ''} onClick={() => { setEditMode(v => !v); setEditing(null); setMessage(null); setConfirmDelete(false) }}>
+                {editMode ? 'Düzenlemeyi bitir' : 'Düzenle'}
+              </button>
+              {editMode && (
+                <>
+                  <button type="button" disabled={!selectedRow || busy} title={selectedRow ? 'Seçili satırın grubuna yeni görev ekler' : 'Önce bir satır seçin'} onClick={addTask}>+ Görev ekle</button>
+                  {confirmDelete ? (
+                    <>
+                      <button type="button" className="is-danger" disabled={busy} onClick={deleteSelected}>Evet, sil</button>
+                      <button type="button" onClick={() => setConfirmDelete(false)}>Vazgeç</button>
+                    </>
+                  ) : (
+                    <button type="button" disabled={selectedRow?.kind !== 'task' || busy} title="Seçili görevi siler" onClick={() => setConfirmDelete(true)}>Görevi sil</button>
+                  )}
+                </>
+              )}
+            </>
+          )}
           <span className="msp-sep" />
           <span className="msp-zoom-label">Ölçek:</span>
           {Object.entries(ZOOM_LEVELS).map(([k, v]) => (
@@ -227,6 +402,10 @@ export default function TabIsPlaniProje({ tasks, project, projectId, asOf }) {
         </div>
       </div>
 
+      {editMode && (
+        <p className="msp-hint">Düzenleme açık: görev satırında bir hücreye çift tıklayın (ad, süre, başlangıç, bitiş, öncüller). Enter kaydeder, Esc vazgeçer. Öncül örneği: <b>3; 5SS+2 g</b> (3 numaralı görev bitince, 5 numaralı görevle birlikte başlayıp 2 gün sonra).</p>
+      )}
+      {message && <p className={`msp-msg is-${message.type}`} role={message.type === 'error' ? 'alert' : 'status'}>{message.text}</p>}
       {rows.length === 0 ? <p className="msp-empty">Henüz iş kalemi eklenmemiş.</p> : (
         <div className="msp-scroll" ref={scrollRef} role="table" aria-label="Zaman çizelgesi">
           <div style={{ width: tableW + 6 + chartW, position: 'relative' }}>
@@ -255,7 +434,7 @@ export default function TabIsPlaniProje({ tasks, project, projectId, asOf }) {
               {rows.map((row, i) => {
                 const c = cells(row)
                 return (
-                  <div key={row.key} role="row" className={`msp-row${row.kind === 'summary' ? ' is-summary' : ''}${selected === row.key ? ' is-selected' : ''}`} style={{ top: i * ROW_H, height: ROW_H }} onClick={() => setSelected(row.key)}>
+                  <div key={row.key} role="row" className={`msp-row${row.kind === 'summary' ? ' is-summary' : ''}${selected === row.key ? ' is-selected' : ''}`} style={{ top: i * ROW_H, height: ROW_H }} onClick={() => { setSelected(row.key); setConfirmDelete(false) }}>
                     <div className="msp-left" style={{ width: tableW }}>
                       {COLUMNS.map(col => <div key={col.key} role="cell" className={`msp-td col-${col.key}`} style={{ width: col.width, textAlign: col.align || 'left' }}>{c[col.key]}</div>)}
                     </div>

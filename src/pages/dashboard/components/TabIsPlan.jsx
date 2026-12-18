@@ -323,7 +323,7 @@ export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily
     <div className="gantt-page">
       <DataStatusBanner error={error} refreshing={refreshing} onRetry={refetch} />
       <SectionToggle section={section} onChange={setSection} projectId={projectId} />
-      {section === 'proje' && <TabIsPlaniProje tasks={tasks} project={project} projectId={projectId} asOf={asOf} />}
+      {section === 'proje' && <TabIsPlaniProje tasks={tasks} project={project} projectId={projectId} asOf={asOf} onChanged={refetch} />}
       {section === 'sade' && (
         <TabIsPlaniSade tasks={tasks} project={project} asOf={asOf} canAddProgress={canAddProgress} onProgressSaved={refetch} />
       )}

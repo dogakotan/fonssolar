@@ -62,3 +62,56 @@ test('Zaman Çizelgesi varsayılan: MS Project tablosu, öncüller, özet ve kil
   await page.getByRole('button', { name: 'Özet görevler' }).click()
   await expect(table.locator('.msp-row:not(.is-summary)')).toHaveCount(0)
 })
+
+test('Zaman Çizelgesi düzenleme (proje yöneticisi): süre, öncül, görev ekle; şantiye şefinde yok', async ({ page }) => {
+  const writes = []
+  await installMock(page, 'proje_yoneticisi', { calls: [], menu: 'bolumlu' })
+  await page.route(/rpc\/get_project_gantt/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ganttFixture()) }))
+  await page.route(/rest\/v1\/task_dependencies/, r => {
+    if (r.request().method() !== 'GET') writes.push({ method: r.request().method(), url: r.request().url(), body: r.request().postData() })
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DEPS) })
+  })
+  await page.route(/rest\/v1\/project_tasks/, r => {
+    if (r.request().method() !== 'GET') writes.push({ method: r.request().method(), url: r.request().url(), body: r.request().postData() })
+    return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
+  })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/dashboard/projeler/kurgu-izmir/gantt')
+  const table = page.getByRole('table', { name: 'Zaman çizelgesi' })
+  await expect(table).toBeVisible()
+  await page.getByRole('button', { name: 'Düzenle', exact: true }).click()
+  const row = name => table.locator('.msp-row').filter({ hasText: name })
+
+  // Süre 46 → 50 gün: bitiş = 10.11.26 + 49 gün = 29.12.26
+  await row('Kazık çakımı').locator('.col-dur .msp-editable').dblclick()
+  await table.locator('.msp-input').fill('50 gün')
+  await table.locator('.msp-input').press('Enter')
+  await expect.poll(() => writes.find(w => w.method === 'PATCH' && w.url.includes('project_tasks'))?.body).toContain('"planned_end":"2026-12-29"')
+
+  // Geçersiz öncül: özet satır (1 numaralı) öncül olamaz
+  await row('Panel montajı').locator('.col-pred .msp-editable').dblclick()
+  await table.locator('.msp-input').fill('1')
+  await table.locator('.msp-input').press('Enter')
+  await expect(page.getByRole('alert')).toContainText('yok')
+
+  // Geçerli öncül: 3 numaralı görev (Kazık çakımı); eski öncül (4) silinir
+  await row('Panel montajı').locator('.col-pred .msp-editable').dblclick()
+  await table.locator('.msp-input').fill('3SS+2 g')
+  await table.locator('.msp-input').press('Enter')
+  await expect.poll(() => writes.find(w => w.method === 'POST' && w.url.includes('task_dependencies'))?.body).toContain('"predecessor_id":"t4"')
+  await expect.poll(() => writes.some(w => w.method === 'DELETE' && w.url.includes('task_dependencies'))).toBe(true)
+
+  // Görev ekle: seçili görevin grubuna, bir sonraki kodla
+  await row('Kazık çakımı').locator('.col-id').click()
+  await page.getByRole('button', { name: '+ Görev ekle' }).click()
+  await expect.poll(() => writes.find(w => w.method === 'POST' && w.url.includes('project_tasks'))?.body).toContain('"task_code":"2.3"')
+})
+
+test('Zaman Çizelgesi: şantiye şefi için Düzenle düğmesi yok', async ({ page }) => {
+  await installMock(page, 'santiye_sefi', { calls: [], menu: 'bolumlu' })
+  await page.route(/rpc\/get_project_gantt/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ganttFixture()) }))
+  await page.goto('/dashboard/is-plani')
+  await expect(page.getByRole('table', { name: 'Zaman çizelgesi' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Düzenle', exact: true })).toHaveCount(0)
+  await expect(page.locator('.msp-editable')).toHaveCount(0)
+})

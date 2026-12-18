@@ -141,7 +141,10 @@ Cron (hafta içi 06:00) rapor hatırlatması atar.
   Varsayılan **Zaman Çizelgesi** (`TabIsPlaniProje.jsx`): MS Project düzeni, solda Kimlik/
   Görev Adı/Süre/Başlangıç/Bitiş/Öncüller/% Tamam./Kaynak Adları, sağda aynı satırlarda Gantt
   (özet çubukları siyah, kilometre taşı = başlangıç=bitiş, elmas; öncül okları
-  `task_dependencies`'ten okunur; Gün/Hafta/Ay ölçeği; sürüklenebilir ayırıcı; salt okunur).
+  `task_dependencies`'ten okunur; Gün/Hafta/Ay ölçeği; sürüklenebilir ayırıcı). **Düzenleme** (yalnız admin ve proje yöneticisi, "Düzenle" düğmesi):
+  hücreye çift tıkla → görev adı, süre, başlangıç, bitiş, öncüller ("3; 5SS+2 g", döngü kontrollü);
+  görev ekle/sil. Doğrudan `project_tasks`/`task_dependencies`'e yazar, RLS yetkisi yeterli, migration yok;
+  başlangıç kayınca süre korunur; ilerleme % buradan girilmez (Liste'den).
   Saf hesaplar `src/lib/isPlan/msProject.js`. **Liste** (`TabIsPlaniSade.jsx`): süzgeç
   düğmeleri, ince takvim çubuğu ve ilerleme girişi (`IsPlaniIlerleme.jsx`:
   `add_task_progress`, miktarsız görevde `set_task_milestone_status`). **Aylık Plan**
@@ -154,7 +157,7 @@ Cron (hafta içi 06:00) rapor hatırlatması atar.
   kırmızı gecikme, yeşil bitti), açık Türkçe etiketler, az kullanılan görünümler "Diğer"de.
 - Koruma trigger'ları: şantiye şefi `project_tasks`'ta yalnızca ilerleme/durum/not
   kolonlarını değiştirebilir, `task_dependencies` yazamaz (döngü kontrolü de var).
-- `task_dependencies` yalnızca Zaman Çizelgesi'nde okunuyor (Öncüller sütunu ve oklar); ekrandan yazılmıyor.
+- `task_dependencies` Zaman Çizelgesi'nde okunur ve (admin/PM) düzenlenir (Öncüller sütunu, oklar).
 
 ### Otomatik risk motoru
 `fn_recompute_auto_risks(project_id, close_material_risks)`:
@@ -298,8 +301,8 @@ kaldırıldı; geri eklenmesi önerilirse kararı hatırlat.
   `docs/gecmis/claude-md-arsiv-2026-12-18.md`'de.
 - Menü 23 öğeden en fazla 7 öğeye indi (yukarıdaki "Sol menü"); Kayıtlar ve register
   uyarı kartları gizlendi, veri ve adresler duruyor.
-- İş Planı: MS Project düzeninde Zaman Çizelgesi (varsayılan), Liste ve Aylık Plan; eski
-  Genel (Gantt) ve Detaylı görünümler kaldırıldı.
+- İş Planı: MS Project düzeninde Zaman Çizelgesi (varsayılan, admin/PM hücre içi düzenleyebilir), Liste
+  ve Aylık Plan; eski Genel (Gantt) ve Detaylı görünümler kaldırıldı.
 - Proje detayı 7 sekmeden 4 + "Diğer"e, Satın Alma alt sekmeleri 7'den 3 + "Diğer"e indi. Menü bölüm sorgusu
   `AuthContext`'ten kaldırıldı.
 - Şantiye şefi Genel Bakış'ta talep listeleri yüklenemezse sayfa boş kalıyordu

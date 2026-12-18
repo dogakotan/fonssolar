@@ -119,3 +119,88 @@ export function barGeometry(start, end, range, pxPerDay) {
   const width = Math.max(pxPerDay, (diffDays(e, s) + 1) * pxPerDay)
   return { x, width }
 }
+
+// ── Düzenleme yardımcıları (saf) ──
+
+// Süre metni: "12", "12 gün", "12g", "12 d" → 12; geçersizse null. En az 1 gün.
+export function parseDuration(text) {
+  const m = /^\s*(\d+)\s*(g|gün|gun|d)?\s*$/i.exec(String(text ?? ''))
+  if (!m) return null
+  const n = Number(m[1])
+  return n >= 1 ? n : null
+}
+
+// Başlangıç + süre (dahil gün) → bitiş. Süre 1 gün = başlangıçla aynı gün.
+export function endFromDuration(start, days) {
+  const s = toKey(start)
+  return s && days >= 1 ? addDays(s, days - 1) : null
+}
+
+// Tarih metni: "gg.aa.yy", "gg.aa.yyyy" veya "YYYY-MM-DD" → "YYYY-MM-DD"; geçersizse null.
+export function parseDateInput(text) {
+  const t = String(text ?? '').trim()
+  if (toKey(t)) return toKey(t)
+  const m = /^(\d{1,2})[./](\d{1,2})[./](\d{2}|\d{4})$/.exec(t)
+  if (!m) return null
+  const year = m[3].length === 2 ? `20${m[3]}` : m[3]
+  return toKey(`${year}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`)
+}
+
+// "3; 5SS+2; 7FS-1 g" → [{ rowId, dep_type, lag_days }]. Hata varsa { error }.
+// rowId = tablodaki Kimlik numarası; taskByRowId: Map(Kimlik → görev uuid).
+export function parsePredecessors(text, taskByRowId, selfRowId) {
+  const out = []
+  const seen = new Set()
+  const parts = String(text ?? '').split(/[;,]/).map(s => s.trim()).filter(Boolean)
+  for (const part of parts) {
+    const m = /^(\d+)\s*(FS|SS|FF|SF)?\s*(?:([+-])\s*(\d+)\s*(?:g|gün|gun|d)?)?$/i.exec(part)
+    if (!m) return { error: `"${part}" anlaşılamadı. Örnek: 3; 5SS+2 g` }
+    const rowId = Number(m[1])
+    if (rowId === selfRowId) return { error: 'Bir görev kendisinin öncülü olamaz.' }
+    const predecessorId = taskByRowId.get(rowId)
+    if (!predecessorId) return { error: `${rowId} numaralı bir görev yok (özet satırlar öncül olamaz).` }
+    if (seen.has(predecessorId)) return { error: `${rowId} iki kez yazılmış.` }
+    seen.add(predecessorId)
+    const lag = m[4] ? Number(m[4]) * (m[3] === '-' ? -1 : 1) : 0
+    out.push({ predecessor_id: predecessorId, dep_type: (m[2] || 'FS').toUpperCase(), lag_days: lag })
+  }
+  return { deps: out }
+}
+
+// Yeni öncül kümesi döngü yaratır mı? deps: mevcut tüm bağlar; taskId'nin öncülleri newPredIds ile değişir.
+export function wouldCreateCycle(deps, taskId, newPredIds) {
+  const preds = new Map()
+  deps.forEach(d => {
+    if (d.task_id === taskId) return
+    if (!preds.has(d.task_id)) preds.set(d.task_id, [])
+    preds.get(d.task_id).push(d.predecessor_id)
+  })
+  preds.set(taskId, newPredIds)
+  // taskId'den öncüllere doğru gidilirken tekrar taskId'ye varılırsa döngü.
+  const stack = [...newPredIds]
+  const visited = new Set()
+  while (stack.length) {
+    const cur = stack.pop()
+    if (cur === taskId) return true
+    if (visited.has(cur)) continue
+    visited.add(cur)
+    ;(preds.get(cur) || []).forEach(p => stack.push(p))
+  }
+  return false
+}
+
+// Grup içinde bir sonraki görev kodu: "2.3" varsa "2.4"; kodlar sayısal değilse "Y1", "Y2"… (benzersiz).
+export function nextTaskCode(codes) {
+  const taken = new Set(codes.map(c => String(c || '').trim()))
+  const numeric = [...taken].map(c => /^(.*?)(\d+)$/.exec(c)).filter(Boolean)
+  if (numeric.length) {
+    const last = numeric.sort((a, b) => Number(a[2]) - Number(b[2])).pop()
+    let n = Number(last[2])
+    let code
+    do { n += 1; code = `${last[1]}${n}` } while (taken.has(code))
+    return code
+  }
+  let i = 1
+  while (taken.has(`Y${i}`)) i += 1
+  return `Y${i}`
+}

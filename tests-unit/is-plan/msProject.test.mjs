@@ -39,3 +39,45 @@ test('süre, kilometre taşı, aralık, başlık ve çubuk', () => {
   assert.deepEqual(months.map(m => m.label), ['Eki', 'Kas', 'Ara'])
   assert.deepEqual(barGeometry('2026-09-29', '2026-09-30', r, 10), { x: 10, width: 20 })
 })
+
+import { parseDuration, endFromDuration, parseDateInput, parsePredecessors, wouldCreateCycle, nextTaskCode } from '../../src/lib/isPlan/msProject.js'
+
+test('düzenleme: süre, bitiş, tarih girişi', () => {
+  assert.equal(parseDuration('12 gün'), 12)
+  assert.equal(parseDuration('5'), 5)
+  assert.equal(parseDuration('0'), null)
+  assert.equal(parseDuration('abc'), null)
+  assert.equal(endFromDuration('2026-10-01', 1), '2026-10-01')
+  assert.equal(endFromDuration('2026-10-01', 20), '2026-10-20')
+  assert.equal(parseDateInput('01.10.26'), '2026-10-01')
+  assert.equal(parseDateInput('1.10.2026'), '2026-10-01')
+  assert.equal(parseDateInput('2026-10-01'), '2026-10-01')
+  assert.equal(parseDateInput('31.02.26'), null)
+  assert.equal(parseDateInput('x'), null)
+})
+
+test('düzenleme: öncül metni ayrıştırma ve döngü', () => {
+  const map = new Map([[2, 'a'], [3, 'b'], [5, 'c']])
+  assert.deepEqual(parsePredecessors('3; 5SS+2 g; 2FS-1', map, 9).deps, [
+    { predecessor_id: 'b', dep_type: 'FS', lag_days: 0 },
+    { predecessor_id: 'c', dep_type: 'SS', lag_days: 2 },
+    { predecessor_id: 'a', dep_type: 'FS', lag_days: -1 },
+  ])
+  assert.deepEqual(parsePredecessors('', map, 9).deps, [])
+  assert.match(parsePredecessors('9', map, 9).error, /kendisinin/)
+  assert.match(parsePredecessors('7', map, 9).error, /yok/)
+  assert.match(parsePredecessors('3; 3', map, 9).error, /iki kez/)
+  assert.match(parsePredecessors('3XX', map, 9).error, /anlaşılamadı/)
+  // a ← b ← c (c, b'nin öncülü; b, a'nın öncülü): a'yı c'nin ardılı yapmak döngü.
+  const deps = [{ task_id: 'b', predecessor_id: 'a' }, { task_id: 'c', predecessor_id: 'b' }]
+  assert.equal(wouldCreateCycle(deps, 'a', ['c']), true)
+  assert.equal(wouldCreateCycle(deps, 'c', ['a']), false)
+  assert.equal(wouldCreateCycle([], 'a', ['b']), false)
+})
+
+test('düzenleme: sonraki görev kodu', () => {
+  assert.equal(nextTaskCode(['2.1', '2.2', '2.10']), '2.11')
+  assert.equal(nextTaskCode(['M1', 'M2']), 'M3')
+  assert.equal(nextTaskCode([]), 'Y1')
+  assert.equal(nextTaskCode(['x', 'Y1']), 'Y2')
+})
