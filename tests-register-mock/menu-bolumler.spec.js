@@ -20,12 +20,12 @@ const TICARI = ['Değişiklikler', 'Claim']
 const EXPECTED_MENU = {
   admin: [
     [null, ['Genel Bakış', 'Projeler']], ['Proje kontrol', PROJE_KONTROL], ['Doküman ve teknik', DOKUMAN],
-    ['Ticari', TICARI], ['Satın alma ve finans', ['Satın Alma', 'Finans']], ['İletişim', ['Tickets', 'Bildirimler']],
+    ['Ticari', TICARI], ['Satın alma ve finans', ['Satın Alma']], ['İletişim', ['Tickets', 'Bildirimler']],
     ['Yönetim', ['Proje Yönetimi', 'Kullanıcılar']],
   ],
   proje_yoneticisi: [
     [null, ['Genel Bakış', 'Projeler']], ['Proje kontrol', PROJE_KONTROL], ['Doküman ve teknik', DOKUMAN],
-    ['Ticari', TICARI], ['Satın alma ve finans', ['Satın Alma', 'Finans']], ['İletişim', ['Tickets', 'Bildirimler']],
+    ['Ticari', TICARI], ['Satın alma ve finans', ['Satın Alma']], ['İletişim', ['Tickets', 'Bildirimler']],
     ['Yönetim', ['Proje Yönetimi', 'Kullanıcılar']],
   ],
   santiye_sefi: [
@@ -33,7 +33,7 @@ const EXPECTED_MENU = {
     ['Satın alma ve finans', ['Satın Alma']], ['İletişim', ['Tickets', 'Bildirimler']],
   ],
   muhasebe: [
-    [null, ['Genel Bakış']], ['Ticari', TICARI], ['Satın alma ve finans', ['Bekleyenler', 'Finans', 'Ödemeler']],
+    [null, ['Genel Bakış']], ['Ticari', TICARI], ['Satın alma ve finans', ['Bekleyenler']],
     ['İletişim', ['Bildirimler']],
   ],
 }
@@ -92,7 +92,7 @@ test('açılır-kapanır bölümler: register bölümleri kapalı başlar, rozet
   }
   for (const name of ['Proje kontrol', 'Doküman ve teknik', 'Ticari']) await expect(toggle(name)).toHaveAttribute('aria-expanded', 'false')
   await expect(nav.getByRole('button', { name: /^RFI/ })).toBeHidden()
-  await expect(nav.getByRole('button', { name: 'Finans', exact: true })).toBeVisible()
+  await expect(nav.getByRole('button', { name: 'Finans', exact: true })).toBeHidden() // saha sürümü: HIDE_INVOICE_UI
   // Kapalı bölüm başlığında uyarı toplamı (RFI 3 + aksiyon 1 + karar 1)
   await expect(toggle('Proje kontrol')).toHaveAccessibleName('Proje kontrol, 5 uyarı')
   await expect(toggle('Ticari')).toHaveAccessibleName('Ticari, 2 uyarı')

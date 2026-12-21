@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { HIDE_INVOICE_UI } from '../../../config/fieldMode'
+import { isTestProject, showTestProjects } from '../../../utils/testProjects'
 import { useUrlSyncedSelection } from '../../../hooks/useUrlSyncedSelection'
 import { useHighlightRow } from '../../../hooks/useHighlightRow'
 import { useToast } from '../../../hooks/useToast'
@@ -23,7 +24,7 @@ const NEW_FLOW_STATUS_FILTERS = [
   { value: 'siparis', label: 'Sipariş' },
 ]
 
-const STATUS_FILTERS = [
+const STATUS_FILTERS_ALL = [
   { value: 'all', label: 'Tüm Durumlar' },
   { value: 'bekliyor', label: 'Talep Oluşturuldu' },
   { value: 'onaylandi', label: 'Proje Yöneticisinde' },
@@ -35,7 +36,10 @@ const STATUS_FILTERS = [
   { value: 'iptal', label: 'İptal' },
 ]
 
-const PROJECT_MANAGER_STATUS_FILTERS = [
+const INVOICE_FILTER_VALUES = ['satin_alindi', 'fatura_onay_bekliyor', 'faturasi_kesildi', 'invoice_waiting']
+const dropInvoiceFilters = list => (HIDE_INVOICE_UI ? list.filter(f => !INVOICE_FILTER_VALUES.includes(f.value)) : list)
+
+const PROJECT_MANAGER_STATUS_FILTERS_ALL = [
   { value: 'all', label: 'Tüm Durumlar' },
   { value: 'bekliyor', label: 'Talep Oluşturuldu' },
   { value: 'onaylandi', label: 'Proje Yöneticisinde' },
@@ -45,6 +49,8 @@ const PROJECT_MANAGER_STATUS_FILTERS = [
   { value: 'red_edildi', label: 'Reddedildi' },
   { value: 'iptal', label: 'İptal' },
 ]
+const STATUS_FILTERS = dropInvoiceFilters(STATUS_FILTERS_ALL)
+const PROJECT_MANAGER_STATUS_FILTERS = dropInvoiceFilters(PROJECT_MANAGER_STATUS_FILTERS_ALL)
 
 const SITE_CHIEF_STATUS_FILTERS = [
   { value: 'all', label: 'Tüm Durumlar' },
@@ -240,7 +246,11 @@ export default function TabSatinAlmaTalepListesi({
       return
     }
 
-    const rows = requestsResult.data.requests || []
+    let rows = requestsResult.data.requests || []
+    if (!projectId && !showTestProjects()) {
+      const real = rows.filter(r => !isTestProject({ id: r.project_id, name: r.project_name }))
+      if (real.length) rows = real
+    }
     setRequests(rows)
 
     if (projectId) {

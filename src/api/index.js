@@ -1,7 +1,13 @@
 import { supabase } from '../lib/supabase'
+import { hideTestProjects } from '../utils/testProjects'
 
 // ── Projeler ──────────────────────────────────────────────────────────────────
 export async function getProjects() {
+  const res = await getProjectsRaw()
+  return res.data ? { ...res, data: hideTestProjects(res.data) } : res
+}
+
+async function getProjectsRaw() {
   const columns = 'id, name, capacity_kwp, capacity_kwe, location, total_days, start_date, target_date, status, progress, project_type, created_at'
   const [visibleResult, scopeResult] = await Promise.all([
     supabase.from('projects').select(columns).order('created_at', { ascending: false }),
