@@ -452,7 +452,7 @@ export default function Dashboard() {
         <Suspense fallback={<div style={{ padding: 24, color: 'var(--color-muted)', fontSize: 13 }}>Yükleniyor…</div>}>
         {/* Register uyarı kartları Kayıtlar menüden gizlendiği için Genel Bakış'ta gösterilmiyor (18.12.2026).
             Geri almak için: {activeTab === 'genel' && <RegisterAlertCards onNavigate={handleTabChange} />} */}
-        {activeTab === 'genel' && role !== 'muhasebe' && <BugunYapilacaklar onGoToRequest={goToRequest} onNavigate={handleTabChange} scopeProjectId={scopeProjectId} />}
+        {activeTab === 'genel' && role !== 'muhasebe' && <BugunYapilacaklar onOpenProjectTab={goToProjectTab} onNavigate={handleTabChange} scopeProjectId={scopeProjectId} />}
         {activeTab === 'genel'        && role === 'santiye_sefi' && (
           <TabSantiyeSefi
             key={reportViewKey}

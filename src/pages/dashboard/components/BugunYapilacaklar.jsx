@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '../../../lib/supabase'
 import { useAuth } from '../../../context/AuthContext'
+import TalepDetayModal from '../../../components/satin-alma/TalepDetayModal'
 import { hideTestProjects } from '../../../utils/testProjects'
 
 // Rol bazlı "Bugün yapılacaklar": kim neyi bekliyor, tek tıkla ilgili işe gider.
@@ -28,7 +29,8 @@ function Card({ title, hint, rows, empty, tone }) {
   )
 }
 
-export default function BugunYapilacaklar({ onGoToRequest, onNavigate, scopeProjectId }) {
+export default function BugunYapilacaklar({ onNavigate, onOpenProjectTab, scopeProjectId }) {
+  const [openId, setOpenId] = useState(null)
   const { role, user, isAdmin } = useAuth()
   const isField = role === 'santiye_sefi'
   const isManager = isAdmin || role === 'proje_yoneticisi'
@@ -59,7 +61,7 @@ export default function BugunYapilacaklar({ onGoToRequest, onNavigate, scopeProj
   if (error) return <div role="alert" style={{ color: '#B91C1C', fontSize: 13, marginBottom: 12 }}>Yapılacaklar yüklenemedi: {error}</div>
   if (!data) return null
 
-  const open = id => () => onGoToRequest?.(id)
+  const open = id => () => setOpenId(id)
   const label = it => `${it.purchase_requests.request_no || ''} · ${it.item_no}. ${it.name}`
   const approved = data.items.filter(i => ['onaylandi', 'revize_onaylandi'].includes(i.approval_status))
   const waitingDecision = data.items.filter(i => i.approval_status === 'bekliyor')
@@ -81,7 +83,7 @@ export default function BugunYapilacaklar({ onGoToRequest, onNavigate, scopeProj
         )}
         {isManager && (
           <Card title="Rapor gelmeyen projeler" hint="Bugün için günlük rapor yok" tone="#DC2626"
-            rows={missingReports.map(p => ({ key: p.id, title: p.name, onClick: () => onNavigate?.('projeler') }))} empty="Tüm projelerden rapor geldi" />
+            rows={missingReports.map(p => ({ key: p.id, title: p.name, onClick: () => (onOpenProjectTab ? onOpenProjectTab(p.id, 'raporlar') : onNavigate?.('projeler')) }))} empty="Tüm projelerden rapor geldi" />
         )}
         {isManager && (
           <Card title="Karar bekleyen kalemler" hint="Onayla, revize et veya reddet" tone="#DC2626"
@@ -102,6 +104,7 @@ export default function BugunYapilacaklar({ onGoToRequest, onNavigate, scopeProj
             rows={data.tickets.map(t => ({ key: t.id, title: t.title || 'Ticket', sub: t.severity || '', onClick: () => onNavigate?.('tickets', `?ticket=${t.id}`) }))} empty="Açık ticket yok" />
         )}
       </div>
+      {openId && <TalepDetayModal talepId={openId} onClose={() => { setOpenId(null); load() }} />}
     </div>
   )
 }
