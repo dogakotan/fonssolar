@@ -2,6 +2,7 @@
 -- eski tek kalemli talepler ve create_purchase_request_with_items bozulmaz.
 
 alter table public.purchase_requests
+  add column if not exists is_multi_item boolean not null default false,
   add column if not exists needed_by date,
   add column if not exists receiver_name text,
   add column if not exists contact_phone text;
@@ -26,6 +27,39 @@ alter table public.purchase_request_items
 alter table public.purchase_request_items
   add constraint purchase_request_items_approval_status_check
   check (approval_status in ('bekliyor','onaylandi','revize_onaylandi','reddedildi'));
+
+-- Tek kalem kuralı (trg_one_item_per_purchase_request) yalnızca is_multi_item=false taleplerde sürer.
+create or replace function public.enforce_one_item_per_purchase_request()
+returns trigger
+language plpgsql
+security invoker
+set search_path to 'public'
+as $function$
+declare
+  v_multi boolean;
+begin
+  select is_multi_item into v_multi
+  from public.purchase_requests
+  where id = new.request_id
+  for update;
+
+  if not found then
+    raise exception 'Satın alma talebi bulunamadı.';
+  end if;
+
+  if coalesce(v_multi, false) then
+    return new;
+  end if;
+
+  if exists (
+    select 1 from public.purchase_request_items where request_id = new.request_id
+  ) then
+    raise exception 'Her satın alma talebinde yalnızca bir kalem bulunabilir.';
+  end if;
+
+  return new;
+end;
+$function$;
 
 -- Çok kalemli talep açar (1-30 kalem). Talep kodu sunucuda üretilir, kalem kodu SAT-YYYY-NNN/k.
 create or replace function public.create_purchase_request_multi(
@@ -78,13 +112,13 @@ begin
     begin
       insert into public.purchase_requests (
         project_id, title, request_note, status, requested_by, category, request_no,
-        urgency, needed_by, receiver_name, contact_phone
+        urgency, needed_by, receiver_name, contact_phone, is_multi_item
       ) values (
         p_project_id, p_title, p_request_note, 'teklif_toplama', p_requested_by,
         coalesce(p_category, 'diger'),
         public.fn_next_purchase_request_no(extract(year from now())::int),
         coalesce(p_urgency, 'normal'), p_needed_by,
-        nullif(btrim(p_receiver_name), ''), nullif(btrim(p_contact_phone), '')
+        nullif(btrim(p_receiver_name), ''), nullif(btrim(p_contact_phone), ''), true
       ) returning id into v_id;
       exit;
     exception when unique_violation then
