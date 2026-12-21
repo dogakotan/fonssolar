@@ -17,6 +17,7 @@ import { useRealtimeRefresh } from '../../../hooks/useRealtimeRefresh'
 import TabIsPlan from './TabIsPlan'
 import ProjectOverviewDashboard from './ProjectOverviewDashboard'
 import DailyReportList from '../../DailyReportList'
+import RaporTakibiWBS from './RaporTakibiWBS'
 import {
   fetchXlsxTemplate,
   setTemplateCell as setExcelTemplateCell,
@@ -620,6 +621,8 @@ export default function ProjeDetay({ projectId, projectName, onBack, initialTab,
   // olduğundan) her seferinde "Genel Proje"ye dönüyordu (bkz. TabFinans.jsx'teki
   // aynı desen; anahtar projectId'ye göre ayrıştırılıyor ki farklı bir proje
   // açmak yanlışlıkla başka projenin sekmesini miras almasın).
+  const [reportView, setReportView] = useState('takip')
+  const [openedReportId, setOpenedReportId] = useState(null)
   const [tab, setTab] = useState(() => {
     if (initialTab) return initialTab
     try { return window.localStorage.getItem(`proje-detay-active-tab-${projectId}`) || 'genel' } catch { return 'genel' }
@@ -1396,13 +1399,23 @@ export default function ProjeDetay({ projectId, projectName, onBack, initialTab,
           onSelectedInvoiceChange={onSelectedInvoiceChange}
         />
       ) : tab === 'raporlar' ? (
-        <DailyReportList
-          projectId={projectId}
-          title="Günlük Raporlar"
-          showHeader={false}
-          openReportId={initialReportId}
-          onOpenedReport={onOpenedReport}
-        />
+        <>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+            <button type="button" className={reportView === 'takip' ? 'btn-primary' : 'btn-secondary'} onClick={() => setReportView('takip')}>Rapor Takibi (WBS)</button>
+            <button type="button" className={reportView === 'liste' ? 'btn-primary' : 'btn-secondary'} onClick={() => setReportView('liste')}>Rapor Listesi</button>
+          </div>
+          {reportView === 'takip' && !initialReportId ? (
+            <RaporTakibiWBS projectId={projectId} onOpenReport={id => { setOpenedReportId(id); setReportView('liste') }} />
+          ) : (
+            <DailyReportList
+              projectId={projectId}
+              title="Günlük Raporlar"
+              showHeader={false}
+              openReportId={initialReportId || openedReportId}
+              onOpenedReport={() => { setOpenedReportId(null); onOpenedReport?.() }}
+            />
+          )}
+        </>
       ) : tab === 'genel' ? (
         <ProjectOverviewDashboard
           project={project}
