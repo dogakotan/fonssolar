@@ -5,6 +5,7 @@ import { riskBreakdownForItems, normalizeStatus, isAwaitingInvoice } from '../..
 import { requestNo } from '../../utils/purchaseRequestNo'
 import FaturaOlusturModal from './FaturaOlusturModal'
 import TeklifPazarlikSiparisPanel from './TeklifPazarlikSiparisPanel'
+import CokKalemPanel from './CokKalemPanel'
 
 const NEW_FLOW_STAGES = ['teklif_toplama', 'pazarlik_onay_bekliyor', 'pazarlik', 'siparis']
 
@@ -178,6 +179,9 @@ export default function TalepDetayModal({ request, talepId, materialPlan = empty
         <div style={{ padding: 14, display: 'grid', gap: 12 }}>
           {errorMessage && <div style={{ background: '#FEF2F2', color: '#991B1B', border: '1px solid #FECACA', borderRadius: 8, padding: '8px 10px', fontSize: 12 }}>{errorMessage}</div>}
 
+          {req.is_multi_item && (
+            <CokKalemPanel request={req} items={items} canManage={isAdmin || role === 'proje_yoneticisi'} onChanged={reload} />
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <section style={CARD}>
               <h3 style={TITLE}>Talep Bilgileri</h3>
