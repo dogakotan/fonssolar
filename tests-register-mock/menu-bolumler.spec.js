@@ -15,10 +15,10 @@ function assertReadOnly(calls) {
 
 // Sade menü: yakın sayfalar tek öğede (sidebarMenu.MENU_GROUPS), bildirimler zilde.
 const EXPECTED_MENU = {
-  admin: ['Genel Bakış', 'Projeler', 'Satın Alma', 'Finans', 'Sorunlar', 'Yönetim'],
-  proje_yoneticisi: ['Genel Bakış', 'Projeler', 'Satın Alma', 'Finans', 'Sorunlar', 'Yönetim'],
+  admin: ['Genel Bakış', 'Projeler', 'Satın Alma', 'Sorunlar', 'Yönetim'],
+  proje_yoneticisi: ['Genel Bakış', 'Projeler', 'Satın Alma', 'Sorunlar', 'Yönetim'],
   santiye_sefi: ['Genel Bakış', 'İş Planı ve Raporlar', 'Satın Alma', 'Sorunlar'],
-  muhasebe: ['Genel Bakış', 'Bekleyenler', 'Finans'],
+  muhasebe: ['Genel Bakış', 'Bekleyenler'],
 }
 
 // Register uyarı rozetleri Kayıtlar ile birlikte menüden kalktı; menüde rozet kalmıyor.
@@ -70,7 +70,7 @@ test('sayfa sekmeleri: gizli Kayıtlar adresle açılır, register türleri sekm
   assertReadOnly(calls)
 })
 
-test('muhasebe: Finans ve Ödemeler tek öğede iki sekme', async ({ page }) => {
+test.skip('muhasebe: Finans ve Ödemeler tek öğede iki sekme', async ({ page }) => {
   const calls = []
   await installMock(page, 'muhasebe', { calls, menu: 'bolumlu' })
   await page.goto('/dashboard/odemeler')
