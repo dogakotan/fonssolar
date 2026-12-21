@@ -15,6 +15,7 @@ import './Dashboard.css'
 // kodunu indirir. Tek bir Suspense sınırı yeterli çünkü aynı anda en fazla bir
 // tanesi mount olur.
 const TabGenel = lazy(() => import('./components/TabGenel'))
+const BugunYapilacaklar = lazy(() => import('./components/BugunYapilacaklar'))
 const MuhasebeGenelOzet = lazy(() => import('./components/MuhasebeGenelOzet'))
 const TabProjeler = lazy(() => import('./components/TabProjeler'))
 const TabSatinAlma = lazy(() => import('./components/TabSatinAlma'))
@@ -451,6 +452,7 @@ export default function Dashboard() {
         <Suspense fallback={<div style={{ padding: 24, color: 'var(--color-muted)', fontSize: 13 }}>Yükleniyor…</div>}>
         {/* Register uyarı kartları Kayıtlar menüden gizlendiği için Genel Bakış'ta gösterilmiyor (18.12.2026).
             Geri almak için: {activeTab === 'genel' && <RegisterAlertCards onNavigate={handleTabChange} />} */}
+        {activeTab === 'genel' && role !== 'muhasebe' && <BugunYapilacaklar onGoToRequest={goToRequest} onNavigate={handleTabChange} scopeProjectId={scopeProjectId} />}
         {activeTab === 'genel'        && role === 'santiye_sefi' && (
           <TabSantiyeSefi
             key={reportViewKey}
