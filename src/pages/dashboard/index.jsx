@@ -6,7 +6,7 @@ import { useScope } from '../../context/ScopeContext'
 import Sidebar from '../../components/layouts/Sidebar'
 import FloatingAgent from '../../components/agent/FloatingAgent'
 import NotificationBell from '../../components/ui/NotificationBell'
-import { REGISTER_MENU_ITEMS, registerForTab } from '../../lib/menu/sidebarMenu'
+import { REGISTER_MENU_ITEMS, registerForTab, menuGroupOf } from '../../lib/menu/sidebarMenu'
 import './Dashboard.css'
 
 // Aktif sekmeye göre yalnızca biri render edildiğinden (activeTab kontrollü
@@ -14,7 +14,7 @@ import './Dashboard.css'
 // sekme kendi chunk'ına ayrılabilir; kullanıcı yalnızca kullandığı sekmelerin
 // kodunu indirir. Tek bir Suspense sınırı yeterli çünkü aynı anda en fazla bir
 // tanesi mount olur.
-const TabGenel = lazy(() => import('./components/TabGenel'))
+const BugunYapilacaklar = lazy(() => import('./components/BugunYapilacaklar'))
 const MuhasebeGenelOzet = lazy(() => import('./components/MuhasebeGenelOzet'))
 const TabProjeler = lazy(() => import('./components/TabProjeler'))
 const TabSatinAlma = lazy(() => import('./components/TabSatinAlma'))
@@ -28,7 +28,6 @@ const TabKullanicilar = lazy(() => import('./components/TabKullanicilar'))
 const TabIsPlan = lazy(() => import('./components/TabIsPlan'))
 const TabBildirimler = lazy(() => import('./components/TabBildirimler'))
 const TabRegister = lazy(() => import('./components/register/TabRegister'))
-const RegisterAlertCards = lazy(() => import('./components/register/RegisterAlertCards'))
 const ProjeDetay = lazy(() => import('./components/ProjeDetay'))
 const TabProjeYonetimi = lazy(() => import('./components/TabProjeYonetimi'))
 const DailyReportForm = lazy(() => import('../../components/daily-report/DailyReportForm'))
@@ -41,7 +40,7 @@ const TABS = {
   'teklif-pazarlik-siparis': { title: 'Teklif / Pazarlık / Sipariş', subtitle: 'Teklif toplama, pazarlık onayı ve sipariş süreci' },
   finans:           { title: 'Finans',            subtitle: 'Fatura yönetimi ve maliyet takibi' },
   odemeler:         { title: 'Ödemeler',          subtitle: 'Ödeme takibi ve tedarikçi bakiyeleri' },
-  tickets:          { title: 'Ticket Sistemi',    subtitle: 'Sahadan yöneticiye hata bildirimi' },
+  tickets:          { title: 'Sorunlar',    subtitle: 'Sahadan yöneticiye sorun bildirimi' },
   kullanicilar:     { title: 'Kullanıcı Yönetimi', subtitle: 'Sistem kullanıcıları ve rol atamaları' },
   'proje-ekle':     { title: 'Proje Yönetimi',    subtitle: 'Projeleri görüntüle, ekle ve düzenle' },
   'daily-report':    { title: 'Günlük Rapor Gir',  subtitle: 'Saha günlük raporu oluştur veya düzenle' },
@@ -51,6 +50,42 @@ const TABS = {
   register:          { title: 'Register',           subtitle: 'Proje kontrol kayıtları (yalnızca görüntüleme)' },
   // Menüdeki register sayfaları (register-rfi, register-risk, …): hepsi TabRegister'ı sabit bir register ile açar.
   ...Object.fromEntries(Object.entries(REGISTER_MENU_ITEMS).map(([key, meta]) => [key, { title: meta.label, subtitle: 'Proje kontrol kayıtları (yalnızca görüntüleme)' }])),
+}
+
+// Bir menü öğesinde toplanan sayfaların üstteki sekme adları (bkz. sidebarMenu.MENU_GROUPS).
+const PAGE_TAB_LABELS = {
+  'is-plani': 'İş Planı',
+  'rapor-listesi': 'Günlük Raporlar',
+  'satin-alma': 'Talepler',
+  'teklif-pazarlik-siparis': 'Teklif / Pazarlık / Sipariş',
+  finans: 'Finans',
+  odemeler: 'Ödemeler',
+  'proje-ekle': 'Projeler',
+  kullanicilar: 'Kullanıcılar',
+  ...Object.fromEntries(Object.entries(REGISTER_MENU_ITEMS).map(([key, meta]) => [key, meta.label])),
+}
+
+// Aynı menü öğesindeki diğer sayfalara geçiş şeridi; rolün gördüğü tek sayfa varsa çizilmez.
+function PageTabs({ active, sidebarItems, onTab }) {
+  const group = menuGroupOf(active)
+  const pages = group ? group.pages.filter(k => sidebarItems.includes(k)) : []
+  if (pages.length < 2) return null
+  return (
+    <div className="page-tabs" role="tablist" aria-label={group.label}>
+      {pages.map(key => (
+        <button
+          key={key}
+          type="button"
+          role="tab"
+          aria-selected={key === active}
+          className={key === active ? 'active' : ''}
+          onClick={() => onTab(key)}
+        >
+          {PAGE_TAB_LABELS[key] || TABS[key]?.title || key}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 function getHeaderInitials(name) {
@@ -145,7 +180,8 @@ export default function Dashboard() {
   // bu efekt üzerinden gerçekleşir (React Router'ın push/replace + browser
   // geri/ileri'si aynı koddan geçsin diye tek yol).
   useEffect(() => {
-    const [tabSeg, projSeg, projTabSeg] = pathSegments
+    const [rawTabSeg, projSeg, projTabSeg] = pathSegments
+    const tabSeg = rawTabSeg === 'sorunlar' ? 'tickets' : rawTabSeg
     const allowed = navigation?.tabs
     const nextTab = tabSeg && TABS[tabSeg] && (!allowed || allowed.includes(tabSeg)) ? tabSeg : null
     if (!nextTab) return
@@ -386,6 +422,7 @@ export default function Dashboard() {
               onGoToRequest={goToRequest}
               onGoToInvoice={goToInvoice}
               onGoToMalzemeListesi={(projectId, changeRequestId) => goToProjectTab(projectId, 'malzeme-listesi', null, changeRequestId)}
+              onViewAll={() => handleTabChange('bildirimler')}
             />
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }} className="desk-only">
               <div style={{
@@ -409,16 +446,13 @@ export default function Dashboard() {
         </header>
 
         <div className="dash-content">
-        <Suspense fallback={<div style={{ padding: 24, color: 'var(--color-muted)', fontSize: 13 }}>Yükleniyor…</div>}>
-        {activeTab === 'genel'        && <RegisterAlertCards onNavigate={handleTabChange} />}
-        {activeTab === 'genel'        && role === 'santiye_sefi' && (
-          <TabSantiyeSefi
-            key={reportViewKey}
-            onTabChange={handleTabChange}
-            onNewReport={() => openReportModal(null)}
-            onEditReport={(id) => openReportModal(id)}
-          />
+        {!showingDetail && (
+          <PageTabs active={activeTab} sidebarItems={navigation?.sidebarItems || []} onTab={handleTabChange} />
         )}
+        <Suspense fallback={<div style={{ padding: 24, color: 'var(--color-muted)', fontSize: 13 }}>Yükleniyor…</div>}>
+        {/* Register uyarı kartları Kayıtlar menüden gizlendiği için Genel Bakış'ta gösterilmiyor (18.12.2026).
+            Geri almak için: {activeTab === 'genel' && <RegisterAlertCards onNavigate={handleTabChange} />} */}
+        {activeTab === 'genel' && role !== 'muhasebe' && <BugunYapilacaklar onNewReport={() => openReportModal(null)} onOpenProjectTab={goToProjectTab} onNavigate={handleTabChange} scopeProjectId={scopeProjectId} />}
         {activeTab === 'rapor-listesi' && role === 'santiye_sefi' && (
           <DailyReportList
             key={reportViewKey}
@@ -443,7 +477,6 @@ export default function Dashboard() {
             kısıtsız roller de böyle kullanıyor), bu yüzden girişte artık proje seçim ekranı
             YOK. */}
         {activeTab === 'genel'        && role === 'muhasebe' && <MuhasebeGenelOzet onNavigate={handleTabChange} />}
-        {activeTab === 'genel'        && role !== 'santiye_sefi' && role !== 'muhasebe' && <TabGenel scopeProjectId={scopeProjectId} onSelectProject={handleSelectProject} selectedDate={selectedDate} setSelectedDate={setSelectedDate} onTabChange={handleTabChange} />}
         {activeTab === 'projeler'     && !showProjectDetail && <TabProjeler onSelectProject={handleSelectProject} />}
         {activeTab === 'projeler'     && showProjectDetail  && (
           <ProjeDetay

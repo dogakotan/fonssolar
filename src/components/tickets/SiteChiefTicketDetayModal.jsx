@@ -21,7 +21,7 @@ function processSteps(status) {
   const processing = status === 'işlemde'
   const closed = status === 'kapatıldı'
   return [
-    { key: 'created', label: 'Ticket Oluşturuldu', done: true },
+    { key: 'created', label: 'Sorun Oluşturuldu', done: true },
     {
       key: 'processing',
       label: cancelled ? 'İşlem İptal Edildi' : 'İşleme Alındı',
@@ -83,7 +83,7 @@ export default function SiteChiefTicketDetayModal({ ticket: initial, onClose, on
     setError('')
     const { error: deleteError } = await supabase.rpc('delete_own_open_ticket', { p_ticket_id: ticket.id })
     if (deleteError) {
-      setError(deleteError.message || 'Ticket silinemedi.')
+      setError(deleteError.message || 'Sorun silinemedi.')
       setDeleting(false)
       return
     }
@@ -105,7 +105,7 @@ export default function SiteChiefTicketDetayModal({ ticket: initial, onClose, on
       >
         <header style={{ position: 'sticky', top: 0, zIndex: 2, background: '#fff', borderBottom: '1px solid #E5E7EB', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h2 id="site-chief-ticket-title" style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#0F172A' }}>Ticket</h2>
+            <h2 id="site-chief-ticket-title" style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#0F172A' }}>Sorun</h2>
           </div>
           <span style={{ background: statusMeta.bg, color: statusMeta.color, fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>
             {statusMeta.label}
@@ -118,7 +118,7 @@ export default function SiteChiefTicketDetayModal({ ticket: initial, onClose, on
 
           <div className="site-chief-detail-grid">
             <section style={CARD}>
-              <h3 style={TITLE}>Ticket Bilgileri</h3>
+              <h3 style={TITLE}>Sorun Bilgileri</h3>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 16, rowGap: 12 }}>
                 <div><p style={LABEL}>Kategori</p><p style={VALUE}>{metaLabel(CATEGORY_META, ticket.category)}</p></div>
                 <div><p style={LABEL}>Önem</p><p style={VALUE}>{metaLabel(SEVERITY_META, ticket.severity)}</p></div>
@@ -158,7 +158,7 @@ export default function SiteChiefTicketDetayModal({ ticket: initial, onClose, on
           {canDelete && (
             <section style={{ ...CARD, padding: 12, display: 'flex', justifyContent: 'flex-end' }}>
               <button type="button" onClick={() => setConfirmDelete(true)} style={{ border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', borderRadius: 8, padding: '9px 14px', fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
-                Ticket'ı Sil
+                Sorunu Sil
               </button>
             </section>
           )}
@@ -167,7 +167,7 @@ export default function SiteChiefTicketDetayModal({ ticket: initial, onClose, on
         {confirmDelete && (
           <div style={{ position: 'absolute', inset: 0, background: 'rgba(17,24,39,0.35)', borderRadius: 12, zIndex: 20, display: 'grid', placeItems: 'center', padding: 18 }}>
             <div style={{ background: '#fff', borderRadius: 12, padding: '22px 24px', maxWidth: 340, width: '100%', boxSizing: 'border-box', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.22)' }}>
-              <h3 style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 800, color: '#0F172A' }}>Ticket tamamen silinsin mi?</h3>
+              <h3 style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 800, color: '#0F172A' }}>Sorun tamamen silinsin mi?</h3>
               <p style={{ margin: '0 0 18px', fontSize: 12.5, color: '#64748B' }}>Bu işlem geri alınamaz.</p>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" onClick={deleteTicket} disabled={deleting} style={{ flex: 1, background: '#DC2626', color: '#fff', border: 'none', borderRadius: 8, padding: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', opacity: deleting ? 0.7 : 1 }}>

@@ -70,7 +70,7 @@ export function useSantiyeData(projectId) {
     ) {
       const loadError = purchaseResult.error || ticketResult.error || materialResult.error || new Error('Talep listeleri yüklenemedi.')
       console.error('site chief request lists load error:', loadError)
-      setRequestsError(loadError)
+      setRequestsError('Talep listeleri yüklenemedi.')
       setPurchaseRequests([])
       setTickets([])
       setMaterialPlan(new Map())

@@ -6,6 +6,7 @@ import YeniProjeWizard from '../wizard/YeniProjeWizard'
 import ProjeEditWizard from '../wizard/ProjeEditWizard'
 import { importProjectExcel, exportProjectExcelBlob, downloadBlob, formatImportSummary } from '../../../utils/projectExcelBridge'
 import { PROJECT_STATUS_META } from '../../../utils/projectStatus'
+import { hideTestProjects, showTestProjects, setShowTestProjects } from '../../../utils/testProjects'
 
 // Not: bu ekranın 'iptal edildi' etiketi ("İptal Edildi") diğer ekranlardan
 // ("İptal") kasıtlı olarak farklı — PROJECT_STATUS_META'nın ortak label'ı
@@ -78,7 +79,7 @@ export default function TabProjeYonetimi({ onViewProject }) {
     const { data, error: err } = await getProjects()
     setLoading(false)
     if (err) { setError(err.message); return }
-    setProjects(data || [])
+    setProjects(hideTestProjects(data || []))
   }, [])
 
   useEffect(() => { fetchProjects() }, [fetchProjects])
@@ -271,6 +272,12 @@ export default function TabProjeYonetimi({ onViewProject }) {
             >
               Manuel doldur
             </button>
+            {isAdmin && (
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--color-muted)', cursor: 'pointer' }}>
+                <input type="checkbox" defaultChecked={showTestProjects()} onChange={e => { setShowTestProjects(e.target.checked); fetchProjects() }} />
+                Test projelerini göster
+              </label>
+            )}
           </div>
         </div>
       )}
@@ -319,7 +326,7 @@ export default function TabProjeYonetimi({ onViewProject }) {
                       style={{
                         padding: '8px 10px', textAlign: 'left', color: '#64748b', fontWeight: 600, fontSize: 10.5,
                         textTransform: 'uppercase', letterSpacing: '.04em', whiteSpace: 'nowrap', borderBottom: '1px solid #e2e8f0',
-                        ...(h === '' ? { position: 'sticky', right: 0, background: '#f8fafc', boxShadow: '-6px 0 6px -6px rgba(15,23,42,.15)' } : {}),
+                        
                       }}
                     >
                       {h}
@@ -336,7 +343,7 @@ export default function TabProjeYonetimi({ onViewProject }) {
                     <tr key={p.id} style={{ borderBottom: '1px solid #f1f5f9', opacity: isDel ? 0.5 : 1 }}>
                       <td style={{ padding: '8px 10px', fontWeight: 600, color: 'var(--color-text)', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={p.name}>{p.name}</td>
                       <td style={{ padding: '8px 10px', color: 'var(--color-muted)', fontFamily: 'monospace', fontSize: 11 }}>{p.id}</td>
-                      <td style={{ padding: '8px 10px', color: 'var(--color-text-sub)' }}>{p.location || '—'}</td>
+                      <td style={{ padding: '8px 10px', color: 'var(--color-text-sub)', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={p.location || ''}>{p.location || '—'}</td>
                       <td style={{ padding: '8px 10px' }}>
                         <span style={{ padding: '2px 8px', borderRadius: 12, fontSize: 11, fontWeight: 600, background: sc.bg, color: sc.color }}>
                           {STATUS_LABEL[p.status] || p.status}
@@ -355,9 +362,9 @@ export default function TabProjeYonetimi({ onViewProject }) {
                       </td>
                       <td style={{ padding: '8px 10px', color: 'var(--color-text-sub)', whiteSpace: 'nowrap' }}>{p.start_date || '—'}</td>
                       <td style={{ padding: '8px 10px', color: 'var(--color-text-sub)', whiteSpace: 'nowrap' }}>{p.target_date || '—'}</td>
-                      <td style={{ padding: '8px 10px', whiteSpace: 'nowrap', position: 'sticky', right: 0, background: '#fff', boxShadow: '-6px 0 6px -6px rgba(15,23,42,.15)' }}>
+                      <td style={{ padding: '8px 10px', whiteSpace: 'nowrap', paddingRight: 24 }}>
                         {canCreateProject && (
-                          <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                          <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
                             <button
                               onClick={() => { setEditProject(p); setView('edit') }}
                               disabled={isDel || isExp}
@@ -375,7 +382,8 @@ export default function TabProjeYonetimi({ onViewProject }) {
                             <button
                               onClick={() => handleDelete(p)}
                               disabled={isDel || isExp}
-                              style={{ padding: '4px 10px', background: 'transparent', color: 'var(--color-danger)', border: '1px solid var(--color-danger)', borderRadius: 'var(--radius-md)', fontSize: 12, fontWeight: 500, cursor: isDel ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: isDel ? 0.6 : 1 }}
+                              title="Projeyi kalıcı olarak sil"
+                              style={{ marginLeft: 12, whiteSpace: 'nowrap', padding: '4px 6px', background: 'transparent', color: 'var(--color-muted)', border: 'none', fontSize: 12, textDecoration: 'underline', cursor: isDel ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: isDel ? 0.6 : 1 }}
                             >
                               {isDel ? '…' : 'Sil'}
                             </button>

@@ -11,7 +11,7 @@ const TAB_LABEL = {
   ekip:         'Ekip',
   raporlar:     'AI Raporlar',
   finans:       'Finans',
-  tickets:      'Ticket Sistemi',
+  tickets:      'Sorun Sistemi',
 }
 
 // ─── Dosya tipi ───────────────────────────────────────────────────────────────

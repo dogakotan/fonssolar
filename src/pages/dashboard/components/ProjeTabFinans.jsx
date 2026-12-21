@@ -7,7 +7,7 @@ import DataStatusBanner, { UnauthorizedScopeNotice } from '../../../components/u
 import { curvePointLabel, buildDagilimItems, formatRecentActivity } from '../../../utils/finans'
 import ProjeTabFinansOzet from './ProjeTabFinansOzet'
 import ProjeTabFinansSidebar, { BudgetUsageCard } from './ProjeTabFinansSidebar'
-import ProjeTabFinansYanPanel, { KurCard } from './ProjeTabFinansYanPanel'
+import ProjeTabFinansYanPanel from './ProjeTabFinansYanPanel'
 import MaliyetOzetTable from './MaliyetOzetTable'
 import FaturaListesi from '../../../components/finans/FaturaListesi'
 import OnayKuyrugu from '../../../components/finans/OnayKuyrugu'
@@ -134,10 +134,8 @@ export default function ProjeTabFinans({ projectId, filterDate, openInvoiceId, o
           <div className="finans-panel-grid">
             <ProjeTabFinansOzet kpi={kpi} quickFacts={quickFacts} loading={loading} />
             <BudgetUsageCard kpi={kpi} />
-            <KurCard doviz={doviz} />
           </div>
-          <div className="finans-row2-grid">
-            <ProjeTabFinansSidebar curve={curve} dagilim={dagilim} sapma={sapma} cpi={cpi} loading={loading} />
+          <div className="finans-row2-grid" style={{ gridTemplateColumns: '1fr' }}>
             <ProjeTabFinansYanPanel actionItems={actionItems} recentActivity={recentActivity} onNavigate={canApprove ? setTab : undefined} loading={loading} />
           </div>
           <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border-md)', borderRadius: 12, overflow: 'hidden' }}>
@@ -148,6 +146,10 @@ export default function ProjeTabFinans({ projectId, filterDate, openInvoiceId, o
               <MaliyetOzetTable costBuckets={costBuckets} loading={loading} />
             </div>
           </div>
+          <details style={{ marginTop: 16 }}>
+            <summary style={{ cursor: 'pointer', fontWeight: 600, padding: '8px 0' }}>Grafikler ve ayrıntı</summary>
+            <ProjeTabFinansSidebar curve={curve} dagilim={dagilim} sapma={sapma} cpi={cpi} loading={loading} />
+          </details>
       </>}
       {tab === 'faturalar' && (
         <FaturaListesi

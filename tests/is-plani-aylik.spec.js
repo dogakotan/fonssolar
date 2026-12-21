@@ -137,7 +137,7 @@ test.describe.serial('Aylık İş Planı arayüzü (canlı, salt okunur)', () =>
 
   test('bölüm geçişi URL’e yazılır ve yenilemede korunur', async ({ page }) => {
     await page.goto(`/dashboard/projeler/${DYB1}/gantt`)
-    const aylikBtn = page.getByRole('button', { name: 'Aylık İş Planı' })
+    const aylikBtn = page.locator('.is-plani-sections').getByRole('button', { name: 'Aylık Plan', exact: true })
     await expect(aylikBtn).toBeVisible({ timeout: 20000 })
     await aylikBtn.click()
     await expect(page).toHaveURL(/[?&]view=aylik/)
@@ -146,10 +146,10 @@ test.describe.serial('Aylık İş Planı arayüzü (canlı, salt okunur)', () =>
     await page.reload()
     await expect(page).toHaveURL(/[?&]view=aylik/)
     await expect(page.locator('table.aylik-table')).toBeVisible({ timeout: 20000 })
-    await expect(page.getByRole('button', { name: 'Aylık İş Planı' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.is-plani-sections').getByRole('button', { name: 'Aylık Plan', exact: true })).toHaveAttribute('aria-pressed', 'true')
 
-    await page.getByRole('button', { name: 'Genel İş Planı' }).click()
-    await expect(page).toHaveURL(/[?&]view=gantt/)
+    await page.locator('.is-plani-sections').getByRole('button', { name: 'Zaman Çizelgesi', exact: true }).click()
+    await expect(page).toHaveURL(/[?&]view=proje/)
     await expect(page.locator('table.aylik-table')).toHaveCount(0)
   })
 

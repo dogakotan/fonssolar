@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './AuthContext'
+import { hideTestProjects } from '../utils/testProjects'
 
 const ScopeContext = createContext(null)
 
@@ -18,7 +19,7 @@ export function ScopeProvider({ children }) {
     setLoadingProjects(true)
     const { data, error } = await supabase.rpc('get_my_projects')
     if (error) console.error('get_my_projects error:', error)
-    setProjects(error ? [] : (data || []))
+    setProjects(error ? [] : hideTestProjects(data || []))
     setLoadingProjects(false)
   }, [])
 

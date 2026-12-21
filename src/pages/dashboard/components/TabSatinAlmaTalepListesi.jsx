@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from 'react'
+import { HIDE_INVOICE_UI } from '../../../config/fieldMode'
+import { isTestProject, showTestProjects } from '../../../utils/testProjects'
 import { useUrlSyncedSelection } from '../../../hooks/useUrlSyncedSelection'
 import { useHighlightRow } from '../../../hooks/useHighlightRow'
 import { useToast } from '../../../hooks/useToast'
 import Toast from '../../../components/ui/Toast'
 import { supabase } from '../../../lib/supabase'
 import { useAuth } from '../../../context/AuthContext'
-import YeniTalepModal from '../../../components/satin-alma/YeniTalepModal'
+import SahaTalepModal from '../../../components/satin-alma/SahaTalepModal'
 import TalepDetayModal from '../../../components/satin-alma/TalepDetayModal'
 import FaturaOlusturModal from '../../../components/satin-alma/FaturaOlusturModal'
 import { ProcessStageHoverBox } from '../../../components/satin-alma/ProcessStageHoverBox'
@@ -22,7 +24,7 @@ const NEW_FLOW_STATUS_FILTERS = [
   { value: 'siparis', label: 'Sipariş' },
 ]
 
-const STATUS_FILTERS = [
+const STATUS_FILTERS_ALL = [
   { value: 'all', label: 'Tüm Durumlar' },
   { value: 'bekliyor', label: 'Talep Oluşturuldu' },
   { value: 'onaylandi', label: 'Proje Yöneticisinde' },
@@ -34,7 +36,10 @@ const STATUS_FILTERS = [
   { value: 'iptal', label: 'İptal' },
 ]
 
-const PROJECT_MANAGER_STATUS_FILTERS = [
+const INVOICE_FILTER_VALUES = ['satin_alindi', 'fatura_onay_bekliyor', 'faturasi_kesildi', 'invoice_waiting']
+const dropInvoiceFilters = list => (HIDE_INVOICE_UI ? list.filter(f => !INVOICE_FILTER_VALUES.includes(f.value)) : list)
+
+const PROJECT_MANAGER_STATUS_FILTERS_ALL = [
   { value: 'all', label: 'Tüm Durumlar' },
   { value: 'bekliyor', label: 'Talep Oluşturuldu' },
   { value: 'onaylandi', label: 'Proje Yöneticisinde' },
@@ -44,6 +49,15 @@ const PROJECT_MANAGER_STATUS_FILTERS = [
   { value: 'red_edildi', label: 'Reddedildi' },
   { value: 'iptal', label: 'İptal' },
 ]
+const STAGE_FILTERS = [
+  { value: 'all', label: 'Tüm Durumlar' },
+  { value: 'stage:karar', label: 'Proje müdürü kararı bekliyor' },
+  { value: 'stage:fiyat', label: 'Fiyat / sipariş no girilecek' },
+  { value: 'stage:teslim', label: 'Teslim bekleniyor' },
+  { value: 'stage:tamam', label: 'Tamamlandı' },
+]
+const STATUS_FILTERS = HIDE_INVOICE_UI ? STAGE_FILTERS : dropInvoiceFilters(STATUS_FILTERS_ALL)
+const PROJECT_MANAGER_STATUS_FILTERS = HIDE_INVOICE_UI ? STAGE_FILTERS : dropInvoiceFilters(PROJECT_MANAGER_STATUS_FILTERS_ALL)
 
 const SITE_CHIEF_STATUS_FILTERS = [
   { value: 'all', label: 'Tüm Durumlar' },
@@ -120,7 +134,27 @@ const SITE_CHIEF_PROCESS_STATUS_META = {
   iptal:                { color: 'var(--color-danger)',  label: 'İşlem İptal Edildi' },
 }
 
-function ProcessStatusBadge({ status, isSiteChief }) {
+// Çok kalemli talepte "sıra kimde" bilgisi kalemlerden türer.
+function multiItemStage(items = []) {
+  const live = items.filter(i => i.approval_status !== 'reddedildi')
+  if (!items.length) return null
+  if (!live.length) return { label: 'Tüm kalemler reddedildi', color: '#DC2626' }
+  if (live.some(i => i.approval_status === 'bekliyor')) return { label: 'Proje müdürü kararı bekliyor', color: '#D97706' }
+  if (live.some(i => i.unit_price == null || !i.order_no)) return { label: 'Satın alma: fiyat / sipariş no girilecek', color: '#7C3AED' }
+  if (live.some(i => !i.received_at)) return { label: `Teslim bekleniyor (${live.filter(i => i.received_at).length}/${live.length})`, color: '#2563EB' }
+  return { label: 'Tamamlandı', color: '#16A34A' }
+}
+
+function ProcessStatusBadge({ status, isSiteChief, items, multi }) {
+  const stage = multi ? multiItemStage(items) : null
+  if (stage) {
+    return (
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: stage.color, fontSize: 12, fontWeight: 700 }}>
+        <span style={{ width: 7, height: 7, borderRadius: '50%', background: stage.color, flexShrink: 0 }} />
+        {stage.label}
+      </span>
+    )
+  }
   const normalized = normalizeStatus(status)
   const meta = (isSiteChief ? SITE_CHIEF_PROCESS_STATUS_META : PROCESS_STATUS_META)[normalized] || { color: 'var(--color-muted)', label: normalized }
   return (
@@ -188,7 +222,7 @@ export default function TabSatinAlmaTalepListesi({
   const canCreate = role === 'santiye_sefi' || role === 'proje_yoneticisi'
   const canInvoice = isMuhasebe
   const canApprove = isAdmin
-  const canCompleteProcurement = role === 'proje_yoneticisi'
+  const canCompleteProcurement = role === 'proje_yoneticisi' || role === 'admin'
 
   // fetchData kapsam değerleri değiştiğinde çalışır; render-başına oluşan
   // fonksiyonun kendisini dependency yapmak tekrar çağrı döngüsüne neden olur.
@@ -239,7 +273,11 @@ export default function TabSatinAlmaTalepListesi({
       return
     }
 
-    const rows = requestsResult.data.requests || []
+    let rows = requestsResult.data.requests || []
+    if (!projectId && !showTestProjects()) {
+      const real = rows.filter(r => !isTestProject({ id: r.project_id, name: r.project_name }))
+      if (real.length) rows = real
+    }
     setRequests(rows)
 
     if (projectId) {
@@ -374,6 +412,12 @@ export default function TabSatinAlmaTalepListesi({
     if (fixedStatus) return Array.isArray(fixedStatus) ? fixedStatus.includes(normalized) : normalized === fixedStatus
     if (onlyPending) return true
     if (statusFilter === 'all') return true
+    if (statusFilter.startsWith('stage:')) {
+      const label = multiItemStage(request.items || [])?.label || ''
+      const map = { karar: 'Proje müdürü', fiyat: 'Satın alma', teslim: 'Teslim bekleniyor', tamam: 'Tamamlandı' }
+      if (!request.is_multi_item) return statusFilter === 'stage:karar' && ['bekliyor', 'onaylandi'].includes(normalized)
+      return label.startsWith(map[statusFilter.slice(6)])
+    }
     if (siteChiefView) {
       if (statusFilter === 'created') return normalized === 'bekliyor'
       if (statusFilter === 'processing') return ['onaylandi', 'teklif_toplama', 'pazarlik_onay_bekliyor', 'pazarlik', 'siparis'].includes(normalized)
@@ -415,8 +459,8 @@ export default function TabSatinAlmaTalepListesi({
       onOpenedRequest?.()
       return
     }
-    if (!fixedStatus && statusFilter !== 'all') { setStatusFilter('all'); return }
     const idx = filtered.findIndex(r => r.id === openRequestId)
+    if (idx === -1 && !fixedStatus && statusFilter !== 'all') { setStatusFilter('all'); return }
     if (idx === -1) { onOpenedRequest?.(); return }
     const targetPage = Math.floor(idx / PAGE_SIZE)
     if (page !== targetPage) setPage(targetPage)
@@ -435,10 +479,10 @@ export default function TabSatinAlmaTalepListesi({
         ? 'Faturalanacak satın alma talebi yok.'
         : projectId ? 'Bu projeye ait satın alma talebi bulunmuyor.' : 'Hiç satın alma talebi bulunmuyor.'
 
-  const showActions = canApprove || canCompleteProcurement || canInvoice || siteChiefView
+  const showActions = (canApprove || canCompleteProcurement || canInvoice || siteChiefView) && pageRows.some(r => !r.is_multi_item)
   const headers = projectId
-    ? ['TALEP', 'OLUŞTURAN', 'UYGUNLUK', 'KATEGORİ', 'İŞLEM DURUMU', ...(showActions ? ['İŞLEM'] : [])]
-    : ['TALEP', 'PROJE', 'OLUŞTURAN', 'UYGUNLUK', 'KATEGORİ', 'İŞLEM DURUMU', ...(showActions ? ['İŞLEM'] : [])]
+    ? ['TALEP', 'OLUŞTURAN', 'SIRA KİMDE', ...(showActions ? ['İŞLEM'] : [])]
+    : ['TALEP', 'PROJE', 'OLUŞTURAN', 'SIRA KİMDE', ...(showActions ? ['İŞLEM'] : [])]
 
   return (
     <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border-md)', borderRadius: 12, overflow: 'hidden' }}>
@@ -515,7 +559,6 @@ export default function TabSatinAlmaTalepListesi({
                 const isWaitingForProjectManager = normalizedStatus === 'onaylandi'
                 const rowMaterialPlan = projectId ? materialPlan : (materialPlanByProject.get(request.project_id) || EMPTY_MAP)
                 const rowRequestedTotals = projectId ? requestedTotals : (requestedTotalsByProject.get(request.project_id) || EMPTY_MAP)
-                const risk = riskState(request.items || [], rowMaterialPlan, rowRequestedTotals, request.category || requestType(request).toLocaleLowerCase('tr-TR'))
                 return (
                   <tr
                     key={request.id}
@@ -529,7 +572,7 @@ export default function TabSatinAlmaTalepListesi({
                     <td style={{ ...TD, minWidth: projectId ? 240 : 220 }}>
                       <div style={{ display: 'grid', gap: 5 }}>
                         <strong style={{ color: 'var(--color-text)', fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={materialTitle(request)}>{materialTitle(request)}</strong>
-                        <span style={{ color: 'var(--color-primary)', fontSize: 11, fontWeight: 800 }}>{requestNo(request)}</span>
+                        <span style={{ color: 'var(--color-primary)', fontSize: 11, fontWeight: 800 }}>{requestNo(request)}{request.is_multi_item ? ` · ${(request.items || []).length} kalem` : ''}{request.urgency && request.urgency !== 'normal' ? <span style={{ color: request.urgency === 'çok_acil' ? '#DC2626' : '#D97706' }}>{request.urgency === 'çok_acil' ? ' · Çok Acil' : ' · Acil'}</span> : null}</span>
                       </div>
                     </td>
                     {!projectId && (
@@ -541,22 +584,16 @@ export default function TabSatinAlmaTalepListesi({
                         <span style={{ color: 'var(--color-muted)', fontSize: 11 }}>{fmtDate(request.request_date || request.created_at)}</span>
                       </div>
                     </td>
-                    <td style={{ ...TD, whiteSpace: 'nowrap' }}><RiskBadge state={risk} /></td>
-                    <td style={TD}>
-                      <span style={{ color: requestType(request) === 'Malzeme' ? 'var(--color-primary)' : requestType(request) === 'Diğer' ? 'var(--color-warning)' : 'var(--color-success)', fontSize: 12, fontWeight: 800 }}>
-                        {requestType(request)}
-                      </span>
-                    </td>
                     <td style={{ ...TD, minWidth: 150, whiteSpace: 'nowrap' }}>
                       {/* Süreç hover-kutusu yalnızca Teklif/Pazarlık/Sipariş listesinde (fixedStatus
                           dizi olduğunda) — o listede talebin tam olarak hangi ara aşamada olduğunu
                           satıra tıklamadan görmek isteniyor (kullanıcı isteği, 04.09.2026). */}
                       {Array.isArray(fixedStatus) ? (
                         <ProcessStageHoverBox status={request.status}>
-                          <ProcessStatusBadge status={request.status} isSiteChief={siteChiefView} />
+                          <ProcessStatusBadge status={request.status} isSiteChief={siteChiefView} items={request.items} multi={request.is_multi_item} />
                         </ProcessStageHoverBox>
                       ) : (
-                        <ProcessStatusBadge status={request.status} isSiteChief={siteChiefView} />
+                        <ProcessStatusBadge status={request.status} isSiteChief={siteChiefView} items={request.items} multi={request.is_multi_item} />
                       )}
                       {['eksik', 'hasarli'].includes(request.delivery_status) && (
                         <span
@@ -692,7 +729,7 @@ export default function TabSatinAlmaTalepListesi({
       )}
 
       {showNew && (
-        <YeniTalepModal
+        <SahaTalepModal
           onClose={() => setShowNew(false)}
           onSaved={() => { setShowNew(false); fetchData(); onChanged?.() }}
           defaultProjectId={projectId}

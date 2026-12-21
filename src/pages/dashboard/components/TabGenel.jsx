@@ -196,13 +196,13 @@ function ProjectListView({ scopeProjectId, onSelectProject, selectedDate, setSel
           <p className="stat-note">{isProjectManager ? 'Tamamlanmayı bekleyen işlem' : 'Toplam Bütçe'}</p>
           <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: 8, marginTop: 8 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, gap: 6 }}>
-              <span style={{ color: 'var(--color-muted)' }}>{isProjectManager ? 'Açık Ticket' : 'Gerçekleşen'}</span>
+              <span style={{ color: 'var(--color-muted)' }}>{isProjectManager ? 'Açık Sorun' : 'Gerçekleşen'}</span>
               <strong style={{ color: isProjectManager ? '#ef4444' : '#16a34a' }}>
                 {isProjectManager ? (openTickets ?? '…') : spentAmount === null ? '…' : `${Number(spentAmount).toLocaleString('tr-TR', { maximumFractionDigits: 0 })} ₺`}
               </strong>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginTop: 4, gap: 6 }}>
-              <span style={{ color: 'var(--color-muted)' }}>{isProjectManager ? 'Kritik Ticket' : 'Kalan'}</span>
+              <span style={{ color: 'var(--color-muted)' }}>{isProjectManager ? 'Kritik Sorun' : 'Kalan'}</span>
               <strong style={{ color: '#ef4444' }}>
                 {isProjectManager ? (criticalTickets ?? '…') : totalBudget === null || spentAmount === null ? '…' : `${Number(Math.max(0, totalBudget - spentAmount)).toLocaleString('tr-TR', { maximumFractionDigits: 0 })} ₺`}
               </strong>
@@ -227,7 +227,7 @@ function ProjectListView({ scopeProjectId, onSelectProject, selectedDate, setSel
               {[
                 { label: 'Satın Alma', tab: 'satin-alma', count: filteredPurchases, color: '#f59e0b' },
                 ...(!isProjectManager ? [{ label: 'Fatura', tab: 'finans', count: pendingInvoices, color: '#f59e0b' }] : []),
-                { label: 'Ticket',     tab: 'tickets',    count: openTickets,       color: '#ef4444' },
+                { label: 'Sorun',     tab: 'tickets',    count: openTickets,       color: '#ef4444' },
               ].map(item => (
                 <button
                   key={item.tab}
@@ -263,7 +263,7 @@ function ProjectListView({ scopeProjectId, onSelectProject, selectedDate, setSel
                   <strong style={{ color: '#f59e0b' }}>{pendingInvoices ?? '…'}</strong>
                 </div>}
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginTop: 4, gap: 6 }}>
-                  <span style={{ color: 'var(--color-muted)' }}>Ticket</span>
+                  <span style={{ color: 'var(--color-muted)' }}>Sorun</span>
                   <strong style={{ color: (openTickets ?? 0) > 0 ? '#ef4444' : '#16a34a' }}>{openTickets ?? '…'}</strong>
                 </div>
               </div>

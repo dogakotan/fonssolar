@@ -1,18 +1,14 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../../../lib/supabase'
-import {
-  createGanttScale, dayNumber, daysInclusive, deriveTaskStatusAt, effectiveFilterDate, fitPxPerDay, formatDate, ganttRange,
-  gridBackground, isTaskLate, pctFromDailyProgress, progressFor,
-} from '../../../lib/isPlan'
-import { splitTaskName } from '../../../utils/taskName'
-import { useDetailColumn } from '../../../hooks/useDetailColumn'
+import { dayNumber, daysInclusive, deriveTaskStatusAt, effectiveFilterDate, formatDate, progressFor } from '../../../lib/isPlan'
 import { useDashboardData } from '../../../hooks/useDashboardData'
 import { useRealtimeRefresh } from '../../../hooks/useRealtimeRefresh'
 import DataStatusBanner, { UnauthorizedScopeNotice } from '../../../components/ui/DataStatusBanner'
 import { useAuth } from '../../../context/AuthContext'
-import TabIsPlaniDetay from './TabIsPlaniDetay'
 import TabIsPlaniAylik from './TabIsPlaniAylik'
+import TabIsPlaniSade from './TabIsPlaniSade'
+import TabIsPlaniProje from './TabIsPlaniProje'
 
 // Gantt grupları project_tasks.group_label kolonundan DOĞRUDAN gelir — bu
 // kolon serbest metin (admin elle giriyor, ör. "KABUL", "ENH", "Mekanik
@@ -205,226 +201,59 @@ export function groupConfigFor(groupKey) {
   return { ...GROUP_CONFIG._diger, label: groupKey }
 }
 
-const STATUS_LABELS = {
-  beklemede: 'Beklemede',
-  devam_ediyor: 'Devam Ediyor',
-  tamamlandi: 'Tamamlandı',
-  askida: 'Askıda',
-  iptal: 'İptal',
-}
-
-const W_NO = 42
-const W_NAME = 170
-const W_NAME_MAX = 460
-// Detay kolonu (iş kalemi adının sonundaki parantezli açıklama): kapalıyken
-// dar, dokununca açılır.
-const W_DETAIL_CLOSED = 46
-const W_DETAIL_OPEN = 220
-const W_START = 72
-const W_END = 72
-const W_DUR = 54
-const W_PROGRESS = 64
-export const GROUP_INDENT_PX = 20
-
-// Bir grup düğümünü (ve tüm alt dallarını) recursive olarak render eder —
-// Detaylı İş Planı'nın (TabIsPlaniDetay.jsx'teki buildDetayRows) AYNI
-// buildGroupTree ağacını kullandığı fonksiyonun Genel'e özgü hâli: burada
-// grup başlığı Detaylı'nın düz/beyaz + tarih sütunlu stili yerine Genel'in
-// kendi eski renkli/tone'lu, tarihsiz stilini kullanır (yalnızca toggle +
-// başlık + "X görev | %Y" özeti) — iki görünüm aynı veri hiyerarşisini
-// paylaşır, yalnızca görsel kimlikleri ayrışık kalır (09.09.2026).
-function renderGanttGroupNode(node, ctx) {
-  const { collapsed, toggleGroup, scale, asOf, selectedTaskId, setSelectedTaskId, setPanelOpen, detailOpen, toggleDetail, wDetail, nameW } = ctx
-  const isOpen = !collapsed.has(node.key)
-  const allTasks = collectNodeTasks(node)
-  const avg = allTasks.length
-    ? Math.round(allTasks.reduce((sum, task) => sum + Number(task.progress_pct || 0), 0) / allTasks.length)
-    : 0
-  const cfg = groupConfigFor(node.label)
-
-  return (
-    <div key={node.key} className="gantt-group">
-      <button className={`gantt-group-row tone-${cfg.tone}`} onClick={() => toggleGroup(node.key)}>
-        <span className="gantt-group-toggle">{isOpen ? '▾' : '▸'}</span>
-        <strong style={{ paddingLeft: node.depth * GROUP_INDENT_PX }}>{cfg.label}</strong>
-        <small>{allTasks.length} görev | %{avg}</small>
-      </button>
-
-      {isOpen && node.tasks.map((task, index) => {
-        const taskCfg = groupConfigFor(node.label)
-        // Çubuk, ay başlıkları ve "bugün" çizgisi aynı ölçekten (lib/isPlan/ganttScale): gün başına sabit piksel.
-        const bar = scale.span(task.planned_start, task.planned_end)
-        const duration = daysBetween(task.planned_start, task.planned_end)
-        const pct = Math.round(Number(task.progress_pct || 0))
-        const isLate = isTaskLate(task, asOf)
-        const isSelected = task.id === selectedTaskId
-        const { base: nameBase, detail } = splitTaskName(task.task_name)
-
-        return (
-          <button
-            key={task.id}
-            className={`gantt-task-row${isSelected ? ' selected' : ''}`}
-            onClick={() => { setSelectedTaskId(task.id); setPanelOpen(true) }}
-          >
-            <span className="gantt-task-left" style={{ '--w-no': `${W_NO}px`, '--w-name': `${nameW}px`, '--w-detail': `${wDetail}px`, '--w-start': `${W_START}px`, '--w-end': `${W_END}px`, '--w-dur': `${W_DUR}px`, '--w-progress': `${W_PROGRESS}px` }}>
-              <span className="gantt-code">
-                {task.task_code || index + 1}
-              </span>
-              <span className={`gantt-name${isLate ? ' late' : ''}`} style={{ paddingLeft: (node.depth + 1) * GROUP_INDENT_PX }} title={nameBase || undefined}>
-                <span className="gantt-name-text">
-                  {nameBase || '-'}
-                  {isLate ? ` (${riskSeverityLabel(task)})` : ''}
-                </span>
-              </span>
-              <span className={`gantt-detay-col${detailOpen ? ' open' : ''}`} onClick={toggleDetail} title={detail || undefined}>
-                {detailOpen ? (detail || '—') : (detail ? '…' : '')}
-              </span>
-              <span>{fmtDate(task.planned_start)}</span>
-              <span className={isLate ? 'late' : ''}>{fmtDate(task.planned_end)}</span>
-              <span>{duration} gün</span>
-              <span className="gantt-progress-cell">
-                <i><em style={{ '--progress': `${pct}%`, '--bar-color': taskCfg.bar }} /></i>
-                <b>%{pct}</b>
-              </span>
-            </span>
-            <span
-              className={`gantt-bar${isLate ? ' late' : ''}`}
-              style={{ '--bar-left': `${bar.left}px`, '--bar-width': `${bar.width}px`, '--bar-color': taskCfg.bar, '--progress': `${pct}%` }}
-              title={`${task.task_name || ''} - ${fmtDate(task.planned_start)} / ${fmtDate(task.planned_end)}`}
-              data-start={task.planned_start}
-              data-end={task.planned_end}
-            >
-              <i />
-            </span>
-          </button>
-        )
-      })}
-
-      {isOpen && node.childList.map(child => renderGanttGroupNode(child, ctx))}
-    </div>
-  )
-}
-
 export function resolveGroup(task) {
   const label = (task.group_label || '').trim()
   if (label) return label
   return CATEGORY_FALLBACK_GROUP[task.category] || '_diger'
 }
 
-// Tarih yardımcıları lib/isPlan/dates.js'te (saat diliminden bağımsız); eski adlar TabIsPlaniDetay ve
-// diğer içe aktaranlar için korunur.
+// Tarih yardımcıları lib/isPlan/dates.js'te (saat diliminden bağımsız); eski adlar içe aktaranlar için korunur.
 export const fmtDate = formatDate
 export const daysBetween = daysInclusive
 
-export function statusLabel(status) {
-  return STATUS_LABELS[status] || status?.replace(/_/g, ' ') || '-'
-}
+export const GROUP_INDENT_PX = 20
 
-export function riskSeverityLabel(task) {
-  const severity = String(task?.risk_severity || 'orta').toLocaleLowerCase('tr-TR')
-  return {
-    düşük: 'Düşük',
-    orta: 'Orta',
-    yüksek: 'Yüksek',
-    kritik: 'Kritik',
-    çok_kritik: 'Çok Kritik',
-  }[severity] || severity.replaceAll('_', ' ')
-}
-
-// Genel İş Planı (Gantt, görsel zaman çizelgesi), Detaylı İş Planı (tam
-// veri tablosu + plan/gerçekleşen sapma) ve Aylık İş Planı (görev × ay plan
-// ızgarası, task_monthly_plan) — Malzeme Listesi/Riskler alt-sekme deseniyle
-// aynı fikir, tek sayfada üç bölüm. Seçili bölüm adres çubuğunda `?view=`
-// ile tutulur (yenileme/paylaşılan link); parametre yoksa projeye özel
-// localStorage'daki son seçim kullanılır (projectId ile sonlandırılmış anahtar —
-// farklı bir proje açmak önceki projenin seçtiği bölümü miras almasın diye).
-// Aylık bölüm tek proje ister; menü seviyesindeki (projesiz) görünümde yok.
-const SECTION_KEYS = ['gantt', 'detay', 'aylik']
+// İş Planı üç görünüm (18.12.2026 sadeleştirme): Zaman Çizelgesi (MS Project düzeni, varsayılan),
+// Liste (sade liste, ilerleme girişi burada) ve Aylık Plan (yalnız proje içinde). Eski Gantt ve
+// Detaylı tablo kaldırıldı; eski ?view=gantt|detay adresleri varsayılana düşer. Seçili görünüm
+// adreste `?view=`, yoksa projeye özel localStorage'da tutulur.
+const SECTIONS = [
+  { key: 'proje', label: 'Zaman Çizelgesi' },
+  { key: 'sade', label: 'Liste' },
+  { key: 'aylik', label: 'Aylık Plan', projectOnly: true },
+]
 
 function sectionAllowed(key, projectId) {
-  return SECTION_KEYS.includes(key) && (key !== 'aylik' || Boolean(projectId))
+  const s = SECTIONS.find(x => x.key === key)
+  return Boolean(s && (!s.projectOnly || projectId))
 }
 
 function readSection(projectId) {
   try {
-    const stored = window.localStorage.getItem(`is-plani-active-section-${projectId}`)
-    return sectionAllowed(stored, projectId) ? stored : 'gantt'
-  } catch { return 'gantt' }
+    const stored = window.localStorage.getItem(`is-plani-gorunum2-${projectId}`)
+    return sectionAllowed(stored, projectId) ? stored : 'proje'
+  } catch { return 'proje' }
 }
 
-export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily', siteChiefView = false }) {
+export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily' }) {
   const { role } = useAuth()
   const [tasks, setTasks] = useState([])
-  const [detailOpen, toggleDetail] = useDetailColumn()
-  const wDetail = detailOpen ? W_DETAIL_OPEN : W_DETAIL_CLOSED
-  const [nameW, setNameW] = useState(W_NAME)
-
-  // İş kalemi adları tam sığsın: kolon genişliği en uzun görünen ada göre
-  // ayarlanır (en az W_NAME, en çok W_NAME_MAX px; daha uzunu üç noktayla kesilir).
-  // Her çizimden sonra ölçer; genişlik değişmedikçe state güncellenmez (döngü yok).
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => {
-    const els = document.querySelectorAll('.gantt-task-left .gantt-name-text')
-    if (!els.length) return
-    let widest = 0
-    els.forEach(el => {
-      const cell = el.parentElement
-      const pad = cell ? parseFloat(getComputedStyle(cell).paddingLeft) + parseFloat(getComputedStyle(cell).paddingRight) : 0
-      widest = Math.max(widest, el.getBoundingClientRect().width + pad)
-    })
-    const next = Math.min(W_NAME_MAX, Math.max(W_NAME, Math.ceil(widest) + 6))
-    if (next !== nameW) setNameW(next)
-  })
   const [project, setProject] = useState(null)
-  const [siteChief, setSiteChief] = useState(null)
+  const [loading, setLoading] = useState(true)
   const [searchParams, setSearchParams] = useSearchParams()
   const [storedSection, setStoredSection] = useState(() => readSection(projectId))
   const urlView = searchParams.get('view')
   const section = sectionAllowed(urlView, projectId) ? urlView : storedSection
-  // Görev bazlı "Kümülatif/Günlük İlerleme" hesaplamak için ham veriler tutulur —
-  // önceden tek bir proje-geneli yüzde hesaplanıp HER görevin detay panelinde
-  // aynı (yanlış) sayı gösteriliyordu, task_id ile filtrelenmediği için.
-  const [taskTargetsAll, setTaskTargetsAll] = useState([])
-  const [dailyProgressRowsAll, setDailyProgressRowsAll] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [collapsed, setCollapsed] = useState(new Set())
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [groupFilter, setGroupFilter] = useState('all')
-  const [selectedTaskId, setSelectedTaskId] = useState(null)
-  const [panelOpen, setPanelOpen] = useState(true)
-  const topScrollRef = useRef(null)
-  const bottomScrollRef = useRef(null)
-  const bodyScrollRef = useRef(null)
-  // Gantt gövdesinin görünür genişliği: zaman çizelgesi kısa projede ekranı doldursun diye gün başına
-  // piksel buna göre büyür (en az 3 px). Başlık, çubuk ve "bugün" çizgisi yine aynı ölçeği kullanır.
-  const [scrollBodyWidth, setScrollBodyWidth] = useState(0)
-  const resizeObserverRef = useRef(null)
-  const attachScrollBody = useCallback(node => {
-    bodyScrollRef.current = node
-    resizeObserverRef.current?.disconnect()
-    resizeObserverRef.current = null
-    if (!node || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(([entry]) => setScrollBodyWidth(Math.floor(entry.contentRect.width)))
-    observer.observe(node)
-    resizeObserverRef.current = observer
-  }, [])
 
   // Ekranın referans günü (Karar İP-5): seçili filtre tarihi; günlükte o gün, haftalıkta haftanın pazarı,
   // aylıkta ayın son günü. Tarih yoksa bugün (Europe/Istanbul). Gecikme ve durum bu güne göre hesaplanır.
-  const asOf = useMemo(
-    () => effectiveFilterDate(filterDate, reportPeriod),
-    [filterDate, reportPeriod]
-  )
+  const asOf = useMemo(() => effectiveFilterDate(filterDate, reportPeriod), [filterDate, reportPeriod])
 
   useEffect(() => { setStoredSection(readSection(projectId)) }, [projectId])
-  // URL'den gelen bölüm de son seçim olarak saklanır — parametresiz bir
-  // sonraki ziyarette aynı bölüm açılsın.
   useEffect(() => {
-    try { window.localStorage.setItem(`is-plani-active-section-${projectId}`, section) } catch { /* yok say */ }
+    try { window.localStorage.setItem(`is-plani-gorunum2-${projectId}`, section) } catch { /* yok say */ }
   }, [section, projectId])
 
-  // Diğer sorgu parametreleri korunur; replace — her bölüm değişimi geçmişe
-  // ayrı girdi eklemesin (proje içi sekme değişimleriyle aynı ilke).
   function setSection(next) {
     setStoredSection(next)
     setSearchParams(prev => {
@@ -446,7 +275,7 @@ export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily
     { enabled: !!projectId, filter: projectId ? { column: 'project_id', value: projectId } : undefined }
   )
 
-  // Proje seçili değilken (genel görünüm) RPC yerine ham sorgu kullanılır — get_project_gantt tek proje ister.
+  // Proje seçili değilken (menüdeki genel görünüm) RPC yerine ham sorgu — get_project_gantt tek proje ister.
   useEffect(() => {
     if (projectId) return
     let alive = true
@@ -459,13 +288,9 @@ export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily
         if (!alive) return
         setTasks((tasksData || []).map(task => ({
           ...task,
-          // İlerleme her zaman günlük rapor/miktar verisinden gelir — durum etiketi
-          // (tamamlandı/devam ediyor) bunu ezmez, sadece ayrı bir alan olarak gösterilir.
           status: deriveTaskStatusAt(task, Number(task.progress_pct || 0), asOf),
         })))
-        setSiteChief(null)
-        setTaskTargetsAll([])
-        setDailyProgressRowsAll([])
+        setProject(null)
         setLoading(false)
       })
     return () => { alive = false }
@@ -475,556 +300,58 @@ export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily
     if (!projectId) return
     if (ganttLoading) { setLoading(true); return }
     if (!ganttData || ganttData.authorized === false) { setLoading(false); return }
-
-    let alive = true
-    setLoading(true)
-
-    async function load() {
-      const progressByDate = ganttData.task_progress || {}
-      const normalizedTasks = (ganttData.tasks || []).map(task => {
-        const pct = progressFor(task, progressByDate)
-        return {
-          ...task,
-          // İlerleme günlük rapor/miktar verisinden gelir (get_project_gantt'ın
-          // progress_daily geçmişinden hesapladığı pct) — durum etiketi bunu ezmez.
-          progress_pct: pct,
-          status: deriveTaskStatusAt(task, pct, asOf),
-        }
-      })
-
-      setProject(ganttData.project || null)
-      setTasks(normalizedTasks)
-
-      const [chiefRes, tasksRes, reportRes] = await Promise.all([
-        supabase
-          .from('profiles')
-          .select('full_name, email')
-          .eq('project_id', projectId)
-          .eq('role_key', 'santiye_sefi')
-          .limit(1)
-          .maybeSingle(),
-        supabase
-          .from('project_tasks')
-          .select('id, target_qty')
-          .eq('project_id', projectId)
-          .gt('target_qty', 0),
-        supabase
-          .from('daily_reports')
-          .select('id')
-          .eq('project_id', projectId)
-          .eq('report_date', asOf)
-          .maybeSingle(),
-      ])
-
-      if (!alive) return
-
-      const taskTargets = tasksRes.data || []
-      let dailyProgressRows = []
-      if (reportRes.data?.id) {
-        const { data: progressRows } = await supabase
-          .from('progress_daily')
-          .select('qty_added, task_id')
-          .eq('report_id', reportRes.data.id)
-        dailyProgressRows = progressRows || []
-      }
-
-      setSiteChief(chiefRes.data?.full_name || chiefRes.data?.email || null)
-      setTaskTargetsAll(taskTargets)
-      setDailyProgressRowsAll(dailyProgressRows)
-      setLoading(false)
-    }
-
-    load().catch(() => { if (alive) setLoading(false) })
-    return () => { alive = false }
+    const progressByDate = ganttData.task_progress || {}
+    setProject(ganttData.project || null)
+    setTasks((ganttData.tasks || []).map(task => {
+      // İlerleme get_project_gantt'ın progress_daily geçmişinden hesapladığı yüzde; durum etiketi bunu ezmez.
+      const pct = progressFor(task, progressByDate)
+      return { ...task, progress_pct: pct, status: deriveTaskStatusAt(task, pct, asOf) }
+    }))
+    setLoading(false)
   }, [projectId, ganttData, ganttLoading, asOf])
 
-  // Genel ve Detaylı İş Planı AYNI tam (ham, " › " dahil) group_label kümesini
-  // paylaşır — ikisi de çok seviyeli hiyerarşiyi (buildGroupTree) kullanır,
-  // yalnızca GÖRSEL STİLLERİ farklıdır (Genel: renkli/tone'lu başlık, tarih
-  // sütunu yok; Detaylı: düz/beyaz başlık + tarih sütunlu). 09.09.2026'da
-  // Genel'i tek-seviyeli düz gruplamaya indirgeyen bir ara adım denenmişti —
-  // bu, aynı isimdeki (ör. her inverter için tekrar eden "AC Kazı Açılması")
-  // görevleri alt başlıksız TEK bir kovaya yığıp ayırt edilemez hale
-  // getirdiğinden kullanıcı isteğiyle geri alındı; hiyerarşi Genel'de de
-  // korunuyor, yalnızca stili kendine özgü kalıyor.
-  const allGroupNames = useMemo(() => [...new Set(tasks.map(t => resolveGroup(t)))].sort(), [tasks])
-
-  const filteredTasks = useMemo(() => tasks.filter(task => {
-    if (groupFilter !== 'all' && resolveGroup(task) !== groupFilter) return false
-    if (statusFilter === 'devam') return task.status === 'devam_ediyor'
-    if (statusFilter === 'tamamlandi') return task.status === 'tamamlandi'
-    if (statusFilter === 'geciken') {
-      return isTaskLate(task, asOf)
-    }
-    return true
-  }), [groupFilter, statusFilter, tasks, asOf])
-
-  const withDates = filteredTasks.filter(t => t.planned_start && t.planned_end)
-
-  const kpis = useMemo(() => {
-    const ongoing = tasks.filter(t => t.status === 'devam_ediyor').length
-    const risky = tasks.filter(t => isTaskLate(t, asOf)).length
-    return { ongoing, risky }
-  }, [tasks, asOf])
-
-  useEffect(() => {
-    if (!selectedTaskId && withDates[0]) setSelectedTaskId(withDates[0].id)
-    if (selectedTaskId && !withDates.some(t => t.id === selectedTaskId)) setSelectedTaskId(withDates[0]?.id || null)
-  }, [selectedTaskId, withDates])
-
-  const selectedTask = withDates.find(task => task.id === selectedTaskId) || null
   const canAddProgress = Boolean(projectId && ['santiye_sefi', 'proje_yoneticisi'].includes(role))
 
-  // Görevin kendi bugünkü katkısı — proje-geneli değil, sadece bu göreve bağlı
-  // project_tasks.target_qty'ye karşı bugün girilen miktar üzerinden hesaplanır. Erken
-  // return'lerden (loading/authorized) ÖNCE çağrılmalı — aksi halde Hooks kuralı ihlal edilir.
-  const selectedTaskDailyPct = useMemo(() => {
-    if (!selectedTask) return 0
-    const targetQty = Number(taskTargetsAll.find(t => t.id === selectedTask.id)?.target_qty || 0)
-    const taskDailyRows = dailyProgressRowsAll.filter(r => r.task_id === selectedTask.id)
-    return pctFromDailyProgress(targetQty, taskDailyRows)
-  }, [selectedTask, taskTargetsAll, dailyProgressRowsAll])
-
   if (loading) {
-    return (
-      <div className="card gantt-card">
-        <div className="card-header"><h3>Gantt İş Planı</h3></div>
-        <p className="gantt-empty">Yükleniyor...</p>
-      </div>
-    )
+    return <div className="card"><p className="isp-empty">Yükleniyor…</p></div>
   }
-
   if (projectId && !ganttLoading && !authorized) {
     return <UnauthorizedScopeNotice />
-  }
-
-  const sectionToggle = (
-    <SectionToggle section={section} onChange={setSection} showAylik={Boolean(projectId)} />
-  )
-
-  // Aylık İş Planı da tarihsiz görevleri gösterir (satır sırası ve hiyerarşi
-  // Genel/Detaylı ile aynı görev listesinden) — withDates'e bağlı değil.
-  if (section === 'aylik') {
-    return (
-      <div className="gantt-page">
-        <DataStatusBanner error={error} refreshing={refreshing} onRetry={refetch} />
-        {sectionToggle}
-        <TabIsPlaniAylik
-          projectId={projectId}
-          project={project}
-          tasks={tasks}
-          asOf={asOf}
-          dataVersion={ganttData}
-        />
-      </div>
-    )
-  }
-
-  // Detaylı İş Planı Gantt'ın planned_start/planned_end zorunluluğuna bağlı
-  // değil (tarihsiz görevleri de satır olarak gösterir) — bu yüzden withDates
-  // boş olsa (Gantt'ın çizecek hiç barı olmasa) bile bu bölüm kendi başına render edilir.
-  if (section === 'detay') {
-    return (
-      <div className="gantt-page">
-        <DataStatusBanner error={error} refreshing={refreshing} onRetry={refetch} />
-        {sectionToggle}
-        <TabIsPlaniDetay
-          tasks={tasks}
-          asOf={asOf}
-          allGroupNames={allGroupNames}
-          canAddProgress={canAddProgress}
-          onProgressSaved={refetch}
-        />
-      </div>
-    )
-  }
-
-  if (withDates.length === 0) {
-    return (
-      <div className="gantt-page">
-        <DataStatusBanner error={error} refreshing={refreshing} onRetry={refetch} />
-        {sectionToggle}
-        <KpiStrip total={tasks.length} devam={kpis.ongoing} risky={kpis.risky} />
-        <GanttShell
-          project={project}
-          statusFilter={statusFilter}
-          setStatusFilter={setStatusFilter}
-          groupFilter={groupFilter}
-          setGroupFilter={setGroupFilter}
-          allGroupNames={allGroupNames}
-        >
-          <p className="gantt-empty">
-            {tasks.length === 0 ? 'Henüz iş kalemi eklenmemiş.' : 'Seçilen filtreye uyan tarihli iş kalemi bulunamadı.'}
-          </p>
-        </GanttShell>
-      </div>
-    )
-  }
-
-  // Zaman çizelgesi: proje başlangıç/hedef tarihleri ve tüm görev tarihlerini kapsayan tam aylar
-  // (aralık dışındaki görev çubuğu kırpılmaz). Gün başına piksel kapsayıcıyı doldurur, en az 3 px.
-  const leftWidth = W_NO + nameW + wDetail + W_START + W_END + W_DUR + W_PROGRESS
-  const range = ganttRange({
-    projectStart: project?.start_date,
-    projectEnd: project?.target_date,
-    taskDates: withDates.flatMap(t => [t.planned_start, t.planned_end]),
-  })
-  const baseScale = createGanttScale(range)
-  const scale = createGanttScale({ ...range, pxPerDay: fitPxPerDay(scrollBodyWidth - leftWidth, baseScale.totalDays) })
-  const showToday = scale.contains(asOf)
-
-  // Genel İş Planı da Detaylı gibi çok seviyeli hiyerarşik ağacı kullanır
-  // (buildGroupTree, " › " ayracına göre iç içe dallar) — 09.09.2026'da bunu
-  // tek seviyeli düz gruplamaya indirgeyen bir ara adım, aynı isimdeki
-  // görevleri (ör. her inverter için tekrar eden "AC Kazı Açılması") tek bir
-  // ayırt edilemez kovaya yığdığından kullanıcı isteğiyle geri alındı — Genel
-  // yalnızca renderGanttGroupNode'un KENDİ (renkli/tarihsiz) başlık stiliyle
-  // render edilir, Detaylı'nın düz/beyaz+tarihli stili hiç kullanılmaz.
-  const topGroupNodes = buildGroupTree(withDates)
-  const timelineWidth = scale.width
-  const minWidth = leftWidth + timelineWidth
-
-  function toggleGroup(key) {
-    setCollapsed(prev => {
-      const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
-    })
-  }
-
-  function syncScroll(source, targets) {
-    const nextLeft = source.currentTarget.scrollLeft
-    targets.forEach(target => {
-      if (target.current && target.current.scrollLeft !== nextLeft) {
-        target.current.scrollLeft = nextLeft
-      }
-    })
-  }
-
-  function setAllGanttScroll(left) {
-    ;[bodyScrollRef, topScrollRef, bottomScrollRef].forEach(target => {
-      if (target.current) {
-        target.current.scrollLeft = left
-      }
-    })
-  }
-
-  function syncScrollFromBody(event) {
-    syncScroll(event, [topScrollRef, bottomScrollRef])
-  }
-
-  function syncScrollFromTop(event) {
-    syncScroll(event, [bodyScrollRef, bottomScrollRef])
-  }
-
-  function syncScrollFromBottom(event) {
-    syncScroll(event, [bodyScrollRef, topScrollRef])
-  }
-
-  function ScrollTrack({ className, scrollRef, onScroll, label }) {
-    return (
-      <div
-        className={className}
-        ref={scrollRef}
-        onScroll={onScroll}
-        aria-label={label}
-      >
-        <div style={{ width: `${minWidth}px` }} />
-      </div>
-    )
-  }
-
-  function handleGanttWheel(event) {
-    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY)
-      ? event.deltaX
-      : event.shiftKey
-        ? event.deltaY
-        : 0
-
-    if (!delta || !bodyScrollRef.current) return
-    event.preventDefault()
-    const nextLeft = bodyScrollRef.current.scrollLeft + delta
-    setAllGanttScroll(nextLeft)
   }
 
   return (
     <div className="gantt-page">
       <DataStatusBanner error={error} refreshing={refreshing} onRetry={refetch} />
-      {sectionToggle}
-      <KpiStrip total={tasks.length} devam={kpis.ongoing} risky={kpis.risky} />
-
-      <div className={`gantt-workspace${panelOpen ? ' has-panel' : ''}`}>
-        <GanttShell
-          project={project}
-          statusFilter={statusFilter}
-          setStatusFilter={setStatusFilter}
-          groupFilter={groupFilter}
-          setGroupFilter={setGroupFilter}
-          allGroupNames={allGroupNames}
-        >
-          <ScrollTrack
-            className="gantt-edge-scroll gantt-top-scroll"
-            scrollRef={topScrollRef}
-            onScroll={syncScrollFromTop}
-            label="Gantt zaman çizelgesi üst yatay kaydırma"
-          />
-          <div className="gantt-scroll">
-            <div
-              className="gantt-scroll-body"
-              ref={attachScrollBody}
-              onScroll={syncScrollFromBody}
-              onWheel={handleGanttWheel}
-            >
-              <div
-                className="gantt-board"
-                style={{ '--gantt-min-width': `${minWidth}px`, '--left-width': `${leftWidth}px`, '--timeline-width': `${timelineWidth}px`, '--gantt-grid': gridBackground(scale) }}
-                data-px-per-day={scale.pxPerDay}
-                data-timeline-start={scale.startKey}
-              >
-              <div className="gantt-header-row">
-                <div className="gantt-left-head" style={{ '--w-no': `${W_NO}px`, '--w-name': `${nameW}px`, '--w-detail': `${wDetail}px`, '--w-start': `${W_START}px`, '--w-end': `${W_END}px`, '--w-dur': `${W_DUR}px`, '--w-progress': `${W_PROGRESS}px` }}>
-                  <span>No</span>
-                  <span>İş Kalemi / Bölüm</span>
-                  <span className="gantt-detay-head" role="button" tabIndex={0} aria-expanded={detailOpen} onClick={toggleDetail} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') toggleDetail(e) }}>
-                    {detailOpen ? 'Detay ◂' : 'Detay ▸'}
-                  </span>
-                  <span>Başlangıç</span>
-                  <span>Bitiş</span>
-                  <span>Süre</span>
-                  <span>İlerleme</span>
-                </div>
-                <div className="gantt-timeline-head">
-                  <div className="gantt-months">
-                    {scale.months.map(month => (
-                      <span key={month.key} style={{ width: `${month.width}px` }} data-month-start={month.start}>{month.label}</span>
-                    ))}
-                  </div>
-                  <div className="gantt-month-ticks">
-                    {scale.ticks.map(tick => (
-                      <span key={tick.key} style={{ width: `${tick.width}px` }}>{tick.label}</span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="gantt-body">
-                {showToday && (
-                  <div className="gantt-today-line" style={{ '--today-left': `${leftWidth + scale.x(asOf)}px` }} data-date={asOf}>
-                    <span>Bugün</span>
-                  </div>
-                )}
-
-                {topGroupNodes.map(node => renderGanttGroupNode(node, {
-                  collapsed, toggleGroup, scale, asOf, selectedTaskId, setSelectedTaskId, setPanelOpen, detailOpen, toggleDetail, wDetail, nameW,
-                }))}
-              </div>
-              </div>
-            </div>
-          </div>
-          <ScrollTrack
-            className="gantt-edge-scroll gantt-sticky-scroll"
-            scrollRef={bottomScrollRef}
-            onScroll={syncScrollFromBottom}
-            label="Gantt zaman çizelgesi alt yatay kaydırma"
-          />
-        </GanttShell>
-
-        {panelOpen ? (
-          <TaskDetailPanel
-            task={selectedTask}
-            group={selectedTask ? resolveGroup(selectedTask) : null}
-            dailyPct={selectedTaskDailyPct}
-            siteChief={siteChief}
-            isRisky={selectedTask ? isTaskLate(selectedTask, asOf) : false}
-            siteChiefView={siteChiefView}
-            onClose={() => setPanelOpen(false)}
-          />
-        ) : (
-          <button className="gantt-panel-reopen" onClick={() => setPanelOpen(true)}>Görev Detayı</button>
-        )}
-      </div>
+      <SectionToggle section={section} onChange={setSection} projectId={projectId} />
+      {section === 'proje' && <TabIsPlaniProje tasks={tasks} project={project} projectId={projectId} asOf={asOf} onChanged={refetch} />}
+      {section === 'sade' && (
+        <TabIsPlaniSade tasks={tasks} project={project} asOf={asOf} canAddProgress={canAddProgress} onProgressSaved={refetch} />
+      )}
+      {section === 'aylik' && (
+        <TabIsPlaniAylik projectId={projectId} project={project} tasks={tasks} asOf={asOf} dataVersion={ganttData} />
+      )}
     </div>
   )
 }
 
-const IS_PLANI_SECTIONS = [
-  { key: 'gantt', label: 'Genel İş Planı' },
-  { key: 'detay', label: 'Detaylı İş Planı' },
-  { key: 'aylik', label: 'Aylık İş Planı' },
-]
-
-// ProjeTabSatinAlma.jsx'teki alt-sekme şeridiyle aynı görsel dil (altı çizgili
-// pill, ayrı bir dosya/CSS class'ı gerekmiyor).
-function SectionToggle({ section, onChange, showAylik }) {
+function SectionToggle({ section, onChange, projectId }) {
   return (
-    <div className="is-plani-sections" style={{ display: 'flex', gap: 0, marginBottom: 12, borderBottom: '2px solid var(--color-border-md)', overflowX: 'auto' }}>
-      {IS_PLANI_SECTIONS.filter(s => showAylik || s.key !== 'aylik').map(s => (
-        <button key={s.key} type="button" aria-pressed={section === s.key} onClick={() => onChange(s.key)} style={{
-          whiteSpace: 'nowrap',
-          background: 'none', border: 'none', padding: '10px 22px',
-          fontSize: 14, fontWeight: section === s.key ? 600 : 400,
-          color: section === s.key ? 'var(--color-primary)' : 'var(--color-muted)',
-          cursor: 'pointer', fontFamily: 'inherit',
-          borderBottom: section === s.key ? '2px solid var(--color-primary)' : '2px solid transparent',
-          marginBottom: -2,
-        }}>
-          {s.label}
-        </button>
-      ))}
+    <div className="is-plani-sections" style={{ display: 'flex', alignItems: 'center', gap: 0, marginBottom: 12, borderBottom: '2px solid var(--color-border-md)' }}>
+      {SECTIONS.filter(s => !s.projectOnly || projectId).map(s => {
+        const active = section === s.key
+        return (
+          <button key={s.key} type="button" aria-pressed={active} onClick={() => onChange(s.key)} style={{
+            whiteSpace: 'nowrap', background: 'none', border: 'none', padding: '10px 22px',
+            fontSize: 14, fontWeight: active ? 600 : 400,
+            color: active ? 'var(--color-primary)' : 'var(--color-muted)',
+            cursor: 'pointer', fontFamily: 'inherit',
+            borderBottom: active ? '2px solid var(--color-primary)' : '2px solid transparent',
+            marginBottom: -2,
+          }}>
+            {s.label}
+          </button>
+        )
+      })}
     </div>
   )
 }
-
-function GanttShell({ project, statusFilter, setStatusFilter, groupFilter, setGroupFilter, allGroupNames, children }) {
-  return (
-    <div className="card gantt-card">
-      <div className="gantt-card-header">
-        <div>
-          <h3>Gantt İş Planı</h3>
-          {project && (
-            <p>
-              {project.name}
-              {project.capacity_kwp ? ` · ${(project.capacity_kwp / 1000).toFixed(3)} MWp` : ''}
-              {project.location ? ` · ${project.location}` : ''}
-              {project.start_date && project.target_date ? ` · ${fmtDate(project.start_date)} - ${fmtDate(project.target_date)}` : ''}
-            </p>
-          )}
-        </div>
-        <div className="gantt-toolbar">
-          <select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
-            <option value="all">Tüm Durumlar</option>
-            <option value="devam">Devam Eden</option>
-            <option value="geciken">Geciken</option>
-            <option value="tamamlandi">Tamamlanan</option>
-          </select>
-          <select value={groupFilter} onChange={event => setGroupFilter(event.target.value)}>
-            <option value="all">Tüm Gruplar</option>
-            {allGroupNames.map(group => (
-              <option key={group} value={group}>{GROUP_CONFIG[group]?.label || group}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-      {children}
-    </div>
-  )
-}
-
-function KpiStrip({ total, devam, risky }) {
-  const cards = [
-    { label: 'Toplam Görev', value: total, note: 'Tüm iş kalemleri', icon: 'clipboard', tone: 'blue' },
-    { label: 'Devam Eden', value: devam, note: 'Aktif görevler', icon: 'play', tone: 'green' },
-    { label: 'Riskli / Geciken', value: risky, note: 'Tarihi geçmiş işler', icon: 'warning', tone: 'red' },
-  ]
-  return (
-    <div className="gantt-kpi-strip">
-      {cards.map(card => (
-        <div key={card.label} className={`gantt-kpi-card tone-${card.tone}`}>
-          <span className="gantt-kpi-icon"><KpiIcon name={card.icon} /></span>
-          <div>
-            <p>{card.label}</p>
-            <strong>{card.value}</strong>
-            <small>{card.note}</small>
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function KpiIcon({ name }) {
-  if (name === 'play') {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M10 8l6 4-6 4z" />
-      </svg>
-    )
-  }
-  if (name === 'clock') {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v6l4 2" />
-      </svg>
-    )
-  }
-  if (name === 'warning') {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 4l9 16H3L12 4z" />
-        <path d="M12 9v5" />
-        <path d="M12 17h.01" />
-      </svg>
-    )
-  }
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="7" y="4" width="10" height="4" rx="1" />
-      <path d="M6 6h12v14H6z" />
-      <path d="M9 12h6M9 16h6" />
-    </svg>
-  )
-}
-
-function TaskDetailPanel({ task, group, dailyPct, siteChief, isRisky, siteChiefView, onClose }) {
-  if (!task) {
-    return (
-      <aside className="gantt-detail-panel">
-        <div className="gantt-detail-head">
-          <h3>Görev Detayı</h3>
-          <button onClick={onClose} aria-label="Detay panelini kapat">×</button>
-        </div>
-        <div className="gantt-detail-empty">Bir görev seçildiğinde detaylar burada görüntülenecek.</div>
-      </aside>
-    )
-  }
-
-  const groupCfg = groupConfigFor(group)
-  const duration = daysBetween(task.planned_start, task.planned_end)
-
-  const rows = [
-    ['Durum', statusLabel(task.status), task.status === 'devam_ediyor' ? 'blue' : 'muted'],
-    ['Grup', group || '-', groupCfg.tone],
-    // Şantiye şefi kendi projesini görüntülediği için "Sorumlu" satırı gereksiz — onun yerine
-    // sahada işe yarayan ekipman/genel notları gösterilir (get_project_gantt RPC'sinden gelir).
-    ...(siteChiefView ? [] : [['Sorumlu', siteChief || '-']]),
-    ['Plan Başlangıç', fmtDate(task.planned_start)],
-    ['Plan Bitiş', fmtDate(task.planned_end)],
-    ['Süre', `${duration} gün`],
-    ['Kümülatif İlerleme', `%${task.progress_pct || 0}`, 'blue'],
-    ['Günlük İlerleme', `%${dailyPct || 0}`, dailyPct > 0 ? 'green' : 'muted'],
-    ['Risk Durumu', isRisky ? `Riskli (${riskSeverityLabel(task)})` : 'Normal', isRisky ? 'red' : 'muted'],
-    ...(siteChiefView && task.equipment_notes ? [['Ekipman Notu', task.equipment_notes]] : []),
-    ...(siteChiefView && task.notes ? [['Not', task.notes]] : []),
-  ]
-
-  return (
-    <aside className="gantt-detail-panel">
-      <div className="gantt-detail-head">
-        <div>
-          <h3>Görev Detayı</h3>
-          <p>
-            <span>{task.task_code || '-'}</span>
-            {task.task_name || '-'}
-          </p>
-        </div>
-        <button onClick={onClose} aria-label="Detay panelini kapat">×</button>
-      </div>
-
-      <div className="gantt-detail-body">
-        {rows.map(([label, value, tone]) => (
-          <div key={label} className="gantt-detail-row">
-            <span>{label}</span>
-            <strong className={tone ? `tone-${tone}` : ''}>{value}</strong>
-          </div>
-        ))}
-        <p style={{ margin: '12px 0 0', fontSize: 11.5, color: 'var(--color-muted)', lineHeight: 1.5 }}>
-          İlerleme girmek / durum güncellemek için "Detaylı İş Planı" görünümüne geçin.
-        </p>
-      </div>
-    </aside>
-  )
-}
-

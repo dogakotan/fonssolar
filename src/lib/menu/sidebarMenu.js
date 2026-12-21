@@ -21,21 +21,6 @@ export function registerForTab(tabKey) {
   return REGISTER_MENU_ITEMS[tabKey]?.register ?? null
 }
 
-// itemKeys: rolün menü anahtarları (order_index sırasıyla). sectionOf: { item_key: section_key | null }.
-// sections: [{ section_key, label, order_index }]. Dönüş: bölümsüzler en üstte (label null), sonra bölümler
-// sırasıyla; öğesi olmayan bölüm yok. Bilinmeyen bölüm anahtarlı öğe bölümsüz sayılır.
-export function groupSidebarItems(itemKeys, sectionOf = {}, sections = []) {
-  const ordered = [...sections].sort((a, b) => a.order_index - b.order_index)
-  const known = new Set(ordered.map(s => s.section_key))
-  const groups = [{ key: null, label: null, items: [] }, ...ordered.map(s => ({ key: s.section_key, label: s.label, items: [] }))]
-  const byKey = new Map(groups.map(g => [g.key, g]))
-  for (const item of itemKeys) {
-    const sec = sectionOf[item]
-    byKey.get(sec && known.has(sec) ? sec : null).items.push(item)
-  }
-  return groups.filter(g => g.items.length > 0)
-}
-
 const TEKNIK = ['admin', 'proje_yoneticisi', 'santiye_sefi']
 
 // v_register_alerts 20261023134000'den beri register satırlarını register_view_allowed ile süzüyor; yalnızca
@@ -62,24 +47,49 @@ export function menuBadge(tabKey, counts) {
   return n > 0 ? n : null
 }
 
-// Kapalı bölüm başlığında gösterilen toplam uyarı (bölümdeki öğelerin rozetleri); yoksa null.
-export function sectionBadge(itemKeys, counts) {
-  const n = (itemKeys || []).reduce((sum, key) => sum + (menuBadge(key, counts) || 0), 0)
+// Sayfa grubundaki toplam uyarı (gruptaki sayfaların rozetleri); yoksa null.
+export function groupBadge(pageKeys, counts) {
+  const n = (pageKeys || []).reduce((sum, key) => sum + (menuBadge(key, counts) || 0), 0)
   return n > 0 ? n : null
 }
 
-// İlk girişte açık bölümler: günlük kullanılanlar. Register bölümleri (proje-kontrol, dokuman, ticari) kapalı başlar.
-export const DEFAULT_OPEN_SECTIONS = ['proje', 'satinalma-finans', 'iletisim', 'yonetim']
+// Sade menü: en fazla 7 öğe. Birbirine yakın sayfalar tek menü öğesinde toplanır; öğenin içinde sayfanın üstünde
+// sekmeler olarak görünür (sayfaların kendi adresleri, ör. /dashboard/odemeler, aynen kalır).
+// Rol erişimi yine veritabanından (role_sidebar_items) gelir; burası yalnızca gruplama ve sıra.
+// Bildirimler menüde yok: sağ üstteki zilden açılır. Burada olmayan bir anahtar kendi başına sona eklenir.
+export const MENU_GROUPS = [
+  { key: 'genel', label: 'Genel Bakış', pages: ['genel'] },
+  { key: 'projeler', label: 'Projeler', pages: ['projeler'] },
+  { key: 'is-plani', label: 'İş Planı ve Raporlar', pages: ['is-plani', 'rapor-listesi'] },
+  { key: 'satin-alma', label: 'Satın Alma', pages: ['satin-alma', 'teklif-pazarlik-siparis'] },
+  { key: 'finans', label: 'Finans', pages: ['finans', 'odemeler'] },
+  // Kayıtlar (11 register) menüde gizli (18.12.2026, 2. sadeleştirme). Sayfalar adresle açılır
+  // (/dashboard/register-rfi…) ve açılınca sekme şeridi yine görünür. Geri almak için hidden'ı silin.
+  { key: 'kayitlar', label: 'Kayıtlar', pages: Object.keys(REGISTER_MENU_ITEMS), hidden: true },
+  { key: 'tickets', label: 'Sorunlar', pages: ['tickets'] },
+  { key: 'yonetim', label: 'Yönetim', pages: ['proje-ekle', 'kullanicilar'] },
+]
 
-// Açık bölümler. stored: tarayıcıda saklanan liste (yoksa null → varsayılan). Etkin sayfa kapalı bir bölümdeyse
-// o bölüm de açılır (kullanıcının açıp kapattıkları korunur).
-export function openSectionsFor(stored, activeSection) {
-  const open = Array.isArray(stored) ? stored.filter(k => typeof k === 'string') : [...DEFAULT_OPEN_SECTIONS]
-  return activeSection && !open.includes(activeSection) ? [...open, activeSection] : open
+// Menüde hiç gösterilmeyen anahtarlar (bildirimler zilde; eski tek "register" öğesi Kayıtlar'a dahil).
+export const HIDDEN_MENU_KEYS = ['bildirimler', 'register', 'daily-report']
+
+// visibleKeys: rolün menü anahtarları. Dönüş: [{ key, label, pages }], yalnızca rolün gördüğü sayfalarla; boş grup yok.
+export function buildMenu(visibleKeys, groups = MENU_GROUPS) {
+  const visible = new Set(visibleKeys)
+  const placed = new Set(groups.flatMap(g => g.pages))
+  const out = groups
+    .filter(g => !g.hidden)
+    .map(g => ({ key: g.key, label: g.label, pages: g.pages.filter(k => visible.has(k)) }))
+    .filter(g => g.pages.length > 0)
+  for (const k of visibleKeys) {
+    if (!placed.has(k) && !HIDDEN_MENU_KEYS.includes(k)) out.push({ key: k, label: null, pages: [k] })
+  }
+  return out
 }
 
-export function toggleSection(open, sectionKey) {
-  return open.includes(sectionKey) ? open.filter(k => k !== sectionKey) : [...open, sectionKey]
+// Sayfanın ait olduğu grup (yoksa null).
+export function menuGroupOf(pageKey, groups = MENU_GROUPS) {
+  return groups.find(g => g.pages.includes(pageKey)) || null
 }
 
 // Genel ekrandaki uyarı kartları. tab: karta tıklayınca açılan menü sayfası.

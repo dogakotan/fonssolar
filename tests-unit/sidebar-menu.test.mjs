@@ -3,42 +3,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
-  REGISTER_MENU_ITEMS, registerForTab, groupSidebarItems, canSeeAlert, alertCounts, menuBadge,
-  ALERT_CARDS, visibleAlertCards, sectionBadge, openSectionsFor, toggleSection, DEFAULT_OPEN_SECTIONS,
+  REGISTER_MENU_ITEMS, registerForTab, canSeeAlert, alertCounts, menuBadge,
+  ALERT_CARDS, visibleAlertCards, groupBadge, buildMenu, menuGroupOf, MENU_GROUPS,
 } from '../src/lib/menu/sidebarMenu.js'
 import {
   RISK_TAB, getRegisterTab, allColumns, statusOptions, filterByStatus, canViewRegister, REGISTER_TABS, parseRegisterNo,
 } from '../src/lib/register/registerConfig.js'
 
 const ROLLER = ['admin', 'proje_yoneticisi', 'santiye_sefi', 'muhasebe']
-const SECTIONS = [
-  { section_key: 'yonetim', label: 'Yönetim', order_index: 7 },
-  { section_key: 'proje', label: 'Proje', order_index: 1 },
-  { section_key: 'ticari', label: 'Ticari', order_index: 4 },
-]
-
-test('gruplama: bölümsüz en üstte başlıksız, bölümler sırasıyla, boş bölüm yok', () => {
-  const groups = groupSidebarItems(
-    ['genel', 'projeler', 'register-change', 'kullanicilar', 'tanimsiz'],
-    { projeler: 'proje', 'register-change': 'ticari', kullanicilar: 'yonetim', tanimsiz: 'olmayan-bolum' },
-    SECTIONS,
-  )
-  assert.deepEqual(groups.map(g => [g.label, g.items]), [
-    [null, ['genel', 'tanimsiz']],
-    ['Proje', ['projeler']],
-    ['Ticari', ['register-change']],
-    ['Yönetim', ['kullanicilar']],
-  ])
-  // Muhasebe: yalnızca Ticari; Proje ve Yönetim bölümü hiç çizilmez
-  const muh = groupSidebarItems(['genel', 'register-change', 'register-claim'], { 'register-change': 'ticari', 'register-claim': 'ticari' }, SECTIONS)
-  assert.deepEqual(muh.map(g => g.label), [null, 'Ticari'])
-})
-
-test('gruplama: bölüm bilgisi yoksa (migration öncesi) düz liste', () => {
-  assert.deepEqual(groupSidebarItems(['genel', 'projeler'], undefined, undefined), [{ key: null, label: null, items: ['genel', 'projeler'] }])
-  assert.deepEqual(groupSidebarItems([], {}, SECTIONS), [])
-})
-
 test('register menü öğeleri: anahtar → register kodu', () => {
   assert.equal(registerForTab('register-material-approval'), 'material_approval')
   assert.equal(registerForTab('register-drawing'), 'drawing')
@@ -90,22 +62,11 @@ test('rozet: yalnızca RFI, aksiyon, karar, claim; 0 ise yok', () => {
   assert.equal(menuBadge('genel', counts), null)
 })
 
-test('açılır-kapanır bölümler: varsayılan, etkin bölüm, aç/kapa, kapalı bölüm rozeti', () => {
-  // İlk giriş: günlük bölümler açık, register bölümleri kapalı
-  assert.deepEqual(openSectionsFor(null, null), DEFAULT_OPEN_SECTIONS)
-  for (const k of ['proje-kontrol', 'dokuman', 'ticari']) assert.equal(DEFAULT_OPEN_SECTIONS.includes(k), false, k)
-  // Etkin sayfa kapalı bölümdeyse o bölüm de açılır; saklanan seçim korunur
-  assert.deepEqual(openSectionsFor(null, 'proje-kontrol'), [...DEFAULT_OPEN_SECTIONS, 'proje-kontrol'])
-  assert.deepEqual(openSectionsFor(['ticari'], 'ticari'), ['ticari'])
-  assert.deepEqual(openSectionsFor([], 'iletisim'), ['iletisim'])
-  assert.deepEqual(openSectionsFor('bozuk', null), DEFAULT_OPEN_SECTIONS)
-  assert.deepEqual(openSectionsFor(['a', 3, null], null), ['a'])
-  assert.deepEqual(toggleSection(['a', 'b'], 'a'), ['b'])
-  assert.deepEqual(toggleSection(['b'], 'a'), ['b', 'a'])
+test('grup rozeti: gruptaki sayfaların uyarı toplamı', () => {
   const counts = alertCounts(ALERTS, 'admin')
-  assert.equal(sectionBadge(['register-rfi', 'register-action', 'register-decision', 'register-risk'], counts), 4)
-  assert.equal(sectionBadge(['register-document', 'register-drawing'], counts), null)
-  assert.equal(sectionBadge(undefined, counts), null)
+  assert.equal(groupBadge(['register-rfi', 'register-action', 'register-decision', 'register-risk'], counts), 4)
+  assert.equal(groupBadge(['register-document', 'register-drawing'], counts), null)
+  assert.equal(groupBadge(undefined, counts), null)
 })
 
 test('Genel ekran kartları: beş tür, sayısı 0 olan gizli', () => {
@@ -140,4 +101,23 @@ test('durum süzgeci', () => {
   const rows = [{ status: 'açık' }, { status: 'kapatıldı' }, { status: 'açık' }]
   assert.equal(filterByStatus(rows, 'açık').length, 2)
   assert.equal(filterByStatus(rows, '').length, 3)
+})
+
+test('sade menü: 7 görünür öğe, Kayıtlar gizli, bildirimler menüde yok', () => {
+  assert.equal(MENU_GROUPS.filter(g => !g.hidden).length, 7)
+  const placed = MENU_GROUPS.flatMap(g => g.pages)
+  assert.equal(new Set(placed).size, placed.length, 'bir sayfa tek grupta')
+  for (const k of Object.keys(REGISTER_MENU_ITEMS)) assert.equal(menuGroupOf(k).key, 'kayitlar', k)
+  const admin = ['genel', 'projeler', 'register-rfi', 'register-claim', 'satin-alma', 'teklif-pazarlik-siparis',
+    'finans', 'tickets', 'bildirimler', 'register', 'proje-ekle', 'kullanicilar', 'bilinmeyen']
+  assert.deepEqual(buildMenu(admin).map(g => [g.key, g.pages]), [
+    ['genel', ['genel']], ['projeler', ['projeler']], ['satin-alma', ['satin-alma', 'teklif-pazarlik-siparis']],
+    ['finans', ['finans']], ['tickets', ['tickets']],
+    ['yonetim', ['proje-ekle', 'kullanicilar']], ['bilinmeyen', ['bilinmeyen']],
+  ])
+  assert.deepEqual(buildMenu(['genel', 'finans', 'odemeler', 'satin-alma', 'bildirimler']).map(g => [g.key, g.pages]), [
+    ['genel', ['genel']], ['satin-alma', ['satin-alma']], ['finans', ['finans', 'odemeler']],
+  ])
+  assert.deepEqual(buildMenu([]), [])
+  assert.equal(menuGroupOf('bildirimler'), null)
 })

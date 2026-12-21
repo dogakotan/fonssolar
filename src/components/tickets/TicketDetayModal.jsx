@@ -13,7 +13,7 @@ const VALUE = { margin: '3px 0 0', fontSize: 13, fontWeight: 700, color: '#0F172
 
 const fmtDate     = (d) => d ? new Date(d).toLocaleDateString('tr-TR') : '—'
 const ACTION_QUESTIONS = {
-  process: 'Ticket işleme alınacak. Onaylıyor musunuz?',
+  process: 'Sorun işleme alınacak. Onaylıyor musunuz?',
   close:   'İşlemi kapatmak istiyor musunuz?',
   cancel:  'İşlemi iptal etmek istiyor musunuz?',
   delete:  'Bu ticket tamamen silinecek. Onaylıyor musunuz?',
@@ -146,7 +146,7 @@ export default function TicketDetayModal({ ticket: initial, onClose, onUpdated }
     if (pendingAction === 'delete') {
       const { error: deleteError } = await supabase.rpc('delete_own_open_ticket', { p_ticket_id: ticket.id })
       if (deleteError) {
-        setError(deleteError.message || 'Ticket silinemedi.')
+        setError(deleteError.message || 'Sorun silinemedi.')
         setUpdating(false)
         return
       }
@@ -219,7 +219,7 @@ export default function TicketDetayModal({ ticket: initial, onClose, onUpdated }
         <header style={{ position: 'sticky', top: 0, zIndex: 2, background: '#fff', borderBottom: '1px solid #E5E7EB', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <h2 id="ticket-detail-title" style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {ticket.title || 'Ticket'}
+              {ticket.title || 'Sorun'}
             </h2>
             {loadingTicket && <p style={{ margin: '2px 0 0', fontSize: 11, color: '#9CA3AF' }}>Detaylar yükleniyor…</p>}
           </div>
@@ -234,7 +234,7 @@ export default function TicketDetayModal({ ticket: initial, onClose, onUpdated }
 
           <div className="site-chief-detail-grid">
             <section style={CARD}>
-              <h3 style={TITLE}>Ticket Bilgileri</h3>
+              <h3 style={TITLE}>Sorun Bilgileri</h3>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 16, rowGap: 12 }}>
                 <div><p style={LABEL}>Kategori</p><p style={VALUE}>{ca.label}</p></div>
                 <div><p style={LABEL}>Önem</p><p style={VALUE}>{readableValue('severity', ticket.severity)}</p></div>
@@ -344,7 +344,7 @@ export default function TicketDetayModal({ ticket: initial, onClose, onUpdated }
               )}
               {canDelete && (
                 <button type="button" onClick={() => initiateAction('delete')} style={{ border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', borderRadius: 8, padding: '9px 14px', fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
-                  Ticket'ı Sil
+                  Sorunu Sil
                 </button>
               )}
             </section>
@@ -366,7 +366,7 @@ export default function TicketDetayModal({ ticket: initial, onClose, onUpdated }
                 {ACTION_QUESTIONS[pendingAction]}
               </h3>
               <p style={{ margin: `0 0 ${error ? 12 : 18}px`, fontSize: 12.5, color: '#64748B' }}>
-                {pendingAction === 'delete' ? 'Bu işlem geri alınamaz.' : 'Ticket durumu güncellenecek.'}
+                {pendingAction === 'delete' ? 'Bu işlem geri alınamaz.' : 'Sorun durumu güncellenecek.'}
               </p>
               {error && (
                 <p style={{ color: '#DC2626', fontSize: 12, margin: '0 0 14px' }}>{error}</p>

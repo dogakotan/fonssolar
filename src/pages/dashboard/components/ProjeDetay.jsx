@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { HIDE_INVOICE_UI } from '../../../config/fieldMode'
 import { unzipSync, strFromU8, strToU8 } from 'fflate'
 import {
   exportGunlukRaporPdf,
@@ -8,6 +9,7 @@ import {
 } from '../../../utils/exportUtils'
 import TicketListesi from '../../../components/tickets/TicketListesi'
 import ProjeTabSatinAlma from './ProjeTabSatinAlma'
+import MoreTabsSelect from '../../../components/ui/MoreTabsSelect'
 import ProjeTabFinans from './ProjeTabFinans'
 import { supabase } from '../../../lib/supabase'
 import { useAuth } from '../../../context/AuthContext'
@@ -17,6 +19,7 @@ import { useRealtimeRefresh } from '../../../hooks/useRealtimeRefresh'
 import TabIsPlan from './TabIsPlan'
 import ProjectOverviewDashboard from './ProjectOverviewDashboard'
 import DailyReportList from '../../DailyReportList'
+import RaporTakibiWBS from './RaporTakibiWBS'
 import {
   fetchXlsxTemplate,
   setTemplateCell as setExcelTemplateCell,
@@ -620,6 +623,8 @@ export default function ProjeDetay({ projectId, projectName, onBack, initialTab,
   // olduğundan) her seferinde "Genel Proje"ye dönüyordu (bkz. TabFinans.jsx'teki
   // aynı desen; anahtar projectId'ye göre ayrıştırılıyor ki farklı bir proje
   // açmak yanlışlıkla başka projenin sekmesini miras almasın).
+  const [reportView, setReportView] = useState('takip')
+  const [openedReportId, setOpenedReportId] = useState(null)
   const [tab, setTab] = useState(() => {
     if (initialTab) return initialTab
     try { return window.localStorage.getItem(`proje-detay-active-tab-${projectId}`) || 'genel' } catch { return 'genel' }
@@ -1200,24 +1205,31 @@ export default function ProjeDetay({ projectId, projectName, onBack, initialTab,
             Satın Alma
           </button>
           {/* Finans: proje_yoneticisi de görür ama salt-okunur (bkz. FaturaListesi/OnayKuyrugu
-              içindeki isAdmin/isMuhasebe'den türetilen canAct/readonly). Tickets: tüm roller
+              içindeki isAdmin/isMuhasebe'den türetilen canAct/readonly). Sorunlar: tüm roller
               santiye_sefi ile aynı seviyede tam yetkili (bkz. TicketListesi'nin fetchTickets'ı). */}
+          {!HIDE_INVOICE_UI && (
           <button onClick={() => setTab('finans')} style={tab === 'finans' ? tabBtnActive : tabBtn}>
             Finans
           </button>
-          <button onClick={() => setTab('tickets')} style={tab === 'tickets' ? tabBtnActive : tabBtn}>
-            Ticket
-          </button>
+          )}
           <button onClick={() => setTab('raporlar')} style={tab === 'raporlar' ? tabBtnActive : tabBtn}>
             Raporlar
           </button>
-          <button onClick={() => setTab('ekip')} style={tab === 'ekip' ? tabBtnActive : tabBtn}>
-            Ekip
-          </button>
+          {/* Sorunlar (ticket) ve Ekip nadir kullanılır; seçicinin etiketi içindekileri açıkça yazar.
+              Sekme anahtarları (tickets, ekip) aynı, derin bağlantılar çalışır. */}
+          <MoreTabsSelect
+            label="Sorunlar / Ekip"
+            tabs={[
+              { key: 'tickets', label: 'Sorunlar' },
+              { key: 'ekip', label: 'Ekip' },
+            ]}
+            active={tab}
+            onSelect={setTab}
+          />
         </div>
 
         {/* ── Sağ grup: Tarih Navigasyon + Dışa Aktar ── */}
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+        <div style={{ marginLeft: 'auto', display: ['genel', 'raporlar'].includes(tab) ? 'flex' : 'none', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
           <div ref={calendarRef} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', justifyContent: 'flex-end' }}>
             <button onClick={() => setShowCalendar(v => !v)} style={calendarBtn} title="Takvim">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1396,13 +1408,23 @@ export default function ProjeDetay({ projectId, projectName, onBack, initialTab,
           onSelectedInvoiceChange={onSelectedInvoiceChange}
         />
       ) : tab === 'raporlar' ? (
-        <DailyReportList
-          projectId={projectId}
-          title="Günlük Raporlar"
-          showHeader={false}
-          openReportId={initialReportId}
-          onOpenedReport={onOpenedReport}
-        />
+        <>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+            <button type="button" className={reportView === 'takip' ? 'btn-primary' : 'btn-secondary'} onClick={() => setReportView('takip')}>Rapor Takibi (WBS)</button>
+            <button type="button" className={reportView === 'liste' ? 'btn-primary' : 'btn-secondary'} onClick={() => setReportView('liste')}>Rapor Listesi</button>
+          </div>
+          {reportView === 'takip' && !initialReportId ? (
+            <RaporTakibiWBS projectId={projectId} onOpenReport={id => { setOpenedReportId(id); setReportView('liste') }} />
+          ) : (
+            <DailyReportList
+              projectId={projectId}
+              title="Günlük Raporlar"
+              showHeader={false}
+              openReportId={initialReportId || openedReportId}
+              onOpenedReport={() => { setOpenedReportId(null); onOpenedReport?.() }}
+            />
+          )}
+        </>
       ) : tab === 'genel' ? (
         <ProjectOverviewDashboard
           project={project}

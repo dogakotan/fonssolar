@@ -102,7 +102,7 @@ export default function YeniTicketModal({ onClose, onSaved, defaultProject }) {
       location:    ticketLocation,
     }).select('id').single()
 
-    if (err) { setError('Ticket oluşturulamadı. Lütfen tekrar deneyin.'); setSaving(false); return }
+    if (err) { setError('Sorun oluşturulamadı. Lütfen tekrar deneyin.'); setSaving(false); return }
 
     for (const file of files) {
       const uploadFile = await compressImageFile(file)
@@ -131,13 +131,13 @@ export default function YeniTicketModal({ onClose, onSaved, defaultProject }) {
 
         {/* Başlık */}
         <div style={{ padding: '20px 24px', borderBottom: '1px solid #E5E7EB', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: '#111827' }}>Yeni Ticket Aç</h2>
+          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: '#111827' }}>Yeni Sorun Aç</h2>
           <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 22, cursor: 'pointer', color: '#9CA3AF' }}>×</button>
         </div>
 
         <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
 
-          {/* Satır satır bilgi + Ticket Cinsi + Aciliyet */}
+          {/* Satır satır bilgi + Sorun Cinsi + Aciliyet */}
           <div>
             {hasFixedProject ? (
               <>
@@ -172,7 +172,7 @@ export default function YeniTicketModal({ onClose, onSaved, defaultProject }) {
               <span style={ROW_VALUE}>{profile?.full_name || user?.email || '—'}</span>
             </div>
             <div style={{ ...ROW, borderBottom: 'none' }}>
-              <span style={ROW_LABEL}>Ticket Cinsi</span>
+              <span style={ROW_LABEL}>Sorun Cinsi</span>
               <select value={category} onChange={e => setCategory(e.target.value)} style={SELECT_STYLE}>
                 <option value="genel">Genel</option>
                 <option value="elektrik">Elektrik</option>
@@ -271,7 +271,7 @@ export default function YeniTicketModal({ onClose, onSaved, defaultProject }) {
             disabled={saving || !description.trim() || (needsProjectPick && !selectedProjectId)}
             style={{ background: '#185FA5', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 22px', fontSize: 14, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit', opacity: (description.trim() && !(needsProjectPick && !selectedProjectId)) ? 1 : 0.5 }}
           >
-            {saving ? 'Kaydediliyor…' : 'Ticket Oluştur'}
+            {saving ? 'Kaydediliyor…' : 'Sorun Oluştur'}
           </button>
         </div>
       </div>

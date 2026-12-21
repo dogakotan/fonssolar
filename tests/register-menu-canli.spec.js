@@ -1,22 +1,22 @@
-// Bölümlü menü — CANLI, yalnızca okuma. Koşar: PW_TARGET=live VE canlıda sidebar_sections varsa (MENU_bolumler.sql).
+// Sade menü (Kayıtlar) — CANLI, yalnızca okuma. Koşar: PW_TARGET=live VE canlıda sidebar_sections varsa (MENU_bolumler.sql).
 // Yoksa atlanır. Hesaplar: admin, proje yöneticisi ve şantiye şefi TEST hesapları (Karar 90). Muhasebe bu testte YOK
 // (.env.test'teki muhasebe hesabı gerçek bir kişiye ait); muhasebe menüsü tests-register-mock'ta taklitle sınanır.
-// Beklenen bölümler ELLE yazıldı (MENU_bolumler.sql).
+// Beklenen register sayfaları ELLE yazıldı (MENU_bolumler.sql). Kayıtlar menüde gizli (18.12.2026); sayfalar
+// adresle açılır ve "Kayıtlar" sekme şeridinde görünür.
 import { test, expect } from '@playwright/test'
 import { signIn, loginUi } from './helpers.js'
 
 const LIVE = process.env.PW_TARGET === 'live'
 const TIZ = process.env.TEST_PROJECT_IZMIR
-const PK = ['RFI', 'Aksiyonlar', 'Kararlar', 'Riskler', 'Arayüzler']
-const DOK = ['Dokümanlar', 'Çizimler', 'Teknik sunumlar', 'Malzeme onayları']
+const TEKNIK = ['RFI', 'Aksiyonlar', 'Kararlar', 'Riskler', 'Arayüzler', 'Dokümanlar', 'Çizimler', 'Teknik sunumlar', 'Malzeme onayları']
 
 const ROLES = [
   { role: 'admin', email: process.env.TEST_ADMIN_EMAIL, password: process.env.TEST_ADMIN_PASSWORD,
-    sections: { 'Proje kontrol': PK, 'Doküman ve teknik': DOK, Ticari: ['Değişiklikler', 'Claim'] } },
+    tabs: [...TEKNIK, 'Değişiklikler', 'Claim'] },
   { role: 'proje_yoneticisi', email: process.env.TEST_PROJEYONETICISI_EMAIL, password: process.env.TEST_PROJEYONETICISI_PASSWORD,
-    sections: { 'Proje kontrol': PK, 'Doküman ve teknik': DOK, Ticari: ['Değişiklikler', 'Claim'] } },
+    tabs: [...TEKNIK, 'Değişiklikler', 'Claim'] },
   { role: 'santiye_sefi', email: process.env.TEST_IZMIR_EMAIL, password: process.env.TEST_IZMIR_PASSWORD,
-    sections: { 'Proje kontrol': PK, 'Doküman ve teknik': DOK }, noSection: ['Ticari'] },
+    tabs: TEKNIK },
 ]
 
 let ready = false
@@ -31,7 +31,7 @@ test.beforeAll(async () => {
 })
 
 for (const r of ROLES) {
-  test(`canlı — ${r.role}: bölümlü menü ve register sayfası (yalnızca okuma)`, async ({ page }) => {
+  test(`canlı — ${r.role}: gizli Kayıtlar, register sayfası adresle (yalnızca okuma)`, async ({ page }) => {
     test.skip(!ready, skipReason)
     const writes = []
     page.on('request', req => {
@@ -43,19 +43,14 @@ for (const r of ROLES) {
     if (TIZ) await page.addInitScript(pid => window.localStorage.setItem('register-project', JSON.stringify(pid)), TIZ)
     await loginUi(page, r.email, r.password)
     const nav = page.locator('.sidebar-nav')
-    for (const [label, items] of Object.entries(r.sections)) {
-      const group = nav.getByRole('group', { name: label, exact: true })
-      // Açılır-kapanır bölüm: kapalıysa aç (register bölümleri ilk girişte kapalı)
-      const toggle = group.locator('.nav-section-toggle')
-      if (await toggle.count() && (await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
-      await expect(group.locator('.nav-label')).toHaveText(items)
-    }
-    for (const label of r.noSection || []) await expect(nav.getByRole('group', { name: label, exact: true })).toHaveCount(0)
+    await expect(nav.locator('.nav-section-toggle')).toHaveCount(0)
     await expect(nav.getByRole('button', { name: 'Register', exact: true })).toHaveCount(0)
-    await nav.getByRole('button', { name: /^RFI/ }).click()
+    await expect(nav.getByRole('button', { name: /^Kayıtlar/ })).toHaveCount(0)
+    await page.goto('/dashboard/register-rfi')
+    await expect(page.getByRole('tablist', { name: 'Kayıtlar' }).getByRole('tab')).toHaveText(r.tabs)
     await expect(page).toHaveURL(/\/dashboard\/register-rfi/)
     await expect(page.locator('.register-title')).toHaveText('RFI')
-    await nav.getByRole('button', { name: /^Riskler/ }).click()
+    await page.getByRole('tablist', { name: 'Kayıtlar' }).getByRole('tab', { name: 'Riskler' }).click()
     await expect(page.locator('.register-title')).toHaveText('Riskler')
     if (TIZ) {
       // 20261023134000: riskler get_register_list'ten, RSK numaralı (TIZ'de risk var)
