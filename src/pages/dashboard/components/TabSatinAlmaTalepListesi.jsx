@@ -466,7 +466,7 @@ export default function TabSatinAlmaTalepListesi({
         ? 'Faturalanacak satın alma talebi yok.'
         : projectId ? 'Bu projeye ait satın alma talebi bulunmuyor.' : 'Hiç satın alma talebi bulunmuyor.'
 
-  const showActions = canApprove || canCompleteProcurement || canInvoice || siteChiefView
+  const showActions = (canApprove || canCompleteProcurement || canInvoice || siteChiefView) && pageRows.some(r => !r.is_multi_item)
   const headers = projectId
     ? ['TALEP', 'OLUŞTURAN', 'SIRA KİMDE', ...(showActions ? ['İŞLEM'] : [])]
     : ['TALEP', 'PROJE', 'OLUŞTURAN', 'SIRA KİMDE', ...(showActions ? ['İŞLEM'] : [])]

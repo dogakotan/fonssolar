@@ -111,7 +111,7 @@ export default function BugunYapilacaklar({ onNavigate, onOpenProjectTab, onNewR
             rows={mkRows(waitingDecision, urgentSub)} empty="Bekleyen talebin yok" />
         )}
         {isManager && (
-          <Card title="Açık ticketlar" hint="Sahadan bildirilen sorunlar"
+          <Card title="Açık sorunlar" hint="Sahadan bildirilen sorunlar"
             rows={data.tickets.map(t => ({ key: t.id, title: t.title || 'Ticket', sub: t.severity || '', onClick: () => onNavigate?.('tickets', `?ticket=${t.id}`) }))} empty="Açık ticket yok" />
         )}
       </div>
