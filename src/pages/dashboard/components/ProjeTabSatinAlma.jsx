@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { HIDE_INVOICE_UI } from '../../../config/fieldMode'
 import { useAuth } from '../../../context/AuthContext'
 import { useDashboardData } from '../../../hooks/useDashboardData'
 import { useRealtimeRefresh } from '../../../hooks/useRealtimeRefresh'
@@ -112,9 +113,9 @@ export default function ProjeTabSatinAlma({
     { key: 'talepler', label: 'Talepler' },
     { key: 'malzeme', label: 'Malzeme Listesi' },
     ...(canManageProcurement ? [{ key: 'onaylar', label: 'Onaylar' }] : []),
-    ...(canManageProcurement ? [{ key: 'surec', label: 'Teklif / Pazarlık / Sipariş', more: true }] : []),
-    ...(canManageProcurement ? [{ key: 'aylik-plan', label: 'Aylık Satın Alma Planı', more: true }] : []),
-    { key: 'riskler', label: 'Riskler', more: true },
+    ...(canManageProcurement && !HIDE_INVOICE_UI ? [{ key: 'surec', label: 'Teklif / Pazarlık / Sipariş', more: true }] : []),
+    ...(canManageProcurement && !HIDE_INVOICE_UI ? [{ key: 'aylik-plan', label: 'Aylık Satın Alma Planı', more: true }] : []),
+    ...(!HIDE_INVOICE_UI ? [{ key: 'riskler', label: 'Riskler', more: true }] : []),
   ]
   const primaryTabs = TABS.filter(t => !t.more)
   const moreTabs = TABS.filter(t => t.more)

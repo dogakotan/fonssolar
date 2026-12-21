@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { HIDE_INVOICE_UI } from '../../../config/fieldMode'
 import { supabase } from '../../../lib/supabase'
 import { withSignedStorageUrls } from '../../../utils/storageUrls'
 import { useWeather } from '../../../hooks/useWeather'
@@ -731,7 +732,7 @@ export default function ProjectOverviewDashboard({
           )) : <p className="project-empty">Satın alma kaydı yok.</p>}
         </div>
 
-        <div className="card project-mini-card">
+        <div className="card project-mini-card" style={{ display: HIDE_INVOICE_UI ? 'none' : undefined }}>
           <div className="project-card-title">
             <h3>Maliyet Durumu</h3>
             <LinkButton onClick={() => onGoTab?.('finans')}>Detayı Gör</LinkButton>
@@ -774,7 +775,7 @@ export default function ProjectOverviewDashboard({
 
         <div className="card project-mini-card">
           <div className="project-card-title">
-            <h3>Güncel Ticketlar</h3>
+            <h3>Güncel Sorunlar</h3>
             <LinkButton onClick={() => onGoTab?.('tickets')}>Tümünü Gör</LinkButton>
           </div>
           {tickets.length === 0
@@ -812,7 +813,7 @@ export default function ProjectOverviewDashboard({
         </div>
 
         
-        <div className="card project-mini-card project-risk-card">
+        <div className="card project-mini-card project-risk-card" style={{ display: HIDE_INVOICE_UI ? 'none' : undefined }}>
           <div className="project-card-title">
             <h3>Riskler</h3>
             <LinkButton onClick={() => onGoTab?.('riskler')}>Tümünü Gör</LinkButton>

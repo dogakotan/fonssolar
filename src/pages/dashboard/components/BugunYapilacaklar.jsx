@@ -49,14 +49,17 @@ export default function BugunYapilacaklar({ onNavigate, onOpenProjectTab, onNewR
         .not('purchase_requests.status', 'in', '(iptal,reddedildi)')
       if (scopeProjectId) q = q.eq('purchase_requests.project_id', scopeProjectId)
       if (isField) q = q.eq('purchase_requests.requested_by', user?.id)
-      const [itemsRes, projRes, repRes, tkRes] = await Promise.all([
+      let oq = supabase.from('purchase_requests').select('id, request_no, title, status, project_id').eq('is_multi_item', false).in('status', ['talep_olusturuldu', 'fiyat_girildi', 'onay_bekliyor', 'onaylandi'])
+      if (scopeProjectId) oq = oq.eq('project_id', scopeProjectId)
+      const [itemsRes, projRes, repRes, tkRes, oldRes] = await Promise.all([
         q,
         supabase.rpc('get_my_projects'),
         supabase.from('daily_reports').select('project_id').eq('report_date', todayIso()),
         isManager ? supabase.from('tickets').select('id, title, status, severity, project_id').in('status', ['gönderildi', 'açık', 'işlemde']).limit(50) : Promise.resolve({ data: [] }),
+        isManager ? oq : Promise.resolve({ data: [] }),
       ])
       if (itemsRes.error) throw itemsRes.error
-      setData({ items: itemsRes.data || [], projects: hideTestProjects(projRes.data || []), reportedIds: new Set((repRes.data || []).map(r => r.project_id)), tickets: tkRes.data || [] })
+      setData({ items: itemsRes.data || [], projects: hideTestProjects(projRes.data || []), reportedIds: new Set((repRes.data || []).map(r => r.project_id)), tickets: tkRes.data || [], oldReqs: oldRes.data || [] })
     } catch (e) { setError(e.message || 'Yüklenemedi') }
   }, [scopeProjectId, isField, isManager, user?.id])
 
@@ -101,6 +104,10 @@ export default function BugunYapilacaklar({ onNavigate, onOpenProjectTab, onNewR
             rows={mkRows(waitingDecision, urgentSub)} empty="Karar bekleyen kalem yok" />
         )}
         {isManager && (
+          <Card title="Bekleyen eski talepler" hint="Onay veya tedarik bekliyor (tek kalemli)"
+            rows={data.oldReqs.map(r => ({ key: r.id, title: `${r.request_no || ''} ${r.title || ''}`.trim(), sub: r.status === 'onaylandi' ? 'tedarik bekliyor' : 'onay bekliyor', onClick: open(r.id) }))} empty="Bekleyen eski talep yok" />
+        )}
+        {isManager && (
           <Card title="Fiyat / sipariş no girilecek" hint="Onaylandı, satın alma bilgisi eksik"
             rows={mkRows(needsOrder, i => (i.unit_price == null ? 'fiyat yok' : 'sipariş no yok'))} empty="Eksik bilgi yok" />
         )}
@@ -112,7 +119,7 @@ export default function BugunYapilacaklar({ onNavigate, onOpenProjectTab, onNewR
         )}
         {isManager && (
           <Card title="Açık sorunlar" hint="Sahadan bildirilen sorunlar"
-            rows={data.tickets.map(t => ({ key: t.id, title: t.title || 'Ticket', sub: t.severity || '', onClick: () => onNavigate?.('tickets', `?ticket=${t.id}`) }))} empty="Açık ticket yok" />
+            rows={data.tickets.map(t => ({ key: t.id, title: t.title || 'Sorun', sub: t.severity || '', onClick: () => onNavigate?.('tickets', `?ticket=${t.id}`) }))} empty="Açık sorun yok" />
         )}
       </div>
       {openId && <TalepDetayModal talepId={openId} onClose={() => { setOpenId(null); load() }} />}

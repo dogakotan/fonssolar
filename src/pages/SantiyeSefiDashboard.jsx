@@ -336,11 +336,11 @@ export default function SantiyeSefiDashboard({ onTabChange, onNewReport, onEditR
 
         <KpiCard
           className="ss-overview-ticket"
-          label="Ticket Talepleri"
+          label="Sorun Talepleri"
           value={stats.ticketCount}
           tone="primary"
         >
-          <button type="button" className="ss-kpi-inline-action" onClick={() => setShowTicket(true)}>Yeni Ticket</button>
+          <button type="button" className="ss-kpi-inline-action" onClick={() => setShowTicket(true)}>Yeni Sorun</button>
         </KpiCard>
 
         <DetailKpiCard
@@ -527,7 +527,7 @@ export default function SantiyeSefiDashboard({ onTabChange, onNewReport, onEditR
           <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text)' }}>Taleplerim</span>
           <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
             <button onClick={() => setShowTalep(true)} style={BTN_SM_OUTLINE}>+ Satın Alma</button>
-            <button onClick={() => setShowTicket(true)} style={BTN_SM_OUTLINE}>+ Ticket</button>
+            <button onClick={() => setShowTicket(true)} style={BTN_SM_OUTLINE}>+ Sorun</button>
           </div>
         </div>
 
@@ -536,7 +536,7 @@ export default function SantiyeSefiDashboard({ onTabChange, onNewReport, onEditR
           {[
             { key: 'all', label: `Tümü (${requestItems.length})` },
             { key: 'satin_alma', label: `Satın Alma (${openPurchaseRequests.length})` },
-            { key: 'ticket',     label: `Ticketlar (${openTickets.length})` },
+            { key: 'ticket',     label: `Sorunlar (${openTickets.length})` },
           ].map(tab => (
             <button
               key={tab.key}
@@ -658,7 +658,7 @@ export default function SantiyeSefiDashboard({ onTabChange, onNewReport, onEditR
         <YeniTicketModal
           defaultProject={project ? { ...project, location: project.location || weatherCity } : undefined}
           onClose={() => setShowTicket(false)}
-          onSaved={() => { setShowTicket(false); refetch(); showToast('Ticket oluşturuldu ✓') }}
+          onSaved={() => { setShowTicket(false); refetch(); showToast('Sorun oluşturuldu ✓') }}
         />
       )}
       {showTalep && (

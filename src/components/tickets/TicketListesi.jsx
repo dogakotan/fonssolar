@@ -68,16 +68,16 @@ function QuickActionModal({ ticket, action, onClose, onDone }) {
   const [actionError, setActionError] = useState('')
 
   const QUESTIONS = {
-    process: 'Ticket işleme alınacak. Onaylıyor musunuz?',
+    process: 'Sorun işleme alınacak. Onaylıyor musunuz?',
     close:   'İşlemi kapatmak istiyor musunuz?',
     cancel:  'İşlemi iptal etmek istiyor musunuz?',
     delete:  'Bu ticket tamamen silinecek. Onaylıyor musunuz?',
   }
   const MESSAGES = {
-    process: '"Ticketınız işleme alındı." bildirimi ticket sahibine gönderilecek.',
-    close:   '"Ticketınız kapatıldı." bildirimi ticket sahibine gönderilecek.',
-    cancel:  '"Ticketınız iptal edildi." bildirimi ticket sahibine gönderilecek.',
-    delete:  'Ticket yönetici ve proje yöneticisi ekranlarından da tamamen kaldırılacak.',
+    process: '"Sorununuz işleme alındı." bildirimi ticket sahibine gönderilecek.',
+    close:   '"Sorununuz kapatıldı." bildirimi ticket sahibine gönderilecek.',
+    cancel:  '"Sorununuz iptal edildi." bildirimi ticket sahibine gönderilecek.',
+    delete:  'Sorun yönetici ve proje yöneticisi ekranlarından da tamamen kaldırılacak.',
   }
 
   async function handleSave() {
@@ -86,7 +86,7 @@ function QuickActionModal({ ticket, action, onClose, onDone }) {
     if (action === 'delete') {
       const { error } = await supabase.rpc('delete_own_open_ticket', { p_ticket_id: ticket.id })
       if (error) {
-        setActionError(error.message || 'Ticket silinemedi. Lütfen tekrar deneyin.')
+        setActionError(error.message || 'Sorun silinemedi. Lütfen tekrar deneyin.')
         setSaving(false)
         return
       }
@@ -280,7 +280,7 @@ export default function TicketListesi({ onNewTicket, refreshKey, projectId: prop
       {/* Satın Alma sekmesindeki Talepler/Onay Bekleyenler ayrımıyla aynı desen */}
       {canManage && (
         <div style={{ display: 'flex', gap: 0, borderBottom: '2px solid var(--color-border-md)', padding: '0 14px' }}>
-          {[{ key: 'all', label: 'Tüm Ticketlar' }, { key: 'onay', label: 'Onay Bekleyenler' }].map(t => (
+          {[{ key: 'all', label: 'Tüm Sorunlar' }, { key: 'onay', label: 'Onay Bekleyenler' }].map(t => (
             <button key={t.key} onClick={() => setViewTab(t.key)} style={{
               background: 'none', border: 'none', padding: '10px 18px',
               fontSize: 13, fontWeight: viewTab === t.key ? 600 : 400,
@@ -298,7 +298,7 @@ export default function TicketListesi({ onNewTicket, refreshKey, projectId: prop
       {/* Satın alma tablosuyla aynı başlık + durum filtresi */}
       <div className="tl-tabs-bar" style={{ padding: '9px 14px' }}>
         <h3 style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text)', margin: 0 }}>
-          {viewTab === 'onay' ? 'Onay Bekleyenler' : 'Tüm Ticketlar'}
+          {viewTab === 'onay' ? 'Onay Bekleyenler' : 'Tüm Sorunlar'}
         </h3>
         <span style={{ background: 'var(--color-bg)', color: 'var(--color-text-sub)', fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 7 }}>
           {tickets.length} ticket
@@ -324,7 +324,7 @@ export default function TicketListesi({ onNewTicket, refreshKey, projectId: prop
               onClick={() => setShowNew(true)}
               style={{ background: '#185FA5', color: '#fff', border: 'none', borderRadius: 8, padding: '7px 16px', fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}
             >
-              + Yeni Ticket
+              + Yeni Sorun
             </button>
           )}
         </div>
@@ -439,7 +439,7 @@ export default function TicketListesi({ onNewTicket, refreshKey, projectId: prop
                                 onClick={() => setQuickAction({ ticket: t, type: 'delete' })}
                                 style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 6, padding: '4px 10px', fontSize: 11, fontWeight: 500, color: '#DC2626', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}
                               >
-                                Ticketı Sil
+                                Sorunu Sil
                               </button>
                               )}
                             </div>

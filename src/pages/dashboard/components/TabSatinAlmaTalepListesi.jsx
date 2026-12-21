@@ -49,8 +49,15 @@ const PROJECT_MANAGER_STATUS_FILTERS_ALL = [
   { value: 'red_edildi', label: 'Reddedildi' },
   { value: 'iptal', label: 'İptal' },
 ]
-const STATUS_FILTERS = dropInvoiceFilters(STATUS_FILTERS_ALL)
-const PROJECT_MANAGER_STATUS_FILTERS = dropInvoiceFilters(PROJECT_MANAGER_STATUS_FILTERS_ALL)
+const STAGE_FILTERS = [
+  { value: 'all', label: 'Tüm Durumlar' },
+  { value: 'stage:karar', label: 'Proje müdürü kararı bekliyor' },
+  { value: 'stage:fiyat', label: 'Fiyat / sipariş no girilecek' },
+  { value: 'stage:teslim', label: 'Teslim bekleniyor' },
+  { value: 'stage:tamam', label: 'Tamamlandı' },
+]
+const STATUS_FILTERS = HIDE_INVOICE_UI ? STAGE_FILTERS : dropInvoiceFilters(STATUS_FILTERS_ALL)
+const PROJECT_MANAGER_STATUS_FILTERS = HIDE_INVOICE_UI ? STAGE_FILTERS : dropInvoiceFilters(PROJECT_MANAGER_STATUS_FILTERS_ALL)
 
 const SITE_CHIEF_STATUS_FILTERS = [
   { value: 'all', label: 'Tüm Durumlar' },
@@ -405,6 +412,11 @@ export default function TabSatinAlmaTalepListesi({
     if (fixedStatus) return Array.isArray(fixedStatus) ? fixedStatus.includes(normalized) : normalized === fixedStatus
     if (onlyPending) return true
     if (statusFilter === 'all') return true
+    if (statusFilter.startsWith('stage:')) {
+      const label = multiItemStage(request.items || [])?.label || ''
+      const map = { karar: 'Proje müdürü', fiyat: 'Satın alma', teslim: 'Teslim bekleniyor', tamam: 'Tamamlandı' }
+      return request.is_multi_item && label.startsWith(map[statusFilter.slice(6)])
+    }
     if (siteChiefView) {
       if (statusFilter === 'created') return normalized === 'bekliyor'
       if (statusFilter === 'processing') return ['onaylandi', 'teklif_toplama', 'pazarlik_onay_bekliyor', 'pazarlik', 'siparis'].includes(normalized)

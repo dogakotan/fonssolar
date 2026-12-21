@@ -15,7 +15,7 @@ const BADGE_MAP = {
 
 // Bildirim tipine göre ikon/etiket — filtre çipleri ve satır ikonu için ortak kaynak.
 const ENTITY_META = {
-  ticket:                          { icon: '🎫', label: 'Ticket' },
+  ticket:                          { icon: '🎫', label: 'Sorun' },
   purchase_request:                { icon: '🛒', label: 'Satın Alma' },
   invoice:                         { icon: '🧾', label: 'Fatura' },
   daily_report:                    { icon: '📋', label: 'Günlük Rapor' },

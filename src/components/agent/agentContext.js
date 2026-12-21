@@ -83,7 +83,7 @@ async function ctxGenel(projectId, selectedDate) {
 
   return [
     section('İş Paketi Durumu', wpSummary),
-    section('Açık Ticketlar', ticketLines),
+    section('Açık Sorunlar', ticketLines),
     section('Bekleyen Satın Alma Talebi', [`  - Bekleyen: ${pendingPR} adet`]),
     section('İmalat İlerlemesi', progressLines),
   ].filter(Boolean).join('\n')
@@ -240,7 +240,7 @@ async function ctxTickets(projectId, selectedDate) {
     `  - [${t.severity}] ${t.title} | Kategori: ${t.category} | Durum: ${t.status}`
   )
 
-  return section('Açık Ticketlar', lines)
+  return section('Açık Sorunlar', lines)
 }
 
 async function ctxRaporlar(projectId, selectedDate) {

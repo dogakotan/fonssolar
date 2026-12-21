@@ -62,7 +62,7 @@ export function notificationDisplay(notification, live) {
         return { title: notification.title, body: notification.body }
       }
       return {
-        title: 'Ticket durumu güncellendi',
+        title: 'Sorun durumu güncellendi',
         body: status
           ? `Güncel durum: ${labelFromMap(TK_STATUS, status)}`
           : notification.body,
