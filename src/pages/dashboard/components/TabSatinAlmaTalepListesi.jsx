@@ -5,7 +5,7 @@ import { useToast } from '../../../hooks/useToast'
 import Toast from '../../../components/ui/Toast'
 import { supabase } from '../../../lib/supabase'
 import { useAuth } from '../../../context/AuthContext'
-import YeniTalepModal from '../../../components/satin-alma/YeniTalepModal'
+import SahaTalepModal from '../../../components/satin-alma/SahaTalepModal'
 import TalepDetayModal from '../../../components/satin-alma/TalepDetayModal'
 import FaturaOlusturModal from '../../../components/satin-alma/FaturaOlusturModal'
 import { ProcessStageHoverBox } from '../../../components/satin-alma/ProcessStageHoverBox'
@@ -692,7 +692,7 @@ export default function TabSatinAlmaTalepListesi({
       )}
 
       {showNew && (
-        <YeniTalepModal
+        <SahaTalepModal
           onClose={() => setShowNew(false)}
           onSaved={() => { setShowNew(false); fetchData(); onChanged?.() }}
           defaultProjectId={projectId}
