@@ -11,6 +11,7 @@ export default function CokKalemPanel({ request, items, canManage, canReceive, o
   const stage = request.status === 'teklif_toplama'
   const [draft, setDraft] = useState({})
   const [price, setPrice] = useState({})
+  const [reopen, setReopen] = useState({})
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -27,7 +28,7 @@ export default function CokKalemPanel({ request, items, canManage, canReceive, o
     const { error: e } = await supabase.rpc('review_purchase_request_items', { p_request_id: request.id, p_decisions: decisions })
     setSaving(false)
     if (e) { setError(e.message); return }
-    setDraft({}); onChanged?.()
+    setDraft({}); setReopen({}); onChanged?.()
   }
 
   async function savePricing() {
@@ -73,7 +74,7 @@ export default function CokKalemPanel({ request, items, canManage, canReceive, o
               {it.quantity} {it.unit}{it.approved_qty != null && Number(it.approved_qty) !== Number(it.quantity) ? ` → onaylanan ${it.approved_qty}` : ''}
               {it.brand ? ` · ${it.brand}` : ''}{it.usage_area ? ` · ${it.usage_area}` : ''}{it.requester_note ? ` · Şef: ${it.requester_note}` : ''}{it.pm_note ? ` · PM: ${it.pm_note}` : ''}
             </div>
-            {canManage && stage && (
+            {canManage && stage && (it.approval_status === 'bekliyor' || reopen[it.id]) && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 6 }}>
                 <select value={d(it).status} onChange={e => setD(it, { status: e.target.value })} style={IN}>
                   <option value="">Karar seçin</option><option value="onaylandi">Onaylandı</option><option value="revize_onaylandi">Revize Onaylandı</option><option value="reddedildi">Reddedildi</option>
@@ -82,7 +83,10 @@ export default function CokKalemPanel({ request, items, canManage, canReceive, o
                 <input placeholder={d(it).status === 'reddedildi' ? 'Ret notu (zorunlu)' : 'Not'} value={d(it).note} onChange={e => setD(it, { note: e.target.value })} style={IN} />
               </div>
             )}
-            {canManage && ['onaylandi', 'revize_onaylandi'].includes(it.approval_status) && (
+            {canManage && stage && it.approval_status !== 'bekliyor' && !reopen[it.id] && (
+              <button type="button" onClick={() => setReopen(r => ({ ...r, [it.id]: true }))} style={{ justifySelf: 'start', background: 'none', border: 'none', color: '#64748B', textDecoration: 'underline', cursor: 'pointer', fontSize: 12 }}>Kararı değiştir</button>
+            )}
+            {canManage && ['onaylandi', 'revize_onaylandi'].includes(it.approval_status) && !reopen[it.id] && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 6 }}>
                 <input placeholder="Tedarikçi" value={p(it).supplier_name} onChange={e => setP(it, { supplier_name: e.target.value })} style={IN} />
                 <input type="number" min="0" step="any" placeholder="Birim fiyat (TL)" value={p(it).unit_price} onChange={e => setP(it, { unit_price: e.target.value })} style={IN} />
@@ -121,7 +125,7 @@ export default function CokKalemPanel({ request, items, canManage, canReceive, o
       {error && <div role="alert" style={{ color: '#B91C1C', fontSize: 12.5, marginTop: 8 }}>{error}</div>}
       {canManage && (
         <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          {stage && <button type="button" disabled={saving} onClick={saveApprovals} style={{ padding: '8px 14px', border: 'none', borderRadius: 8, background: '#185FA5', color: '#fff', fontWeight: 600, cursor: 'pointer' }}>Kalem kararlarını kaydet</button>}
+          {stage && sorted.some(it => it.approval_status === 'bekliyor' || reopen[it.id]) && <button type="button" disabled={saving} onClick={saveApprovals} style={{ padding: '8px 14px', border: 'none', borderRadius: 8, background: '#185FA5', color: '#fff', fontWeight: 600, cursor: 'pointer' }}>Kalem kararlarını kaydet</button>}
           {approvedItems.length > 0 && <button type="button" disabled={saving} onClick={savePricing} style={{ padding: '8px 14px', border: '1px solid #185FA5', borderRadius: 8, background: '#fff', color: '#185FA5', fontWeight: 600, cursor: 'pointer' }}>Fiyatları kaydet</button>}
           {total > 0 && <span style={{ fontSize: 13, marginLeft: 'auto' }}>Genel toplam: <b>{fmtMoney(total)} TL</b> (reddedilenler hariç)</span>}
         </div>

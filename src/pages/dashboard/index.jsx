@@ -14,7 +14,6 @@ import './Dashboard.css'
 // sekme kendi chunk'ına ayrılabilir; kullanıcı yalnızca kullandığı sekmelerin
 // kodunu indirir. Tek bir Suspense sınırı yeterli çünkü aynı anda en fazla bir
 // tanesi mount olur.
-const TabGenel = lazy(() => import('./components/TabGenel'))
 const BugunYapilacaklar = lazy(() => import('./components/BugunYapilacaklar'))
 const MuhasebeGenelOzet = lazy(() => import('./components/MuhasebeGenelOzet'))
 const TabProjeler = lazy(() => import('./components/TabProjeler'))
@@ -452,15 +451,7 @@ export default function Dashboard() {
         <Suspense fallback={<div style={{ padding: 24, color: 'var(--color-muted)', fontSize: 13 }}>Yükleniyor…</div>}>
         {/* Register uyarı kartları Kayıtlar menüden gizlendiği için Genel Bakış'ta gösterilmiyor (18.12.2026).
             Geri almak için: {activeTab === 'genel' && <RegisterAlertCards onNavigate={handleTabChange} />} */}
-        {activeTab === 'genel' && role !== 'muhasebe' && <BugunYapilacaklar onOpenProjectTab={goToProjectTab} onNavigate={handleTabChange} scopeProjectId={scopeProjectId} />}
-        {activeTab === 'genel'        && role === 'santiye_sefi' && (
-          <TabSantiyeSefi
-            key={reportViewKey}
-            onTabChange={handleTabChange}
-            onNewReport={() => openReportModal(null)}
-            onEditReport={(id) => openReportModal(id)}
-          />
-        )}
+        {activeTab === 'genel' && role !== 'muhasebe' && <BugunYapilacaklar onNewReport={() => openReportModal(null)} onOpenProjectTab={goToProjectTab} onNavigate={handleTabChange} scopeProjectId={scopeProjectId} />}
         {activeTab === 'rapor-listesi' && role === 'santiye_sefi' && (
           <DailyReportList
             key={reportViewKey}
@@ -485,7 +476,6 @@ export default function Dashboard() {
             kısıtsız roller de böyle kullanıyor), bu yüzden girişte artık proje seçim ekranı
             YOK. */}
         {activeTab === 'genel'        && role === 'muhasebe' && <MuhasebeGenelOzet onNavigate={handleTabChange} />}
-        {activeTab === 'genel'        && role !== 'santiye_sefi' && role !== 'muhasebe' && <TabGenel scopeProjectId={scopeProjectId} onSelectProject={handleSelectProject} selectedDate={selectedDate} setSelectedDate={setSelectedDate} onTabChange={handleTabChange} />}
         {activeTab === 'projeler'     && !showProjectDetail && <TabProjeler onSelectProject={handleSelectProject} />}
         {activeTab === 'projeler'     && showProjectDetail  && (
           <ProjeDetay

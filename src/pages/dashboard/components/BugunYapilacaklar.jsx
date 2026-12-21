@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '../../../lib/supabase'
 import { useAuth } from '../../../context/AuthContext'
+import SahaTalepModal from '../../../components/satin-alma/SahaTalepModal'
 import TalepDetayModal from '../../../components/satin-alma/TalepDetayModal'
 import { hideTestProjects } from '../../../utils/testProjects'
 
@@ -8,6 +9,8 @@ import { hideTestProjects } from '../../../utils/testProjects'
 // Yalnızca okur (RLS'e tabidir); migration yok.
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const isWeekday = () => { const g = new Date().getDay(); return g !== 0 && g !== 6 }
+
+const BTN = { padding: '12px 18px', border: 'none', borderRadius: 10, background: '#185FA5', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' }
 
 function Card({ title, hint, rows, empty, tone }) {
   const color = rows.length ? (tone || '#B45309') : '#16A34A'
@@ -29,8 +32,9 @@ function Card({ title, hint, rows, empty, tone }) {
   )
 }
 
-export default function BugunYapilacaklar({ onNavigate, onOpenProjectTab, scopeProjectId }) {
+export default function BugunYapilacaklar({ onNavigate, onOpenProjectTab, onNewReport, scopeProjectId }) {
   const [openId, setOpenId] = useState(null)
+  const [showTalep, setShowTalep] = useState(false)
   const { role, user, isAdmin } = useAuth()
   const isField = role === 'santiye_sefi'
   const isManager = isAdmin || role === 'proje_yoneticisi'
@@ -74,6 +78,13 @@ export default function BugunYapilacaklar({ onNavigate, onOpenProjectTab, scopeP
 
   return (
     <div style={{ marginBottom: 18 }}>
+      {isField && (
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+          <button type="button" onClick={onNewReport} style={BTN}>📝 Günlük rapor gir</button>
+          <button type="button" onClick={() => setShowTalep(true)} style={BTN}>🛒 Malzeme talep et</button>
+          <button type="button" onClick={() => onNavigate?.('tickets')} style={BTN}>⚠️ Sorun bildir</button>
+        </div>
+      )}
       <h2 style={{ margin: '0 0 10px', fontSize: 18 }}>Bugün yapılacaklar</h2>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 12 }}>
         {isField && (
@@ -105,6 +116,7 @@ export default function BugunYapilacaklar({ onNavigate, onOpenProjectTab, scopeP
         )}
       </div>
       {openId && <TalepDetayModal talepId={openId} onClose={() => { setOpenId(null); load() }} />}
+      {showTalep && <SahaTalepModal defaultProjectId={scopeProjectId} onClose={() => setShowTalep(false)} onSaved={() => { setShowTalep(false); load() }} />}
     </div>
   )
 }

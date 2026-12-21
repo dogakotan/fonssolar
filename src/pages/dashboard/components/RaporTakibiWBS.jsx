@@ -47,6 +47,7 @@ export default function RaporTakibiWBS({ projectId, onOpenReport }) {
   const [state, setState] = useState({ loading: true, error: null, tasks: [], reports: [], progress: [], photos: [] })
   const [open, setOpen] = useState({})
   const [photoUrls, setPhotoUrls] = useState([])
+  const [onlyWorked, setOnlyWorked] = useState(true)
 
   const days = useMemo(() => lastDays(endDay, DAY_COUNT), [endDay])
 
@@ -127,6 +128,7 @@ export default function RaporTakibiWBS({ projectId, onOpenReport }) {
 
   function renderTask(t, depth) {
     const p = perTask.get(t.id) || { day: 0, cum: 0 }
+    if (onlyWorked && !(p.day > 0)) return null
     const target = Number(t.target_qty || 0)
     const pct = target > 0 ? Math.round((p.cum / target) * 100) : null
     return (
@@ -150,8 +152,9 @@ export default function RaporTakibiWBS({ projectId, onOpenReport }) {
   }
 
   function renderNode(node) {
-    const isOpen = open[node.key] ?? node.depth === 0
+    const isOpen = open[node.key] ?? (onlyWorked || node.depth === 0)
     const { workedTasks } = nodeStats(node)
+    if (onlyWorked && workedTasks === 0) return null
     return (
       <div key={node.key}>
         <button type="button" className="rtk-group" style={{ paddingLeft: 12 + node.depth * 18 }}
@@ -169,7 +172,7 @@ export default function RaporTakibiWBS({ projectId, onOpenReport }) {
     <div className="rtk">
       <style>{`
         .rtk-days{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 10px}
-        .rtk-day{flex:0 0 auto;min-width:84px;border:1px solid var(--color-border,#e5e7eb);border-radius:10px;padding:8px 10px;background:#fff;cursor:pointer;text-align:left;font:inherit}
+        .rtk-day{flex:0 0 auto;width:46px;display:flex;flex-direction:column;align-items:center;border:1px solid var(--color-border,#e5e7eb);border-radius:10px;padding:6px 4px;background:#fff;cursor:pointer;text-align:left;font:inherit}
         .rtk-day.sel{border-color:#1d4ed8;box-shadow:0 0 0 2px rgba(29,78,216,.15)}
         .rtk-day small{display:block;color:#6b7280}
         .rtk-ok{color:#15803d;font-weight:700}.rtk-miss{color:#b91c1c;font-weight:700}
@@ -203,10 +206,10 @@ export default function RaporTakibiWBS({ projectId, onOpenReport }) {
           const has = reportByDate.has(d)
           const pc = photoCountByDate.get(d) || 0
           return (
-            <button key={d} type="button" className={`rtk-day${d === selected ? ' sel' : ''}`} onClick={() => setSelected(d)}>
-              <strong>{dayLabel(d)}</strong>
-              <span className={has ? 'rtk-ok' : 'rtk-miss'}>{has ? '✓ Geldi' : '✗ Yok'}</span>
-              <small>{has ? `${pc} fotoğraf` : ''}</small>
+            <button key={d} type="button" className={`rtk-day${d === selected ? ' sel' : ''}`} onClick={() => setSelected(d)} title={`${dayLabel(d)} — ${has ? `rapor geldi, ${pc} fotoğraf` : 'rapor yok'}`}>
+              <span style={{ fontSize: 11, color: '#6b7280' }}>{new Date(`${d}T12:00:00`).toLocaleDateString('tr-TR', { weekday: 'short' })}</span>
+              <strong>{d.slice(8)}</strong>
+              <span className={has ? 'rtk-ok' : 'rtk-miss'} style={{ fontSize: 14 }}>{has ? '●' : '○'}</span>
             </button>
           )
         })}
@@ -222,6 +225,9 @@ export default function RaporTakibiWBS({ projectId, onOpenReport }) {
         )}
       </div>
 
+      <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13, margin: '4px 0' }}>
+        <input type="checkbox" checked={onlyWorked} onChange={e => setOnlyWorked(e.target.checked)} /> Yalnızca bu gün ilerleme girilen kalemleri göster
+      </label>
       <div className="rtk-scroll">
         <div className="rtk-inner">
           <div className="rtk-head">

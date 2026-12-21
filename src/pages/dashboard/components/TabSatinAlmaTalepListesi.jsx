@@ -468,8 +468,8 @@ export default function TabSatinAlmaTalepListesi({
 
   const showActions = canApprove || canCompleteProcurement || canInvoice || siteChiefView
   const headers = projectId
-    ? ['TALEP', 'OLUŞTURAN', 'UYGUNLUK', 'KATEGORİ', 'İŞLEM DURUMU', ...(showActions ? ['İŞLEM'] : [])]
-    : ['TALEP', 'PROJE', 'OLUŞTURAN', 'UYGUNLUK', 'KATEGORİ', 'İŞLEM DURUMU', ...(showActions ? ['İŞLEM'] : [])]
+    ? ['TALEP', 'OLUŞTURAN', 'SIRA KİMDE', ...(showActions ? ['İŞLEM'] : [])]
+    : ['TALEP', 'PROJE', 'OLUŞTURAN', 'SIRA KİMDE', ...(showActions ? ['İŞLEM'] : [])]
 
   return (
     <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border-md)', borderRadius: 12, overflow: 'hidden' }}>
@@ -546,7 +546,6 @@ export default function TabSatinAlmaTalepListesi({
                 const isWaitingForProjectManager = normalizedStatus === 'onaylandi'
                 const rowMaterialPlan = projectId ? materialPlan : (materialPlanByProject.get(request.project_id) || EMPTY_MAP)
                 const rowRequestedTotals = projectId ? requestedTotals : (requestedTotalsByProject.get(request.project_id) || EMPTY_MAP)
-                const risk = riskState(request.items || [], rowMaterialPlan, rowRequestedTotals, request.category || requestType(request).toLocaleLowerCase('tr-TR'))
                 return (
                   <tr
                     key={request.id}
@@ -571,12 +570,6 @@ export default function TabSatinAlmaTalepListesi({
                         <strong style={{ color: 'var(--color-text-sub)', fontSize: 12.5 }}>{requesterName(request)}</strong>
                         <span style={{ color: 'var(--color-muted)', fontSize: 11 }}>{fmtDate(request.request_date || request.created_at)}</span>
                       </div>
-                    </td>
-                    <td style={{ ...TD, whiteSpace: 'nowrap' }}><RiskBadge state={risk} /></td>
-                    <td style={TD}>
-                      <span style={{ color: requestType(request) === 'Malzeme' ? 'var(--color-primary)' : requestType(request) === 'Diğer' ? 'var(--color-warning)' : 'var(--color-success)', fontSize: 12, fontWeight: 800 }}>
-                        {requestType(request)}
-                      </span>
                     </td>
                     <td style={{ ...TD, minWidth: 150, whiteSpace: 'nowrap' }}>
                       {/* Süreç hover-kutusu yalnızca Teklif/Pazarlık/Sipariş listesinde (fixedStatus

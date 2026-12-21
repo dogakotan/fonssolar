@@ -1229,7 +1229,7 @@ export default function ProjeDetay({ projectId, projectName, onBack, initialTab,
         </div>
 
         {/* ── Sağ grup: Tarih Navigasyon + Dışa Aktar ── */}
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+        <div style={{ marginLeft: 'auto', display: ['genel', 'raporlar'].includes(tab) ? 'flex' : 'none', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
           <div ref={calendarRef} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', justifyContent: 'flex-end' }}>
             <button onClick={() => setShowCalendar(v => !v)} style={calendarBtn} title="Takvim">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

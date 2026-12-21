@@ -33,7 +33,7 @@ export default function Sidebar({ active, onTab, onLogout, isOpen }) {
   const { navigation, isMuhasebe } = useAuth()
   const alertCountsByType = useRegisterAlerts()
   const [collapsed, setCollapsed] = useState(() => {
-    try { return localStorage.getItem('sidebar-collapsed') === 'true' } catch { return false }
+    try { return localStorage.getItem('sidebar-collapsed-v2') === 'true' } catch { return false }
   })
   // İkon-only moddaki nav-item tooltip'i .sidebar'ın kendisi overflow-x:hidden
   // olduğundan (nav listesinin dikey scroll'u için gerekli) saf CSS ::after ile
@@ -42,7 +42,7 @@ export default function Sidebar({ active, onTab, onLogout, isOpen }) {
   const [tooltip, setTooltip] = useState(null) // { label, top, left } | null
 
   useEffect(() => {
-    try { localStorage.setItem('sidebar-collapsed', String(collapsed)) } catch {}
+    try { localStorage.setItem('sidebar-collapsed-v2', String(collapsed)) } catch {}
   }, [collapsed])
 
   const showFull = !collapsed || isOpen
