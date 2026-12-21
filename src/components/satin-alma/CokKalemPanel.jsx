@@ -7,7 +7,7 @@ const STATUS_COLOR = { bekliyor: '#64748B', onaylandi: '#16A34A', revize_onaylan
 const IN = { border: '1px solid #E5E7EB', borderRadius: 6, padding: '5px 7px', fontSize: 13, fontFamily: 'inherit', width: '100%', boxSizing: 'border-box' }
 const fmtMoney = v => (v == null || v === '' ? '—' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
 
-export default function CokKalemPanel({ request, items, canManage, onChanged }) {
+export default function CokKalemPanel({ request, items, canManage, canReceive, onChanged }) {
   const stage = request.status === 'teklif_toplama'
   const [draft, setDraft] = useState({})
   const [price, setPrice] = useState({})
@@ -38,6 +38,21 @@ export default function CokKalemPanel({ request, items, canManage, onChanged }) 
     setSaving(false)
     if (e) { setError(e.message); return }
     setPrice({}); onChanged?.()
+  }
+
+  async function saveOrderNo(it, value) {
+    if ((value || '') === (it.order_no || '')) return
+    setError('')
+    const { error: e } = await supabase.rpc('save_purchase_request_item_order_no', { p_item_id: it.id, p_order_no: value })
+    if (e) { setError(e.message); return }
+    onChanged?.()
+  }
+
+  async function toggleReceived(it) {
+    setError('')
+    const { error: e } = await supabase.rpc('mark_purchase_request_item_received', { p_item_id: it.id, p_received: !it.received_at })
+    if (e) { setError(e.message); return }
+    onChanged?.()
   }
 
   const approvedItems = sorted.filter(it => ['onaylandi', 'revize_onaylandi'].includes(it.approval_status))
@@ -74,6 +89,23 @@ export default function CokKalemPanel({ request, items, canManage, onChanged }) 
                 <input type="number" min="0" step="any" placeholder="Nakliye (TL)" value={p(it).freight_price} onChange={e => setP(it, { freight_price: e.target.value })} style={IN} />
                 <input type="date" value={p(it).expected_delivery} onChange={e => setP(it, { expected_delivery: e.target.value })} style={IN} />
                 <input placeholder="Satınalma notu" value={p(it).note} onChange={e => setP(it, { note: e.target.value })} style={IN} />
+              </div>
+            )}
+            {['onaylandi', 'revize_onaylandi'].includes(it.approval_status) && (
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 12.5 }}>
+                {canManage ? (
+                  <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Sipariş no
+                    <input defaultValue={it.order_no || ''} onBlur={e => saveOrderNo(it, e.target.value)} placeholder="ör. SP-001" style={{ ...IN, width: 130 }} />
+                  </label>
+                ) : it.order_no ? <span>Sipariş no: <b>{it.order_no}</b></span> : null}
+                {it.received_at
+                  ? <span style={{ color: '#16A34A', fontWeight: 700 }}>✓ Teslim alındı ({new Date(it.received_at).toLocaleDateString('tr-TR')})</span>
+                  : <span style={{ color: '#64748B' }}>Teslim bekleniyor</span>}
+                {(canManage || canReceive) && (
+                  <button type="button" onClick={() => toggleReceived(it)} style={{ padding: '4px 10px', border: '1px solid #185FA5', borderRadius: 6, background: '#fff', color: '#185FA5', cursor: 'pointer', fontSize: 12.5 }}>
+                    {it.received_at ? 'Geri al' : 'Teslim alındı'}
+                  </button>
+                )}
               </div>
             )}
             {it.unit_price != null && ['onaylandi', 'revize_onaylandi'].includes(it.approval_status) && (

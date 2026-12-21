@@ -180,7 +180,7 @@ export default function TalepDetayModal({ request, talepId, materialPlan = empty
           {errorMessage && <div style={{ background: '#FEF2F2', color: '#991B1B', border: '1px solid #FECACA', borderRadius: 8, padding: '8px 10px', fontSize: 12 }}>{errorMessage}</div>}
 
           {req.is_multi_item && (
-            <CokKalemPanel request={req} items={items} canManage={isAdmin || role === 'proje_yoneticisi'} onChanged={reload} />
+            <CokKalemPanel request={req} items={items} canManage={isAdmin || role === 'proje_yoneticisi'} canReceive={role === 'santiye_sefi' && req.requested_by === user?.id} onChanged={reload} />
           )}
           <div style={{ display: 'grid', gridTemplateColumns: req.is_multi_item ? '1fr' : '1fr 1fr', gap: 12 }}>
             <section style={CARD}>
