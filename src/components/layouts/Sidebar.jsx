@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { HIDE_INVOICE_UI, INVOICE_TAB_KEYS } from '../../config/fieldMode'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useRegisterAlerts } from '../../hooks/useRegisterAlerts'
@@ -214,7 +215,7 @@ export default function Sidebar({ active, onTab, onLogout, isOpen }) {
   const sidebarKeys = navigation ? [...(navigation.sidebarItems || [])] : []
   if (navigation && !sidebarKeys.includes('bildirimler')) sidebarKeys.push('bildirimler')
   const hasRegisterPages = sidebarKeys.some(k => k in REGISTER_MENU_ITEMS)
-  const visibleKeys = sidebarKeys.filter(k => itemByKey.has(k) && !(k === 'register' && hasRegisterPages))
+  const visibleKeys = sidebarKeys.filter(k => itemByKey.has(k) && !(k === 'register' && hasRegisterPages) && !(HIDE_INVOICE_UI && INVOICE_TAB_KEYS.includes(k)))
   const groups = groupSidebarItems(visibleKeys, navigation?.sectionOf, navigation?.sidebarSections)
 
   function renderItem(key) {

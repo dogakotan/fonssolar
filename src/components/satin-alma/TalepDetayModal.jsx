@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { HIDE_INVOICE_UI } from '../../config/fieldMode'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { riskBreakdownForItems, normalizeStatus, isAwaitingInvoice } from '../../utils/satinAlma'
@@ -401,7 +402,7 @@ export default function TalepDetayModal({ request, talepId, materialPlan = empty
             </section>
           )}
 
-          {canInvoice && (
+          {!HIDE_INVOICE_UI && canInvoice && (
             <section style={{ ...CARD, padding: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
               <p style={{ margin: 0, fontSize: 12.5, color: '#64748B' }}>Proje yöneticisi işlemi tamamladı, henüz faturası kesilmedi.</p>
               <button onClick={() => setShowFaturaModal(true)} style={{ background: '#5B21B6', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 16px', fontSize: 13, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>

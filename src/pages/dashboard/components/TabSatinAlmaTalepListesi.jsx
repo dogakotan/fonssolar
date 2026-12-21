@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { HIDE_INVOICE_UI } from '../../../config/fieldMode'
 import { useUrlSyncedSelection } from '../../../hooks/useUrlSyncedSelection'
 import { useHighlightRow } from '../../../hooks/useHighlightRow'
 import { useToast } from '../../../hooks/useToast'
