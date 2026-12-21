@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { HIDE_INVOICE_UI } from '../../../config/fieldMode'
 import { unzipSync, strFromU8, strToU8 } from 'fflate'
 import {
   exportGunlukRaporPdf,
@@ -1203,9 +1204,11 @@ export default function ProjeDetay({ projectId, projectName, onBack, initialTab,
           {/* Finans: proje_yoneticisi de görür ama salt-okunur (bkz. FaturaListesi/OnayKuyrugu
               içindeki isAdmin/isMuhasebe'den türetilen canAct/readonly). Tickets: tüm roller
               santiye_sefi ile aynı seviyede tam yetkili (bkz. TicketListesi'nin fetchTickets'ı). */}
+          {!HIDE_INVOICE_UI && (
           <button onClick={() => setTab('finans')} style={tab === 'finans' ? tabBtnActive : tabBtn}>
             Finans
           </button>
+          )}
           <button onClick={() => setTab('raporlar')} style={tab === 'raporlar' ? tabBtnActive : tabBtn}>
             Raporlar
           </button>

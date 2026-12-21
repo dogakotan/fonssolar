@@ -5,7 +5,7 @@ import { useWeather } from '../hooks/useWeather'
 import { useSantiyeData } from '../hooks/useSantiyeData'
 import DataStatusBanner, { UnauthorizedScopeNotice } from '../components/ui/DataStatusBanner'
 import YeniTicketModal from '../components/tickets/YeniTicketModal'
-import YeniTalepModal from '../components/satin-alma/YeniTalepModal'
+import SahaTalepModal from '../components/satin-alma/SahaTalepModal'
 import SiteChiefTicketDetayModal from '../components/tickets/SiteChiefTicketDetayModal'
 import TalepDetayModal from '../components/satin-alma/TalepDetayModal'
 import Badge from '../components/ui/Badge'
@@ -662,7 +662,7 @@ export default function SantiyeSefiDashboard({ onTabChange, onNewReport, onEditR
         />
       )}
       {showTalep && (
-        <YeniTalepModal
+        <SahaTalepModal
           defaultProjectId={projectId}
           onClose={() => setShowTalep(false)}
           onSaved={() => { setShowTalep(false); refetch(); showToast('Satın alma talebi oluşturuldu ✓') }}

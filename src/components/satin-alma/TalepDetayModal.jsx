@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
+import { HIDE_INVOICE_UI } from '../../config/fieldMode'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { riskBreakdownForItems, normalizeStatus, isAwaitingInvoice } from '../../utils/satinAlma'
 import { requestNo } from '../../utils/purchaseRequestNo'
 import FaturaOlusturModal from './FaturaOlusturModal'
 import TeklifPazarlikSiparisPanel from './TeklifPazarlikSiparisPanel'
+import CokKalemPanel from './CokKalemPanel'
 
 const NEW_FLOW_STAGES = ['teklif_toplama', 'pazarlik_onay_bekliyor', 'pazarlik', 'siparis']
 
@@ -178,7 +180,10 @@ export default function TalepDetayModal({ request, talepId, materialPlan = empty
         <div style={{ padding: 14, display: 'grid', gap: 12 }}>
           {errorMessage && <div style={{ background: '#FEF2F2', color: '#991B1B', border: '1px solid #FECACA', borderRadius: 8, padding: '8px 10px', fontSize: 12 }}>{errorMessage}</div>}
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          {req.is_multi_item && (
+            <CokKalemPanel request={req} items={items} canManage={isAdmin || role === 'proje_yoneticisi'} canReceive={role === 'santiye_sefi' && req.requested_by === user?.id} onChanged={reload} />
+          )}
+          <div style={{ display: 'grid', gridTemplateColumns: req.is_multi_item ? '1fr' : '1fr 1fr', gap: 12 }}>
             <section style={CARD}>
               <h3 style={TITLE}>Talep Bilgileri</h3>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 16, rowGap: 12 }}>
@@ -206,6 +211,7 @@ export default function TalepDetayModal({ request, talepId, materialPlan = empty
               </div>
             </section>
 
+            {!req.is_multi_item && (
             <section style={{ ...CARD, display: 'flex', flexDirection: 'column' }}>
               <h3 style={TITLE}>{siteChiefView ? 'İşlem Süreci' : 'Onay Süreci'}</h3>
               <div style={{ display: 'flex', flex: 1, flexDirection: 'column', justifyContent: 'space-evenly', gap: 10 }}>
@@ -278,9 +284,10 @@ export default function TalepDetayModal({ request, talepId, materialPlan = empty
                 )}
               </div>
             </section>
+            )}
           </div>
 
-          {!siteChiefView && isNewFlowStage && (
+          {!siteChiefView && isNewFlowStage && !req.is_multi_item && (
             <TeklifPazarlikSiparisPanel request={req} status={status} onUpdated={reload} />
           )}
 
@@ -395,7 +402,7 @@ export default function TalepDetayModal({ request, talepId, materialPlan = empty
             </section>
           )}
 
-          {canInvoice && (
+          {!HIDE_INVOICE_UI && canInvoice && (
             <section style={{ ...CARD, padding: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
               <p style={{ margin: 0, fontSize: 12.5, color: '#64748B' }}>Proje yöneticisi işlemi tamamladı, henüz faturası kesilmedi.</p>
               <button onClick={() => setShowFaturaModal(true)} style={{ background: '#5B21B6', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 16px', fontSize: 13, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { HIDE_INVOICE_UI, INVOICE_TAB_KEYS } from '../../config/fieldMode'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useRegisterAlerts } from '../../hooks/useRegisterAlerts'
@@ -175,7 +176,7 @@ export default function Sidebar({ active, onTab, onLogout, isOpen }) {
   // Erişim veritabanından (role_sidebar_items); gruplama ve sıra sidebarMenu.MENU_GROUPS'tan.
   // Tanınmayan anahtar atlanır. Bildirimler menüde yok, sağ üstteki zilden açılır.
   const sidebarKeys = navigation ? [...(navigation.sidebarItems || [])] : []
-  const menu = buildMenu(sidebarKeys.filter(k => itemByKey.has(k)))
+  const menu = buildMenu(sidebarKeys.filter(k => itemByKey.has(k) && !(HIDE_INVOICE_UI && INVOICE_TAB_KEYS.includes(k))))
 
   function renderGroup(group) {
     const first = itemByKey.get(group.pages[0])
