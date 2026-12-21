@@ -269,6 +269,7 @@ export default function TalepDetayModal({ request, talepId, materialPlan = empty
                   cancelled={isProcurementCancelled}
                   label={isProcurementCancelled ? 'Tedarik İptal Edildi' : 'Proje Yöneticisinde'}
                 />
+                {!HIDE_INVOICE_UI && (<>
                 <Step
                   active={invoiceActive}
                   done={invoiceCreated}
@@ -280,6 +281,7 @@ export default function TalepDetayModal({ request, talepId, materialPlan = empty
                   label="Fatura Kesildi"
                   last
                 />
+                </>)}
                   </>
                 )}
               </div>

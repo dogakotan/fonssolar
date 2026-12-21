@@ -180,7 +180,8 @@ export default function Dashboard() {
   // bu efekt üzerinden gerçekleşir (React Router'ın push/replace + browser
   // geri/ileri'si aynı koddan geçsin diye tek yol).
   useEffect(() => {
-    const [tabSeg, projSeg, projTabSeg] = pathSegments
+    const [rawTabSeg, projSeg, projTabSeg] = pathSegments
+    const tabSeg = rawTabSeg === 'sorunlar' ? 'tickets' : rawTabSeg
     const allowed = navigation?.tabs
     const nextTab = tabSeg && TABS[tabSeg] && (!allowed || allowed.includes(tabSeg)) ? tabSeg : null
     if (!nextTab) return

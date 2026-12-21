@@ -415,7 +415,8 @@ export default function TabSatinAlmaTalepListesi({
     if (statusFilter.startsWith('stage:')) {
       const label = multiItemStage(request.items || [])?.label || ''
       const map = { karar: 'Proje müdürü', fiyat: 'Satın alma', teslim: 'Teslim bekleniyor', tamam: 'Tamamlandı' }
-      return request.is_multi_item && label.startsWith(map[statusFilter.slice(6)])
+      if (!request.is_multi_item) return statusFilter === 'stage:karar' && ['bekliyor', 'onaylandi'].includes(normalized)
+      return label.startsWith(map[statusFilter.slice(6)])
     }
     if (siteChiefView) {
       if (statusFilter === 'created') return normalized === 'bekliyor'

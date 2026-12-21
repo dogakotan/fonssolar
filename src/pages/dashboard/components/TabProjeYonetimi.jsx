@@ -317,7 +317,7 @@ export default function TabProjeYonetimi({ onViewProject }) {
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', minWidth: 900, borderCollapse: 'collapse', fontSize: 13 }}>
+            <table style={{ width: '100%', minWidth: 1000, borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
                 <tr style={{ background: '#f8fafc' }}>
                   {['Proje Adı', 'ID', 'Konum', 'Durum', 'DC Güç', 'İlerleme', 'Başlangıç', 'Hedef Bitiş', ''].map(h => (
@@ -383,7 +383,7 @@ export default function TabProjeYonetimi({ onViewProject }) {
                               onClick={() => handleDelete(p)}
                               disabled={isDel || isExp}
                               title="Projeyi kalıcı olarak sil"
-                              style={{ marginLeft: 18, padding: '4px 6px', background: 'transparent', color: 'var(--color-muted)', border: 'none', fontSize: 12, textDecoration: 'underline', cursor: isDel ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: isDel ? 0.6 : 1 }}
+                              style={{ marginLeft: 12, whiteSpace: 'nowrap', padding: '4px 6px', background: 'transparent', color: 'var(--color-muted)', border: 'none', fontSize: 12, textDecoration: 'underline', cursor: isDel ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: isDel ? 0.6 : 1 }}
                             >
                               {isDel ? '…' : 'Sil'}
                             </button>

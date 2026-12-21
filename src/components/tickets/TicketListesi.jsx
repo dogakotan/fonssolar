@@ -301,7 +301,7 @@ export default function TicketListesi({ onNewTicket, refreshKey, projectId: prop
           {viewTab === 'onay' ? 'Onay Bekleyenler' : 'Tüm Sorunlar'}
         </h3>
         <span style={{ background: 'var(--color-bg)', color: 'var(--color-text-sub)', fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 7 }}>
-          {tickets.length} ticket
+          {tickets.length} sorun
         </span>
 
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, padding: '8px 0', alignItems: 'center' }}>
@@ -348,7 +348,7 @@ export default function TicketListesi({ onNewTicket, refreshKey, projectId: prop
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 920 }}>
               <thead>
                 <tr>
-                  {['TICKET', 'OLUŞTURAN', 'CİNS', 'ACİLİYET', 'İŞLEM DURUMU', 'İŞLEM'].map(h => (
+                  {['SORUN', 'OLUŞTURAN', 'CİNS', 'ACİLİYET', 'İŞLEM DURUMU', 'İŞLEM'].map(h => (
                     <th key={h} style={{ ...TH, position: 'sticky', top: 0, background: 'var(--color-surface)', zIndex: 1, boxShadow: 'inset 0 -1px 0 0 var(--color-border-md)' }}>{h}</th>
                   ))}
                 </tr>
