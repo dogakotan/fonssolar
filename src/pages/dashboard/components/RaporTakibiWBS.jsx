@@ -128,19 +128,19 @@ export default function RaporTakibiWBS({ projectId, onOpenReport }) {
   function renderTask(t, depth) {
     const p = perTask.get(t.id) || { day: 0, cum: 0 }
     const target = Number(t.target_qty || 0)
-    const pct = target > 0 ? Math.min(100, Math.round((p.cum / target) * 100)) : null
+    const pct = target > 0 ? Math.round((p.cum / target) * 100) : null
     return (
       <div key={t.id} className="rtk-row" style={{ paddingLeft: 12 + depth * 18, opacity: p.day > 0 ? 1 : 0.7 }}>
         <div className="rtk-name"><span className="rtk-code">{t.task_code}</span> {t.task_name}</div>
         <div className="rtk-num">{target > 0 ? `${fmtNum(target)} ${t.unit || ''}` : '—'}</div>
         <div className="rtk-num" style={{ fontWeight: p.day > 0 ? 700 : 400, color: p.day > 0 ? 'var(--color-success, #15803d)' : undefined }}>
-          {p.day > 0 ? `+${fmtNum(p.day)}` : '—'}
+          {p.day > 0 ? `+${fmtNum(p.day)} ${t.unit || ''}` : '—'}
         </div>
-        <div className="rtk-num">{target > 0 ? fmtNum(p.cum) : '—'}</div>
+        <div className="rtk-num">{target > 0 ? `${fmtNum(p.cum)} ${t.unit || ''}` : '—'}</div>
         <div className="rtk-pct">
           {pct == null ? '—' : (
             <>
-              <div className="rtk-bar"><div style={{ width: `${pct}%` }} /></div>
+              <div className="rtk-bar"><div style={{ width: `${Math.min(100, pct)}%` }} /></div>
               <span>%{pct}</span>
             </>
           )}
@@ -168,7 +168,7 @@ export default function RaporTakibiWBS({ projectId, onOpenReport }) {
   return (
     <div className="rtk">
       <style>{`
-        .rtk-days{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px}
+        .rtk-days{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 10px}
         .rtk-day{flex:0 0 auto;min-width:84px;border:1px solid var(--color-border,#e5e7eb);border-radius:10px;padding:8px 10px;background:#fff;cursor:pointer;text-align:left;font:inherit}
         .rtk-day.sel{border-color:#1d4ed8;box-shadow:0 0 0 2px rgba(29,78,216,.15)}
         .rtk-day small{display:block;color:#6b7280}
@@ -192,10 +192,10 @@ export default function RaporTakibiWBS({ projectId, onOpenReport }) {
           <strong>Son {DAY_COUNT} günde {receivedCount} rapor geldi</strong>
           <span style={{ color: '#6b7280', marginLeft: 8 }}>{DAY_COUNT - receivedCount} gün rapor yok</span>
         </div>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <button type="button" className="btn-secondary" onClick={() => { const d = new Date(`${endDay}T12:00:00`); d.setDate(d.getDate() - DAY_COUNT); const v = iso(d); setEndDay(v); setSelected(v) }}>← Önceki {DAY_COUNT} gün</button>
-          <button type="button" className="btn-secondary" disabled={endDay >= today} onClick={() => { const d = new Date(`${endDay}T12:00:00`); d.setDate(d.getDate() + DAY_COUNT); const v = iso(d) > today ? today : iso(d); setEndDay(v); setSelected(v) }}>Sonraki →</button>
-        </div>
+        <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
+          Tarihe git
+          <input type="date" value={selected} max={today} onChange={e => { const v = e.target.value; if (v) { setSelected(v); setEndDay(v > endDay || v < days[0] ? (v > today ? today : v) : endDay) } }} />
+        </label>
       </div>
 
       <div className="rtk-days">
