@@ -127,7 +127,27 @@ const SITE_CHIEF_PROCESS_STATUS_META = {
   iptal:                { color: 'var(--color-danger)',  label: 'İşlem İptal Edildi' },
 }
 
-function ProcessStatusBadge({ status, isSiteChief }) {
+// Çok kalemli talepte "sıra kimde" bilgisi kalemlerden türer.
+function multiItemStage(items = []) {
+  const live = items.filter(i => i.approval_status !== 'reddedildi')
+  if (!items.length) return null
+  if (!live.length) return { label: 'Tüm kalemler reddedildi', color: '#DC2626' }
+  if (live.some(i => i.approval_status === 'bekliyor')) return { label: 'Proje müdürü kararı bekliyor', color: '#D97706' }
+  if (live.some(i => i.unit_price == null || !i.order_no)) return { label: 'Satın alma: fiyat / sipariş no girilecek', color: '#7C3AED' }
+  if (live.some(i => !i.received_at)) return { label: `Teslim bekleniyor (${live.filter(i => i.received_at).length}/${live.length})`, color: '#2563EB' }
+  return { label: 'Tamamlandı', color: '#16A34A' }
+}
+
+function ProcessStatusBadge({ status, isSiteChief, items, multi }) {
+  const stage = multi ? multiItemStage(items) : null
+  if (stage) {
+    return (
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: stage.color, fontSize: 12, fontWeight: 700 }}>
+        <span style={{ width: 7, height: 7, borderRadius: '50%', background: stage.color, flexShrink: 0 }} />
+        {stage.label}
+      </span>
+    )
+  }
   const normalized = normalizeStatus(status)
   const meta = (isSiteChief ? SITE_CHIEF_PROCESS_STATUS_META : PROCESS_STATUS_META)[normalized] || { color: 'var(--color-muted)', label: normalized }
   return (
@@ -564,10 +584,10 @@ export default function TabSatinAlmaTalepListesi({
                           satıra tıklamadan görmek isteniyor (kullanıcı isteği, 04.09.2026). */}
                       {Array.isArray(fixedStatus) ? (
                         <ProcessStageHoverBox status={request.status}>
-                          <ProcessStatusBadge status={request.status} isSiteChief={siteChiefView} />
+                          <ProcessStatusBadge status={request.status} isSiteChief={siteChiefView} items={request.items} multi={request.is_multi_item} />
                         </ProcessStageHoverBox>
                       ) : (
-                        <ProcessStatusBadge status={request.status} isSiteChief={siteChiefView} />
+                        <ProcessStatusBadge status={request.status} isSiteChief={siteChiefView} items={request.items} multi={request.is_multi_item} />
                       )}
                       {['eksik', 'hasarli'].includes(request.delivery_status) && (
                         <span
