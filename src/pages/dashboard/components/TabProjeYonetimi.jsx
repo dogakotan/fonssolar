@@ -6,6 +6,7 @@ import YeniProjeWizard from '../wizard/YeniProjeWizard'
 import ProjeEditWizard from '../wizard/ProjeEditWizard'
 import { importProjectExcel, exportProjectExcelBlob, downloadBlob, formatImportSummary } from '../../../utils/projectExcelBridge'
 import { PROJECT_STATUS_META } from '../../../utils/projectStatus'
+import { hideTestProjects, showTestProjects, setShowTestProjects } from '../../../utils/testProjects'
 
 // Not: bu ekranın 'iptal edildi' etiketi ("İptal Edildi") diğer ekranlardan
 // ("İptal") kasıtlı olarak farklı — PROJECT_STATUS_META'nın ortak label'ı
@@ -78,7 +79,7 @@ export default function TabProjeYonetimi({ onViewProject }) {
     const { data, error: err } = await getProjects()
     setLoading(false)
     if (err) { setError(err.message); return }
-    setProjects(data || [])
+    setProjects(hideTestProjects(data || []))
   }, [])
 
   useEffect(() => { fetchProjects() }, [fetchProjects])
@@ -271,6 +272,12 @@ export default function TabProjeYonetimi({ onViewProject }) {
             >
               Manuel doldur
             </button>
+            {isAdmin && (
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--color-muted)', cursor: 'pointer' }}>
+                <input type="checkbox" defaultChecked={showTestProjects()} onChange={e => { setShowTestProjects(e.target.checked); fetchProjects() }} />
+                Test projelerini göster
+              </label>
+            )}
           </div>
         </div>
       )}

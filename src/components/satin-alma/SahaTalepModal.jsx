@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { hideTestProjects } from '../../utils/testProjects'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 
@@ -26,7 +27,7 @@ export default function SahaTalepModal({ onClose, onSaved, defaultProjectId }) {
 
   useEffect(() => {
     supabase.from('projects').select('id, name').order('name').then(({ data }) => {
-      const list = data || []
+      const list = hideTestProjects(data || [])
       setProjects(list)
       if (!form.project_id && list.length === 1) setForm(f => ({ ...f, project_id: list[0].id }))
     })
