@@ -222,7 +222,7 @@ export default function TabSatinAlmaTalepListesi({
   const canCreate = role === 'santiye_sefi' || role === 'proje_yoneticisi'
   const canInvoice = isMuhasebe
   const canApprove = isAdmin
-  const canCompleteProcurement = role === 'proje_yoneticisi'
+  const canCompleteProcurement = role === 'proje_yoneticisi' || role === 'admin'
 
   // fetchData kapsam değerleri değiştiğinde çalışır; render-başına oluşan
   // fonksiyonun kendisini dependency yapmak tekrar çağrı döngüsüne neden olur.

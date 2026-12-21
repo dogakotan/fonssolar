@@ -76,7 +76,7 @@ export default function TalepDetayModal({ request, talepId, materialPlan = empty
   const status = normalizeStatus(req.status)
   const isNewFlowStage = NEW_FLOW_STAGES.includes(status)
   const canReview = isAdmin && status === 'bekliyor'
-  const canComplete = role === 'proje_yoneticisi' && status === 'onaylandi'
+  const canComplete = (role === 'proje_yoneticisi' || role === 'admin') && status === 'onaylandi'
   const canAct = canReview || canComplete
 
   useEffect(() => {
