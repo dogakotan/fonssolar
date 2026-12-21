@@ -46,7 +46,7 @@ export default function CokKalemPanel({ request, items, canManage, onChanged }) 
   return (
     <section style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 10, padding: 14 }}>
       <h3 style={{ margin: '0 0 10px', fontSize: 14 }}>Kalemler ({sorted.length})</h3>
-      {request.needed_by && <p style={{ margin: '0 0 8px', fontSize: 12.5, color: '#475569' }}>Sahada olması gereken: <b>{request.needed_by}</b>{request.receiver_name ? ` · Teslim alacak: ${request.receiver_name}` : ''}{request.contact_phone ? ` · ${request.contact_phone}` : ''}</p>}
+      <p style={{ margin: '0 0 8px', fontSize: 12.5, color: '#475569' }}>Aciliyet: <b style={{ color: request.urgency === 'çok_acil' ? '#DC2626' : request.urgency === 'acil' ? '#D97706' : undefined }}>{request.urgency === 'çok_acil' ? 'Çok Acil (iş durur)' : request.urgency === 'acil' ? 'Acil' : 'Normal'}</b>{request.needed_by ? <> · Sahada olması gereken: <b>{request.needed_by}</b></> : null}{request.receiver_name ? ` · Teslim alacak: ${request.receiver_name}` : ''}{request.contact_phone ? ` · ${request.contact_phone}` : ''}</p>
       <div style={{ display: 'grid', gap: 8 }}>
         {sorted.map(it => (
           <div key={it.id} style={{ border: '1px solid #EEF2F7', borderRadius: 8, padding: 10, display: 'grid', gap: 6 }}>
@@ -76,7 +76,13 @@ export default function CokKalemPanel({ request, items, canManage, onChanged }) 
                 <input placeholder="Satınalma notu" value={p(it).note} onChange={e => setP(it, { note: e.target.value })} style={IN} />
               </div>
             )}
-            {!canManage && it.unit_price != null && <div style={{ fontSize: 12.5 }}>Birim fiyat {fmtMoney(it.unit_price)} TL</div>}
+            {it.unit_price != null && ['onaylandi', 'revize_onaylandi'].includes(it.approval_status) && (
+              <div style={{ fontSize: 12.5, color: '#0F172A' }}>
+                Malzeme {fmtMoney((Number(it.approved_qty ?? it.quantity) || 0) * Number(it.unit_price))} TL
+                {it.freight_price != null ? ` + nakliye ${fmtMoney(it.freight_price)} TL` : ''} = <b>{fmtMoney((Number(it.approved_qty ?? it.quantity) || 0) * Number(it.unit_price) + (Number(it.freight_price) || 0))} TL</b>
+                {it.supplier_name ? ` · ${it.supplier_name}` : ''}{it.expected_delivery ? ` · teslim ${it.expected_delivery}` : ''}
+              </div>
+            )}
           </div>
         ))}
       </div>

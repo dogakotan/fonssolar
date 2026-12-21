@@ -182,7 +182,7 @@ export default function TalepDetayModal({ request, talepId, materialPlan = empty
           {req.is_multi_item && (
             <CokKalemPanel request={req} items={items} canManage={isAdmin || role === 'proje_yoneticisi'} onChanged={reload} />
           )}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: req.is_multi_item ? '1fr' : '1fr 1fr', gap: 12 }}>
             <section style={CARD}>
               <h3 style={TITLE}>Talep Bilgileri</h3>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 16, rowGap: 12 }}>
@@ -210,6 +210,7 @@ export default function TalepDetayModal({ request, talepId, materialPlan = empty
               </div>
             </section>
 
+            {!req.is_multi_item && (
             <section style={{ ...CARD, display: 'flex', flexDirection: 'column' }}>
               <h3 style={TITLE}>{siteChiefView ? 'İşlem Süreci' : 'Onay Süreci'}</h3>
               <div style={{ display: 'flex', flex: 1, flexDirection: 'column', justifyContent: 'space-evenly', gap: 10 }}>
@@ -282,9 +283,10 @@ export default function TalepDetayModal({ request, talepId, materialPlan = empty
                 )}
               </div>
             </section>
+            )}
           </div>
 
-          {!siteChiefView && isNewFlowStage && (
+          {!siteChiefView && isNewFlowStage && !req.is_multi_item && (
             <TeklifPazarlikSiparisPanel request={req} status={status} onUpdated={reload} />
           )}
 

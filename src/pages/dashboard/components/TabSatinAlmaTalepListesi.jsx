@@ -529,7 +529,7 @@ export default function TabSatinAlmaTalepListesi({
                     <td style={{ ...TD, minWidth: projectId ? 240 : 220 }}>
                       <div style={{ display: 'grid', gap: 5 }}>
                         <strong style={{ color: 'var(--color-text)', fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={materialTitle(request)}>{materialTitle(request)}</strong>
-                        <span style={{ color: 'var(--color-primary)', fontSize: 11, fontWeight: 800 }}>{requestNo(request)}</span>
+                        <span style={{ color: 'var(--color-primary)', fontSize: 11, fontWeight: 800 }}>{requestNo(request)}{request.is_multi_item ? ` · ${(request.items || []).length} kalem` : ''}{request.urgency && request.urgency !== 'normal' ? <span style={{ color: request.urgency === 'çok_acil' ? '#DC2626' : '#D97706' }}>{request.urgency === 'çok_acil' ? ' · Çok Acil' : ' · Acil'}</span> : null}</span>
                       </div>
                     </td>
                     {!projectId && (
