@@ -459,8 +459,8 @@ export default function TabSatinAlmaTalepListesi({
       onOpenedRequest?.()
       return
     }
-    if (!fixedStatus && statusFilter !== 'all') { setStatusFilter('all'); return }
     const idx = filtered.findIndex(r => r.id === openRequestId)
+    if (idx === -1 && !fixedStatus && statusFilter !== 'all') { setStatusFilter('all'); return }
     if (idx === -1) { onOpenedRequest?.(); return }
     const targetPage = Math.floor(idx / PAGE_SIZE)
     if (page !== targetPage) setPage(targetPage)

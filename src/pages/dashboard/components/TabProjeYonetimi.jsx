@@ -317,7 +317,7 @@ export default function TabProjeYonetimi({ onViewProject }) {
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', minWidth: 1000, borderCollapse: 'collapse', fontSize: 13 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
                 <tr style={{ background: '#f8fafc' }}>
                   {['Proje Adı', 'ID', 'Konum', 'Durum', 'DC Güç', 'İlerleme', 'Başlangıç', 'Hedef Bitiş', ''].map(h => (
@@ -326,7 +326,7 @@ export default function TabProjeYonetimi({ onViewProject }) {
                       style={{
                         padding: '8px 10px', textAlign: 'left', color: '#64748b', fontWeight: 600, fontSize: 10.5,
                         textTransform: 'uppercase', letterSpacing: '.04em', whiteSpace: 'nowrap', borderBottom: '1px solid #e2e8f0',
-                        ...(h === '' ? { position: 'sticky', right: 0, background: '#f8fafc', boxShadow: '-6px 0 6px -6px rgba(15,23,42,.15)' } : {}),
+                        
                       }}
                     >
                       {h}
@@ -343,7 +343,7 @@ export default function TabProjeYonetimi({ onViewProject }) {
                     <tr key={p.id} style={{ borderBottom: '1px solid #f1f5f9', opacity: isDel ? 0.5 : 1 }}>
                       <td style={{ padding: '8px 10px', fontWeight: 600, color: 'var(--color-text)', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={p.name}>{p.name}</td>
                       <td style={{ padding: '8px 10px', color: 'var(--color-muted)', fontFamily: 'monospace', fontSize: 11 }}>{p.id}</td>
-                      <td style={{ padding: '8px 10px', color: 'var(--color-text-sub)' }}>{p.location || '—'}</td>
+                      <td style={{ padding: '8px 10px', color: 'var(--color-text-sub)', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={p.location || ''}>{p.location || '—'}</td>
                       <td style={{ padding: '8px 10px' }}>
                         <span style={{ padding: '2px 8px', borderRadius: 12, fontSize: 11, fontWeight: 600, background: sc.bg, color: sc.color }}>
                           {STATUS_LABEL[p.status] || p.status}
@@ -362,9 +362,9 @@ export default function TabProjeYonetimi({ onViewProject }) {
                       </td>
                       <td style={{ padding: '8px 10px', color: 'var(--color-text-sub)', whiteSpace: 'nowrap' }}>{p.start_date || '—'}</td>
                       <td style={{ padding: '8px 10px', color: 'var(--color-text-sub)', whiteSpace: 'nowrap' }}>{p.target_date || '—'}</td>
-                      <td style={{ padding: '8px 10px', whiteSpace: 'nowrap', position: 'sticky', right: 0, background: '#fff', boxShadow: '-6px 0 6px -6px rgba(15,23,42,.15)' }}>
+                      <td style={{ padding: '8px 10px', whiteSpace: 'nowrap', paddingRight: 24 }}>
                         {canCreateProject && (
-                          <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                          <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
                             <button
                               onClick={() => { setEditProject(p); setView('edit') }}
                               disabled={isDel || isExp}
