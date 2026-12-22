@@ -144,6 +144,7 @@ const RPC = {
     S.requests.push(r)
     if (session.role === 'santiye_sefi') S.demo.request = r.id
     notifyRequest('onaylayan', r, 'created', 'Onayınızı bekleyen talep', `${me().name} açtı`)
+    window.demoToast(session.role === 'proje_yoneticisi' ? 'Talep kaydedildi. "Sıra bende" listesinde onayınızı bekliyor.' : 'Talep proje müdürüne düştü. Görmek için panelden "Proje müdürü" rolüne geçin.')
     return r.id
   },
   review_purchase_request_items: a => {
@@ -235,6 +236,7 @@ const RPC = {
     S.tasks.filter(t => touched.has(t.id)).forEach(refreshTask)
     ;(a.p_task_progress || []).forEach(p => addProgress(p.task_id, p.qty_added, a.p_report_date, r.id, p.note))
     if (session.role === 'santiye_sefi') S.demo.report = r.id
+    window.demoToast('Rapor proje müdürüne düştü. Görmek için panelden "Proje müdürü" rolüne geçin.')
     ;[U.pm, U.admin].forEach(id => notify(id, r.project_id, 'daily_report', r.id, 'created', `${r.project_name} günlük raporu geldi`, `${me().name} · ${r.worker_count} kişi sahada`))
     return r.id
   },
@@ -317,6 +319,7 @@ const INSERT = {
     const t = { id: uid(), ...row, ticket_no: S.ticketNo++, project_name: projectName(row.project_id), creator_name: me().name, assigned_to: null, assignee_name: null, created_at: now(), updated_at: now(), attachments: [], comments: [], history: [] }
     S.tickets.push(t)
     if (session.role === 'santiye_sefi') S.demo.ticket = t.id
+    window.demoToast('Sorun proje müdürüne düştü. Görmek için panelden "Proje müdürü" rolüne geçin.')
     ;[U.pm, U.admin].forEach(id => notify(id, t.project_id, 'ticket', t.id, 'created', `Yeni sorun: ${t.title}`, ticketLine(t)))
     return t
   },

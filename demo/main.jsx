@@ -43,7 +43,7 @@ function Demo() {
   useEffect(() => { show('santiye_sefi', '/dashboard/genel') }, [])
   useEffect(() => {
     let timer
-    const on = e => { setToast(e.detail); clearTimeout(timer); timer = setTimeout(() => setToast(''), 4500) }
+    const on = e => { setToast(e.detail); clearTimeout(timer); timer = setTimeout(() => setToast(''), 8000) }
     window.addEventListener('demo-toast', on)
     return () => { window.removeEventListener('demo-toast', on); clearTimeout(timer) }
   }, [])
@@ -89,7 +89,7 @@ function Demo() {
         <div className="dm-scroll">
           <header className="dm-head">
             <h1>Fons Solar demosu</h1>
-            <p>Gerçek ekranlar, örnek veri. İstediğiniz yere tıklayın, canlı sistemde hiçbir şey değişmez.</p>
+            <p>Gerçek ekranlar, örnek veri. Yazdıklarınız yalnızca bu sayfada kalır: başkasına gitmez, sayfa yenilenince silinir.</p>
           </header>
 
           <h2>Kim olarak bakıyorsunuz?</h2>

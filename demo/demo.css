@@ -34,7 +34,7 @@
 .dm-act .main { background: #FFC24B; border-color: #FFC24B; color: #1D2B3A; font-weight: 600; }
 .dm-panel .dm-link { border: 0; background: none; padding: 0; color: #B6C2CF; text-decoration: underline; font-size: 13px; }
 .dm-end { margin: 0 0 16px; color: #fff; }
-.dm-toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); max-width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px 16px; border-radius: 8px; background: #1D2B3A; color: #fff; font-size: 14px; z-index: 5000; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
+.dm-toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px 16px; border-radius: 8px; background: #1D2B3A; color: #fff; font-size: 14px; z-index: 5000; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
 
 @media (max-width: 1023px) {
   #demo { display: block; }
