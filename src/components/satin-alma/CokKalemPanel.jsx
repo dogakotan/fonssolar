@@ -3,14 +3,14 @@ import { supabase } from '../../lib/supabase'
 import { toUserMessage } from '../../utils/errors'
 import { isApproved } from '../../lib/satinAlma/stage'
 
-const TAG = { bekliyor: ['', 'Onay bekliyor'], onaylandi: ['green', 'Onaylandı'], revize_onaylandi: ['amber', 'Miktarı değişti'], reddedildi: ['red', 'Reddedildi'] }
+const TAG = { bekliyor: ['', 'Onay bekliyor'], mutabakat: ['amber', 'Şefin yanıtı bekleniyor'], onaylandi: ['green', 'Onaylandı'], revize_onaylandi: ['amber', 'Miktarı değişti'], reddedildi: ['red', 'Reddedildi'] }
 const num = v => Number(v || 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 })
 const money = v => Number(v || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const fmtDate = d => (d ? new Date(d).toLocaleDateString('tr-TR') : '')
 const PRICE_KEYS = ['supplier_name', 'unit_price', 'freight_price', 'expected_delivery', 'order_no']
 
 // Çok kalemli talebin kalemleri. Hangi adımdaysa yalnızca o adımın işlemi görünür: onay, fiyat ve sipariş, teslim.
-export default function CokKalemPanel({ request, items, step, canDecide, canPrice, canReceive, offerSupplier, onChanged }) {
+export default function CokKalemPanel({ request, items, step, canDecide, canPrice, canReceive, isRequester, offerSupplier, onChanged }) {
   const [draft, setDraft] = useState({})
   const [price, setPrice] = useState({})
   const [editPrice, setEditPrice] = useState(false)
@@ -23,6 +23,15 @@ export default function CokKalemPanel({ request, items, step, canDecide, canPric
   const deciding = it => open && canDecide && (it.approval_status === 'bekliyor' || reopen[it.id])
   const pending = sorted.filter(deciding)
   const chosen = pending.filter(it => draft[it.id]?.status)
+  const asked = open && isRequester ? sorted.filter(it => it.approval_status === 'mutabakat') : []
+  // Şef yanıtladıysa onaylanacak miktar iki tarafın üzerinde anlaştığı miktardır.
+  const agreed = it => (it.requester_answer && it.proposed_qty != null ? Number(it.proposed_qty) : null)
+  const approve = (it, note = '') => {
+    const q = agreed(it)
+    return q != null && q !== Number(it.quantity)
+      ? { item_id: it.id, status: 'revize_onaylandi', approved_qty: q, note: note || it.pm_note || '' }
+      : { item_id: it.id, status: 'onaylandi', approved_qty: null, note }
+  }
   const approved = sorted.filter(isApproved)
   const pricing = open && canPrice && approved.length > 0 && (step === 'siparis' || editPrice)
   // Teklif seçilmeden fiyat girmek yalnızca müdür ve yöneticiye açık (küçük alımlar için).
@@ -47,11 +56,26 @@ export default function CokKalemPanel({ request, items, step, canDecide, canPric
 
   async function saveDecisions(all) {
     const list = all
-      ? pending.map(it => ({ item_id: it.id, status: 'onaylandi', approved_qty: null, note: '' }))
-      : chosen.map(it => ({ item_id: it.id, status: draft[it.id].status, approved_qty: draft[it.id].status === 'revize_onaylandi' ? Number(draft[it.id].qty) : null, note: draft[it.id].note }))
-    const bad = list.find(d => (d.status === 'revize_onaylandi' && !(d.approved_qty > 0)) || (d.status === 'reddedildi' && !d.note.trim()))
-    if (bad) { setError(bad.status === 'reddedildi' ? 'Reddedilen kalem için nedenini yazın.' : 'Onayladığınız yeni miktarı yazın.'); return }
+      ? pending.map(it => approve(it))
+      : chosen.map(it => {
+        const d = draft[it.id]
+        if (d.status === 'onaylandi') return approve(it, d.note)
+        // Miktar değişikliği talebi açana döner; müdür kendi talebinde doğrudan değiştirir.
+        if (d.status === 'degistir') return { item_id: it.id, status: isRequester ? 'revize_onaylandi' : 'mutabakat', approved_qty: Number(d.qty), note: d.note }
+        return { item_id: it.id, status: 'reddedildi', approved_qty: null, note: d.note }
+      })
+    const bad = list.find(d => (['mutabakat', 'revize_onaylandi'].includes(d.status) && !(d.approved_qty > 0)) || (d.status === 'reddedildi' && !d.note.trim()))
+    if (bad) { setError(bad.status === 'reddedildi' ? 'Reddedilen kalem için nedenini yazın.' : 'Önerdiğiniz yeni miktarı yazın.'); return }
     if (await run([['review_purchase_request_items', { p_request_id: request.id, p_decisions: list }]])) { setDraft({}); setReopen({}) }
+  }
+
+  async function saveAnswers(all) {
+    const list = asked.filter(it => all || draft[it.id]?.status).map(it => {
+      const d = draft[it.id]
+      return !all && d.status === 'karsi' ? { item_id: it.id, accept: false, qty: Number(d.qty), note: d.note } : { item_id: it.id, accept: true, qty: null, note: '' }
+    })
+    if (list.some(a => !a.accept && !(a.qty > 0))) { setError('İhtiyacınız olan miktarı yazın.'); return }
+    if (await run([['respond_purchase_request_items', { p_request_id: request.id, p_answers: list }]])) setDraft({})
   }
 
   async function savePricing() {
@@ -81,6 +105,8 @@ export default function CokKalemPanel({ request, items, step, canDecide, canPric
               <div style={{ minWidth: 0 }}>
                 <div className="n">{it.item_no ? `${it.item_no}. ` : ''}{it.name}</div>
                 <div className="sd-muted">{[it.description, it.brand && `Marka: ${it.brand}`, it.usage_area && `Yer: ${it.usage_area}`, it.requester_note && `Şef notu: ${it.requester_note}`].filter(Boolean).join(' · ')}</div>
+                {it.proposed_qty != null && it.approval_status === 'mutabakat' && <div>Şef {num(it.quantity)} {it.unit} istedi, müdür <b>{num(it.proposed_qty)} {it.unit}</b> önerdi.</div>}
+                {it.requester_answer && it.approval_status === 'bekliyor' && <div>{it.requester_answer === 'kabul' ? <>Şef <b>{num(it.proposed_qty)} {it.unit}</b> miktarını kabul etti.</> : <>Şef <b>{num(it.proposed_qty)} {it.unit}</b> istiyor.</>}{it.requester_answer_note && ` Notu: ${it.requester_answer_note}`}</div>}
                 {it.pm_note && <div className="sd-muted">Müdür notu: {it.pm_note}</div>}
               </div>
               <div className="sd-actions">
@@ -92,14 +118,29 @@ export default function CokKalemPanel({ request, items, step, canDecide, canPric
             {deciding(it) && (
               <>
                 <div className="sd-actions">
-                  <button type="button" aria-pressed={d.status === 'onaylandi'} className={`sd-btn small${d.status === 'onaylandi' ? ' on' : ''}`} onClick={() => setD(it, { status: 'onaylandi' })}>Onayla</button>
-                  <button type="button" aria-pressed={d.status === 'revize_onaylandi'} className={`sd-btn small${d.status === 'revize_onaylandi' ? ' on' : ''}`} onClick={() => setD(it, { status: 'revize_onaylandi' })}>Miktarı değiştir</button>
+                  <button type="button" aria-pressed={d.status === 'onaylandi'} className={`sd-btn small${d.status === 'onaylandi' ? ' on' : ''}`} onClick={() => setD(it, { status: 'onaylandi' })}>{agreed(it) != null ? `${num(agreed(it))} ${it.unit} onayla` : 'Onayla'}</button>
+                  <button type="button" aria-pressed={d.status === 'degistir'} className={`sd-btn small${d.status === 'degistir' ? ' on' : ''}`} onClick={() => setD(it, { status: 'degistir' })}>Miktarı değiştir</button>
                   <button type="button" aria-pressed={d.status === 'reddedildi'} className={`sd-btn small danger${d.status === 'reddedildi' ? ' on' : ''}`} onClick={() => setD(it, { status: 'reddedildi' })}>Reddet</button>
                 </div>
                 {d.status && d.status !== 'onaylandi' && (
                   <div className="sd-grid">
-                    {d.status === 'revize_onaylandi' && <label className="sd-field">Onaylanan miktar ({it.unit})<input className="sd-input" type="number" min="0" step="any" value={d.qty} onChange={e => setD(it, { qty: e.target.value })} /></label>}
+                    {d.status === 'degistir' && <label className="sd-field">Yeni miktar ({it.unit})<input className="sd-input" type="number" min="0" step="any" value={d.qty} onChange={e => setD(it, { qty: e.target.value })} /></label>}
                     <label className="sd-field">{d.status === 'reddedildi' ? 'Ret nedeni' : 'Not (isteğe bağlı)'}<input className="sd-input" value={d.note} onChange={e => setD(it, { note: e.target.value })} /></label>
+                  </div>
+                )}
+              </>
+            )}
+
+            {asked.includes(it) && (
+              <>
+                <div className="sd-actions">
+                  <button type="button" aria-pressed={d.status === 'kabul'} className={`sd-btn small${d.status === 'kabul' ? ' on' : ''}`} onClick={() => setD(it, { status: 'kabul' })}>Kabul et</button>
+                  <button type="button" aria-pressed={d.status === 'karsi'} className={`sd-btn small${d.status === 'karsi' ? ' on' : ''}`} onClick={() => setD(it, { status: 'karsi' })}>Başka miktar iste</button>
+                </div>
+                {d.status === 'karsi' && (
+                  <div className="sd-grid">
+                    <label className="sd-field">İhtiyacınız olan miktar ({it.unit})<input className="sd-input" type="number" min="0" step="any" value={d.qty} onChange={e => setD(it, { qty: e.target.value })} /></label>
+                    <label className="sd-field">Nedeni (isteğe bağlı)<input className="sd-input" value={d.note} onChange={e => setD(it, { note: e.target.value })} /></label>
                   </div>
                 )}
               </>
@@ -125,13 +166,21 @@ export default function CokKalemPanel({ request, items, step, canDecide, canPric
                   : <button type="button" className="sd-btn small primary" disabled={busy} onClick={() => receive([it], true)}>Teslim alındı</button>}
               </div>
             )}
-            {open && canDecide && it.approval_status !== 'bekliyor' && !reopen[it.id] && !it.received_at && !PRICE_KEYS.some(k => it[k]) && (
+            {open && canDecide && !['bekliyor', 'mutabakat'].includes(it.approval_status) && !reopen[it.id] && !it.received_at && !PRICE_KEYS.some(k => it[k]) && (
               <button type="button" className="sd-link" style={{ justifySelf: 'start', fontSize: 13 }} onClick={() => setReopen(s => ({ ...s, [it.id]: true }))}>Kararı değiştir</button>
             )}
           </div>
         )
       })}
 
+      {asked.length > 0 && (
+        <div className="sd-foot">
+          {asked.some(it => draft[it.id]?.status)
+            ? <button type="button" className="sd-btn primary" disabled={busy} onClick={() => saveAnswers(false)}>{busy ? 'Gönderiliyor…' : 'Yanıtı müdüre gönder'}</button>
+            : <button type="button" className="sd-btn primary" disabled={busy} onClick={() => saveAnswers(true)}>{asked.length > 1 ? `${asked.length} kalemin yeni miktarını kabul et` : 'Yeni miktarı kabul et'}</button>}
+          <span className="sd-muted">Kabul ettikten sonra müdür son onayı verir, talep satın almaya geçer.</span>
+        </div>
+      )}
       {pending.length > 0 && (
         <div className="sd-foot">
           {chosen.length > 0

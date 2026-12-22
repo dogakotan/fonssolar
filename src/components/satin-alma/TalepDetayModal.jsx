@@ -19,7 +19,8 @@ const DELIVERY = { tam: 'Tam geldi', eksik: 'Eksik geldi', hasarli: 'Hasarlı ge
 const fmtDate = d => (d ? new Date(d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
 
 // "Sıra sizde" kutusunda ne yapılacağını söyleyen tek cümle.
-function todoText(step, request) {
+function todoText(step, request, stage) {
+  if (stage.owner) return 'Müdür miktarı değiştirdi. Kabul edin ya da ihtiyacınız olan miktarı yazıp geri gönderin.'
   if (step === 'karar') return 'Her kalem için onay, miktar değişikliği ya da ret kararı verin.'
   if (step === 'teklif') return request.offers_submitted_at ? 'Tekliflerden birini onaylayın ya da başka teklif isteyin.' : 'Teklifleri ekleyin, sonra müdür onayına gönderin.'
   if (step === 'siparis') return request.is_multi_item ? 'Tedarikçi, birim fiyat ve sipariş numarasını girin.' : 'Satın alma bittiğinde talebi kapatın.'
@@ -116,7 +117,7 @@ export default function TalepDetayModal({ request, talepId, onClose }) {
                 </ol>
               )}
               <strong>{mine ? `Sıra sizde: ${stage.text}` : stage.who ? `Sıra: ${stage.who}` : stage.text}</strong>
-              {mine ? <p>{todoText(stage.step, req)}</p> : stage.who && <p>{stage.text}</p>}
+              {mine ? <p>{todoText(stage.step, req, stage)}</p> : stage.who && <p>{stage.text}</p>}
             </div>
           )}
 
@@ -126,6 +127,7 @@ export default function TalepDetayModal({ request, talepId, onClose }) {
               <CokKalemPanel
                 request={req} items={items} step={stage.step}
                 canDecide={decide} canPrice={price} canReceive={receive}
+                isRequester={owner}
                 offerSupplier={selectedOffer?.supplier_name_freetext || ''}
                 onChanged={reload}
               />

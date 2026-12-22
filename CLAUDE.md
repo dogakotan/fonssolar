@@ -73,7 +73,7 @@ Ekran tarafındaki yetki kuralları tek yerde: `src/config/roles.js` (`canEditPl
 - `is_manager=true`: admin, muhasebe (her projeye erişir, yönetici bildirimlerini alır).
 - `cross_project=true`: proje_yoneticisi, satin_alma_muhendisi, tasarim_muhendisi (tüm projelere erişir).
 - Satın alma mühendisi tanımlı değilse (`has_purchasing_engineer()`) onun adımları ve bildirimleri proje müdürüne düşer.
-- santiye_sefi tek projeye bağlıdır (`profiles.project_id`), sahadan telefonla kullanır.
+- santiye_sefi tek projeye bağlıdır (`profiles.project_id`), sahada telefondan, ofiste bilgisayardan kullanır (iki boyutta da test et).
 - Muhasebe satın alma verisinin yalnızca faturalama aşamasını görür (`*_internal`
   RPC'ler ve RLS ile izole); bütçe verisine erişimi yok.
 - Menü ve sekme erişimi tamamen DB'den: `roles.tabs_unrestricted`/`default_tab`,
@@ -140,7 +140,7 @@ Cron (hafta içi 06:00) rapor hatırlatması atar.
   yazınca yeni görev (süre 1 gün, başlangıç proje başlangıcı ya da bugün), Insert seçili satırın üstüne ekler, Delete siler (özet ve miktarlı görevde sorar),
   Ctrl+C/X/V (Excel'den satır yapıştırma; Kimlik hücresi seçiliyse satır olarak ekler), Ctrl+D aşağı doldur, Alt+Shift+sağ/sol girinti (üstteki boş görev özet
   göreve dönüşür), Ctrl+F2 bağla, Ctrl+Z/Y, çubuğu sürükle/uzat/bağla, sağ tık menüsü, çift tık Görev Bilgileri (`src/components/isplani/`).
-  Ardıl görevler otomatik kayar (`cascadeSchedule`), başlamış görev oynamaz. Düzenleyenler: admin, müdür, tasarım mühendisi (`canEditPlan`).
+  Ardıl görevler otomatik kayar (`cascadeSchedule`), başlamış görev oynamaz. Düzenleyenler: admin, müdür (`canEditPlan`); tasarım mühendisi yalnızca görür.
 - **Süre iş günüdür** (pazartesi-cuma, `src/lib/isPlan/workdays.js`); eski hafta sonu tarihleri dokunulana kadar olduğu gibi kalır. Resmî tatil takvimi yok.
   Kilometre taşı `project_tasks.is_milestone` (süre 0); Excel şablonunda bu alan yok, içe aktarılan tek günlük iş 1 gün görünür.
   Saf hesaplar `src/lib/isPlan/msProject.js`; araya giren görevin kodu `codeBetween`.
@@ -167,7 +167,7 @@ Cron (hafta içi 06:00) rapor hatırlatması atar.
 - **Saha talebi** (`purchase_requests.is_multi_item`, bütün yeni talepler; 1–30 kalem): talep onayı → teklif → sipariş → teslim →
   tamam. Adım ve sıranın kimde olduğu DB durumundan değil kalem/teklif verisinden türer: `src/lib/satinAlma/stage.js`
   (liste, detay ve Genel Bakış aynı fonksiyonu kullanır). RPC sırası: `create_purchase_request_multi` →
-  `review_purchase_request_items` (müdür, kalem kalem) → `add_purchase_offer` + `submit_purchase_offers` (satın alma) →
+  `review_purchase_request_items` (müdür, kalem kalem; miktarı değiştirirse kalem `mutabakat` olur, talebi açan `respond_purchase_request_items` ile kabul eder ya da başka miktar yazar, son onay yine müdürde) → `add_purchase_offer` + `submit_purchase_offers` (satın alma) →
   `decide_purchase_offer` (müdür seçer ya da notla geri gönderir) → `save_purchase_request_item_pricing` (fiyat + sipariş no) →
   `mark_purchase_request_item_received`. Ekran: `src/components/satin-alma/` (`TalepListesi`, `TalepDetayModal`, `TeklifPaneli`).
   Aşağıdaki iki zincir yalnızca eski tek kalemli talepler içindir (`EskiTalepIslemleri`).
@@ -227,7 +227,7 @@ Cron (hafta içi 06:00) rapor hatırlatması atar.
 - **Kur:** TRY/USD/EUR; `fetchDoviz()` (TCMB, `/tcmb-kurlar` proxy'si).
 
 ### Sorunlar (ticket)
-Ekranda "Sorun", numara `SRN-014` (`tickets.ticket_no`), durumlar Yeni / İşlemde / Çözüldü. Bileşenler `src/components/tickets/`.
+Ekranda "Sorun", numara `SRN-014 (NCR)` (`tickets.ticket_no`, `ticketNo()`, bildirimde `fn_ticket_line`), durumlar Yeni / İşlemde / Çözüldü. Bileşenler `src/components/tickets/`.
 Okuma ve yazma RPC ile: `get_tickets_list`, `get_ticket_detail`, `assign_ticket` (admin/müdür), `update_ticket_status`
 (basla/cozuldu/iptal/yeniden_ac; sorumlu da ilerletebilir), `add_ticket_comment`. Görünürlük `can_access_ticket`.
 `tickets.project_id` NULL = genel ticket. Şantiye şefi listesinde

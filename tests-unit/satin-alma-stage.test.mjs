@@ -17,6 +17,19 @@ test('çok kalemli talep: onay, teklif, seçim, sipariş, teslim, tamam', () => 
   assert.equal(isOpenRequest(req({ items: [{ approval_status: 'reddedildi' }] })), false)
 })
 
+test('miktar değişince talep şefe döner, mutabakattan sonra müdür son onayı verir', () => {
+  const soru = req({ items: [ok(), { approval_status: 'mutabakat', quantity: 100, proposed_qty: 80 }] })
+  assert.equal(at(soru), 'karar/Şantiye şefi')
+  assert.equal(isMyTurn(soru, 'santiye_sefi', 'sef'), true)
+  assert.equal(isMyTurn(soru, 'santiye_sefi', 'baska'), false)
+  assert.equal(isMyTurn(soru, 'proje_yoneticisi', 'u'), false)
+  const yanit = req({ items: [ok(), { approval_status: 'bekliyor', quantity: 100, proposed_qty: 80, requester_answer: 'kabul' }] })
+  assert.equal(at(yanit), 'karar/Proje müdürü')
+  assert.match(requestStage(yanit).text, /son onay/)
+  assert.equal(isMyTurn(yanit, 'satin_alma_muhendisi', 'u', true), false)
+  assert.equal(at(req({ items: [ok(), { approval_status: 'revize_onaylandi' }] })), 'teklif/Satın alma')
+})
+
 test('sıra kimde: satın alma mühendisi varken müdür onun işini görmez, yokken görür', () => {
   assert.equal(isMyTurn(req(), 'satin_alma_muhendisi', 'u', true), true)
   assert.equal(isMyTurn(req(), 'proje_yoneticisi', 'u', true), false)

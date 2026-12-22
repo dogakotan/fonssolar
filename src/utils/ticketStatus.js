@@ -14,8 +14,8 @@ export const CATEGORY_META = {
 export const NEW_STATUSES = ['gönderildi', 'açık']
 export const isOpenTicket = t => ['gönderildi', 'açık', 'işlemde'].includes(t.status)
 
-// Herkesin telefonda söyleyebileceği numara: SRN-014.
-export const ticketNo = t => (t?.ticket_no ? `SRN-${String(t.ticket_no).padStart(3, '0')}` : '')
+// Herkesin telefonda söyleyebileceği numara: SRN-014 (NCR). NCR: uygunsuzluk raporu, sahada bilinen adı.
+export const ticketNo = t => (t?.ticket_no ? `SRN-${String(t.ticket_no).padStart(3, '0')} (NCR)` : '')
 
 // Eski kayıtlarda konu, açıklamanın ilk 60 harfidir; cümle ortasında kesildiyse belli edilir.
 export function ticketTitle(t) {

@@ -72,7 +72,7 @@ export default function GenelBakis({ onNavigate, onOpenProject, onNewReport }) {
     return {
       id: `r${r.id}`, kind: 'Satın alma', rank: urgent, at: r.created_at, title: r.title || 'Satın alma talebi',
       sub: [urgent ? (urgent === 2 ? 'Çok acil' : 'Acil') : '', requestNo(r), wide && r.project_name, s.text].filter(Boolean).join(' · '), late: urgent === 2,
-      action: s.step === 'teklif' ? (r.offers_submitted_at ? 'Teklif seç' : 'Teklif gir') : ACTION[s.step] || 'Aç', open: { type: 'talep', id: r.id },
+      action: s.owner ? 'Yanıtla' : s.step === 'teklif' ? (r.offers_submitted_at ? 'Teklif seç' : 'Teklif gir') : ACTION[s.step] || 'Aç', open: { type: 'talep', id: r.id },
     }
   })
   const myTickets = data.tickets.filter(t => isMyTicket(t, user?.id, canManageTickets(role))).map(t => ({

@@ -28,7 +28,12 @@ export function requestStage(request) {
     const items = request.items || []
     const live = items.filter(i => i.approval_status !== 'reddedildi')
     if (items.length && !live.length) return closed('Tüm kalemler reddedildi')
+    // Müdür miktarı değiştirdiyse talebi açan kabul edene kadar son onay verilemez.
+    const agree = live.filter(i => i.approval_status === 'mutabakat')
+    if (agree.length) return { step: 'karar', who: 'Şantiye şefi', text: `${agree.length} kalemde miktar mutabakatı bekliyor`, roles: [], owner: true }
     const waiting = live.filter(i => !isApproved(i))
+    const answered = waiting.filter(i => i.requester_answer)
+    if (answered.length && answered.length === waiting.length) return { step: 'karar', who: 'Proje müdürü', text: `${answered.length} kalemde şef yanıtladı, son onay bekliyor`, roles: DECIDERS }
     if (waiting.length || !items.length) return { step: 'karar', who: 'Proje müdürü', text: `${waiting.length} kalem onay bekliyor`, roles: DECIDERS }
     const hasPrice = live.some(i => i.unit_price != null || i.order_no)
     if (!request.selected_offer_id && !hasPrice) {
@@ -58,6 +63,7 @@ export function requestStage(request) {
 // tanımlıyken onun adımlarını kendi işi gibi görmesin diye buyerExists ile süzülür.
 export function isMyTurn(request, role, userId, buyerExists = false) {
   const s = requestStage(request)
+  if (s.owner) return request.requested_by === userId
   if (!s.roles.includes(role)) return false
   if (role === ROLE.SEF) return request.requested_by === userId
   if (buyerExists && s.who === 'Satın alma') return role === ROLE.SATIN_ALMA
