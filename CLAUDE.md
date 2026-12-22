@@ -66,9 +66,13 @@ Kullanıcı `/graphify` yazarsa önce Skill tool'u `skill: "graphify"` ile çağ
 
 ## Roller
 
-4 rol, `roles` tablosunda: **admin**, **muhasebe**, **proje_yoneticisi**, **santiye_sefi**.
+6 rol, `roles` tablosunda: **admin** (Yönetici), **proje_yoneticisi** (Proje Müdürü), **satin_alma_muhendisi**,
+**tasarim_muhendisi**, **santiye_sefi**, **muhasebe**. Yeni rol eklerken `roles` satırı yetmez: `profiles_role_key_check`
+listesi, `create-user` edge fonksiyonu, `src/config/roles.js` ve `TabKullanicilar.jsx` birlikte güncellenir.
+Ekran tarafındaki yetki kuralları tek yerde: `src/config/roles.js` (`canEditPlan`, `canPriceRequest`…).
 - `is_manager=true`: admin, muhasebe (her projeye erişir, yönetici bildirimlerini alır).
-- `cross_project=true`: proje_yoneticisi (tüm projelere erişir).
+- `cross_project=true`: proje_yoneticisi, satin_alma_muhendisi, tasarim_muhendisi (tüm projelere erişir).
+- Satın alma mühendisi tanımlı değilse (`has_purchasing_engineer()`) onun adımları ve bildirimleri proje müdürüne düşer.
 - santiye_sefi tek projeye bağlıdır (`profiles.project_id`), sahadan telefonla kullanır.
 - Muhasebe satın alma verisinin yalnızca faturalama aşamasını görür (`*_internal`
   RPC'ler ve RLS ile izole); bütçe verisine erişimi yok.
@@ -94,19 +98,13 @@ Kullanıcı `/graphify` yazarsa önce Skill tool'u `skill: "graphify"` ile çağ
 - **Auth:** `src/context/AuthContext.jsx` (`role`, `isAdmin` = `role==='admin'`,
   `isMuhasebe`, `navigation`). `loading` yalnızca ilk oturum çözümlemesinde true olur
   (token yenilemesinde tüm Dashboard'u unmount etmesin diye).
-- **Sayfalar:** her menü sayfası bir `Tab*.jsx`; proje içi sekmeler
-  `src/pages/dashboard/components/ProjeTab*.jsx` (`ProjeDetay.jsx` 4 ana sekme: Genel Proje,
-  İş Planı, Satın Alma, Finans; Raporlar görünür sekme; Sorunlar (ticket) ve Ekip sondaki "Sorunlar / Ekip" seçicisinde,
-  `src/components/ui/MoreTabsSelect.jsx`). Sekme anahtarları ve derin bağlantılar aynı.
-  Ağır sekmeler `React.lazy`.
-- **Sol menü:** `src/components/layouts/Sidebar.jsx` + `src/lib/menu/sidebarMenu.js`. En fazla
-  7 öğe, bölüm başlığı yok (`MENU_GROUPS`): Genel Bakış, Projeler, İş Planı ve Raporlar,
-  Satın Alma, Finans, Sorunlar (ticket), Yönetim. Kayıtlar (11 register) grubu `hidden: true` ile
-  menüde gizli; sayfaları adresle açılır ve sekme şeridi görünür. Bir öğedeki sayfalar
-  sayfanın üstünde sekme olarak görünür (`index.jsx` `PageTabs`); her sayfanın kendi adresi
-  (`/dashboard/odemeler`, `/dashboard/register-rfi`…) aynen kalır. Bildirimler menüde yok,
-  zildeki "Tümünü gör" ile açılır. `sidebar_sections`/`role_sidebar_items.section_key`
-  veritabanında duruyor ama ön yüz artık okumuyor.
+- **Sayfalar:** her menü sayfası bir `Tab*.jsx`; proje içi sekmeler `ProjeDetay.jsx`'te (Özet, İş Planı, Satın Alma,
+  Günlük Raporlar, Sorunlar, Ekip). Üst menüdeki İş Planı ve Günlük Raporlar aynı bileşenleri `ProjeSecici` ile kullanır.
+  Sekme anahtarları ve derin bağlantılar eskisiyle aynı. Ağır sekmeler `React.lazy`.
+- **Sol menü:** `src/components/layouts/Sidebar.jsx` + `src/lib/menu/sidebarMenu.js` (`MENU_GROUPS`, sıra ve gruplama).
+  Hangi rolün neyi gördüğü `role_sidebar_items`'tan gelir. Kayıtlar (11 register) `hidden: true`; sayfaları adresle açılır.
+  Finans ekranları ve Malzeme Listesi gizli (`src/config/fieldMode.js`: `HIDE_INVOICE_UI`, `HIDE_MATERIAL_LIST`); veri ve kod durur.
+  Bildirimler menüde yok, zildeki "Tümünü gör" ile açılır.
 - **Veri çekme:** `useDashboardData` (loading/refreshing/error) ve `useRealtimeRefresh`
   (ekran başına tek Realtime kanalı, 2 sn debounce, 60 sn polling yedeği). Kendi
   sorgusunu yapan alt listeler üst bileşenin `refreshKey`'iyle tazelenir.
@@ -136,25 +134,17 @@ Cron (hafta içi 06:00) rapor hatırlatması atar.
 - Zincir: `progress_daily` → `project_tasks.progress_pct` → `projects.progress`
   (kategori ağırlıklı, `project_category_weights`; yoksa süre ağırlıklı).
   Frontend bunu yeniden hesaplamaz.
-- `TabIsPlan.jsx` üç görünüm (`?view=proje|sade|aylik`; eski Gantt ve Detaylı tablo
-  18.12.2026'da kaldırıldı, eski `?view=gantt|detay` adresleri son görünüme düşer).
-  Varsayılan **Zaman Çizelgesi** (`TabIsPlaniProje.jsx`): MS Project düzeni, solda Kimlik/
-  Görev Adı/Süre/Başlangıç/Bitiş/Öncüller/% Tamam./Kaynak Adları, sağda aynı satırlarda Gantt
-  (özet çubukları siyah, kilometre taşı = başlangıç=bitiş, elmas; öncül okları
-  `task_dependencies`'ten okunur; Gün/Hafta/Ay ölçeği; sürüklenebilir ayırıcı). **Düzenleme** (yalnız admin ve proje yöneticisi, "Düzenle" düğmesi):
-  hücreye çift tıkla → görev adı, süre, başlangıç, bitiş, öncüller ("3; 5SS+2 g", döngü kontrollü);
-  görev ekle/sil. Doğrudan `project_tasks`/`task_dependencies`'e yazar, RLS yetkisi yeterli, migration yok;
-  başlangıç kayınca süre korunur; ilerleme % buradan girilmez (Liste'den).
-  Saf hesaplar `src/lib/isPlan/msProject.js`. **Liste** (`TabIsPlaniSade.jsx`): süzgeç
-  düğmeleri, ince takvim çubuğu ve ilerleme girişi (`IsPlaniIlerleme.jsx`:
-  `add_task_progress`, miktarsız görevde `set_task_milestone_status`). **Aylık Plan**
-  (`TabIsPlaniAylik.jsx`, salt okunur, `vw_task_monthly_plan_vs_actual`, yalnız proje içinde).
-  Hepsi `group_label`'daki ` › ` ayracıyla çok seviyeli ağacı (`buildGroupTree`) ve kod
-  sırasını (`compareTaskCode`) kullanır. Son görünüm `is-plani-gorunum2-{projectId}`'de.
-  `lib/isPlan/ganttScale.js` artık ekranda kullanılmıyor (yalnız birim testleri).
-- **Sade arayüz dili** (18.12.2026'dan itibaren ekran ekran yayılıyor, ilk örnek
-  `.isp-*` CSS'i): az renk, 14 px gövde yazısı, renk yalnızca anlam için (mavi ilerleme,
-  kırmızı gecikme, yeşil bitti), açık Türkçe etiketler, az kullanılan görünümler "Diğer"de.
+- `TabIsPlan.jsx` üç görünüm (`?view=proje|sade|aylik`): **Gantt Şeması** (`TabIsPlaniProje.jsx`, varsayılan), **Liste**
+  (`TabIsPlaniSade.jsx`, telefonda varsayılan, ilerleme girişi `IsPlaniIlerleme.jsx`) ve **Aylık Plan** (salt okunur).
+- **Gantt Şeması MS Project gibi kullanılır:** hücreye tıkla ve yaz (F2, Enter, Tab, oklar), Insert yeni görev, Delete sil,
+  Alt+Shift+sağ/sol ok girinti, Ctrl+F2 bağla, Ctrl+Z/Y geri al/yinele, çubuğu sürükle/uzat/başka çubuğa bağla, sağ tık menüsü,
+  çift tık Görev Bilgileri (`src/components/isplani/`). Ardıl görevler otomatik kayar (`cascadeSchedule`), başlamış görev oynamaz.
+  Düzenleyenler: admin, müdür, tasarım mühendisi (`canEditPlan`). Saf hesaplar `src/lib/isPlan/msProject.js`.
+- Bütün plan yazımı tek RPC'den geçer: `save_project_plan(p_project_id, p_changes)` (insert/update/deps/remove/project, atomik,
+  döngü denetimli). Gecikme riskleri işlem sonunda bir kez hesaplanır (`fons.defer_risks`). İlerlemesi olan görev silinemez.
+- Ağaç `group_label`'daki ` › ` ayracından (`buildGroupTree`), sıra görev kodundan (`compareTaskCode`) gelir.
+- **Sade arayüz dili** (`src/styles/sade.css` `.sd-*`, `isplani.css` `.msp-*`): az renk, 14 px gövde yazısı, renk yalnızca anlam için
+  (mavi ilerleme, kırmızı gecikme, yeşil bitti), açık Türkçe etiketler.
 - Koruma trigger'ları: şantiye şefi `project_tasks`'ta yalnızca ilerleme/durum/not
   kolonlarını değiştirebilir, `task_dependencies` yazamaz (döngü kontrolü de var).
 - `task_dependencies` Zaman Çizelgesi'nde okunur ve (admin/PM) düzenlenir (Öncüller sütunu, oklar).
@@ -170,7 +160,14 @@ Cron (hafta içi 06:00) rapor hatırlatması atar.
   Genel Proje kartında (yalnızca otomatik olanlar) görünür.
 
 ### Satın alma
-- **Yeni zincir** (tüm yeni talepler): `teklif_toplama → pazarlik_onay_bekliyor →
+- **Saha talebi** (`purchase_requests.is_multi_item`, bütün yeni talepler; 1–30 kalem): talep onayı → teklif → sipariş → teslim →
+  tamam. Adım ve sıranın kimde olduğu DB durumundan değil kalem/teklif verisinden türer: `src/lib/satinAlma/stage.js`
+  (liste, detay ve Genel Bakış aynı fonksiyonu kullanır). RPC sırası: `create_purchase_request_multi` →
+  `review_purchase_request_items` (müdür, kalem kalem) → `add_purchase_offer` + `submit_purchase_offers` (satın alma) →
+  `decide_purchase_offer` (müdür seçer ya da notla geri gönderir) → `save_purchase_request_item_pricing` (fiyat + sipariş no) →
+  `mark_purchase_request_item_received`. Ekran: `src/components/satin-alma/` (`TalepListesi`, `TalepDetayModal`, `TeklifPaneli`).
+  Aşağıdaki iki zincir yalnızca eski tek kalemli talepler içindir (`EskiTalepIslemleri`).
+- **Teklif/pazarlık zinciri** (eski tek kalemli talepler): `teklif_toplama → pazarlik_onay_bekliyor →
   pazarlik → siparis → satin_alindi`. PM yürütür; pazarlığa geçişte admin onayı
   (`review_purchase_request_negotiation_gate`, red `teklif_toplama`'ya döner).
   RPC'ler: `add/delete_purchase_offer`, `submit_purchase_request_for_negotiation`,
@@ -185,13 +182,9 @@ Cron (hafta içi 06:00) rapor hatırlatması atar.
   kullanılır.
 - `satin_alindi`'den sonra fatura akışı iki zincirde aynı: faturalı (`invoices`) veya
   faturasız (`financial_transactions`) kapatma → `faturasi_kesildi`.
-- **Kurallar:** talep tek kalemlidir; talep kodu (`request_no`, `SAT-YYYY-NNN`) yıl
+- **Kurallar:** talep kodu (`request_no`, `SAT-YYYY-NNN`) yıl
   bazlı Postgres SEQUENCE'ten sunucuda üretilir; talep aşamasında tutar ₺0 (fiyat
   faturada girilir).
-- Satın Alma alt sekmeleri: ana şeritte Talepler, Malzeme Listesi ve (PM/admin) Onaylar.
-  Onaylar, admin için onay bekleyen talepleri ve BOM değişiklik onaylarını tek sayfada
-  toplar (eski `onay` anahtarı `onaylar`'a yönlenir). "Diğer" seçicisinde
-  Teklif/Pazarlık/Sipariş, Aylık Satın Alma Planı (PM/admin) ve Riskler.
 - **BOM planlanan miktar** üç yoldan değişir: onaylı talebin aşımı (otomatik,
   `procurement_item_adjustments`), onaylı değişiklik talebi
   (`create/review_procurement_item_change_request`) ve yeni kalem talebi
@@ -229,7 +222,10 @@ Cron (hafta içi 06:00) rapor hatırlatması atar.
   "Onay bekleyen fatura" her yerde yalnızca `yönetici_onayında` demektir.
 - **Kur:** TRY/USD/EUR; `fetchDoviz()` (TCMB, `/tcmb-kurlar` proxy'si).
 
-### Ticket
+### Sorunlar (ticket)
+Ekranda "Sorun", numara `SRN-014` (`tickets.ticket_no`), durumlar Yeni / İşlemde / Çözüldü. Bileşenler `src/components/tickets/`.
+Okuma ve yazma RPC ile: `get_tickets_list`, `get_ticket_detail`, `assign_ticket` (admin/müdür), `update_ticket_status`
+(basla/cozuldu/iptal/yeniden_ac; sorumlu da ilerletebilir), `add_ticket_comment`. Görünürlük `can_access_ticket`.
 `tickets.project_id` NULL = genel ticket. Şantiye şefi listesinde
 `.or('project_id.eq.<id>,project_id.is.null')` kullanılır (düz `.eq` kendi genel
 ticket'larını düşürür). Başka kullanıcının adı `get_profile_names(uuid[])` ile okunur
@@ -245,8 +241,10 @@ malzeme onayı, değişiklik, hak talebi. Şimdilik **yalnızca okuma**:
 `v_register_alerts`. Durum geçmişi `register_status_history`.
 
 ### Bildirimler
-`notify_managers` (is_manager rolleri), `notify_role`, `notify_user` trigger'lardan
-çağrılır. Zil `NotificationBell.jsx` (sade), tam sayfa `TabBildirimler.jsx`.
+`notify_role`, `notify_user` ve satın almada `fn_notify_request` (hedef: talep_sahibi / onaylayan / satin_alma) çağrılır.
+Kişi başına kayıt başına tek satır vardır, yeni olay satırı günceller ve okunmamış yapar. `event_type` CHECK listesi sabit:
+yeni olayda listedeki bir değeri kullan. Metin veritabanında yazılır, ekran aynen gösterir. Rapor gelmeyen projeler hafta içi
+20.00'de müdür ve yöneticiye bildirilir (`notify_missing_daily_reports`). Liste ortak: `src/hooks/useNotifications.js`. Zil `NotificationBell.jsx` (sade), tam sayfa `TabBildirimler.jsx`.
 Bildirime tıklamak ilgili listeye gidip satırı vurgular (`useHighlightRow`), modal
 açmaz. `notifications` REPLICA IDENTITY FULL (DELETE realtime'da yayılsın diye).
 
@@ -293,18 +291,3 @@ kaldırıldı; geri eklenmesi önerilirse kararı hatırlat.
 - Sızdırılmış şifre koruması Supabase Pro planı gerektiriyor.
 - `esbuild` CVE'si yalnızca yerel dev server'ı etkiliyor (Vite 8'e geçişle kapanır).
 - 14.10.2026 F5 metni iki docx'e işlenmedi.
-
-## Son değişiklik
-
-**18.12.2026 (`sadelestirme`)** — Sadeleştirme turu, veritabanına dokunmadan:
-- CLAUDE.md 240 KB'tan kısa güncel özete indi; eski tam not seti
-  `docs/gecmis/claude-md-arsiv-2026-12-18.md`'de.
-- Menü 23 öğeden en fazla 7 öğeye indi (yukarıdaki "Sol menü"); Kayıtlar ve register
-  uyarı kartları gizlendi, veri ve adresler duruyor.
-- İş Planı: MS Project düzeninde Zaman Çizelgesi (varsayılan, admin/PM hücre içi düzenleyebilir), Liste
-  ve Aylık Plan; eski Genel (Gantt) ve Detaylı görünümler kaldırıldı.
-- Proje detayı 7 sekmeden 4 + "Diğer"e, Satın Alma alt sekmeleri 7'den 3 + "Diğer"e indi. Menü bölüm sorgusu
-  `AuthContext`'ten kaldırıldı.
-- Şantiye şefi Genel Bakış'ta talep listeleri yüklenemezse sayfa boş kalıyordu
-  (`useSantiyeData` bir `Error` nesnesini metin yerine ekrana veriyordu); artık uyarı
-  şeridi çıkıyor.
