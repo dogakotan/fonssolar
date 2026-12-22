@@ -109,7 +109,8 @@
 .isp-views button[aria-pressed="true"] { background:#fff; border-color:#CBD5E1; color:#0F172A; font-weight:600; }
 @media (max-width:760px) { .msp-info fieldset { grid-template-columns:1fr; } .msp-window { height:calc(100vh - 160px); } }
 .isp-views .proje-secim { margin-right:12px; }
-@media (max-width:760px) { .isp-views .proje-secim { flex:1 1 100%; margin:0 0 4px; } .proje-secim .sd-input { flex:1; min-width:0; } .isp-views button { flex:1 1 auto; padding:0 8px; } .msp-hint { display:none; } }
+@media (max-width:760px) { .sd-bar > .proje-secim { width:100%; } .isp-views .proje-secim { flex:1 1 100%; margin:0 0 4px; } .proje-secim .sd-input { flex:1; min-width:0; } .isp-views button { flex:1 1 auto; padding:0 8px; } .msp-hint { display:none; } }
+.proje-secim .sd-input.auto { width:auto; max-width:100%; }
 .proje-secim { display:flex; align-items:center; gap:10px; color:#64748B; font-size:14px; }
 
 .msp-body { user-select:none; -webkit-user-select:none; }

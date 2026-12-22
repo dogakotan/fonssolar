@@ -93,8 +93,8 @@ export default function YeniProjeWizard({ onSuccess, onViewProject }) {
           </button>
         </div>
       )}
-      <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'flex-start' }}>
-      <div className="card" style={{ width: 210, flexShrink: 0, overflow: 'hidden' }}>
+      <div className="sihirbaz">
+      <div className="card sihirbaz-adim">
         <WizardStepper
           current={step}
           completedSteps={completedSteps}
@@ -114,7 +114,7 @@ export default function YeniProjeWizard({ onSuccess, onViewProject }) {
             <button
               type="button"
               onClick={() => submitCurrentStep('save')}
-              style={{ padding: '0.5rem', background: '#fff', color: 'var(--color-primary)', border: '1px solid var(--color-primary)', borderRadius: 'var(--radius-md)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+              style={{ minHeight: 38, padding: '0 0.5rem', background: '#fff', color: 'var(--color-primary)', border: '1px solid var(--color-primary)', borderRadius: 'var(--radius-md)', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
             >
               Kaydet
             </button>
@@ -122,7 +122,7 @@ export default function YeniProjeWizard({ onSuccess, onViewProject }) {
           <button
             type="button"
             onClick={() => submitCurrentStep('next')}
-            style={{ padding: '0.5rem', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+            style={{ minHeight: 38, padding: '0 0.5rem', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
           >
             {step === 6 ? 'Kaydet' : 'Devam →'}
           </button>

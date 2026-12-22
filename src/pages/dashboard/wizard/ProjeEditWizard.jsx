@@ -157,7 +157,7 @@ export default function ProjeEditWizard({ project, onSuccess, onViewProject }) {
     else document.querySelector('[data-wizard-submit="save"]')?.click()
   }
 
-  const btnBase = { padding: '0.5rem', borderRadius: 'var(--radius-md)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', border: 'none' }
+  const btnBase = { minHeight: 38, padding: '0 0.5rem', borderRadius: 'var(--radius-md)', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: 'none' }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -169,8 +169,8 @@ export default function ProjeEditWizard({ project, onSuccess, onViewProject }) {
           </button>
         </div>
       )}
-      <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'flex-start' }}>
-      <div className="card" style={{ width: 210, flexShrink: 0, overflow: 'hidden' }}>
+      <div className="sihirbaz">
+      <div className="card sihirbaz-adim">
         <WizardStepper current={step} completedSteps={Object.keys(stepsResult).map(Number)} availableUntil={7} onSelect={setStep} labels={STEP_LABELS} />
         <div style={{ padding: '0.875rem', borderTop: '1px solid var(--color-border-md)', display: 'grid', gap: '0.5rem' }}>
           <button type="button" onClick={handleCancel} style={{ ...btnBase, background: 'transparent', color: 'var(--color-muted)', border: '1px solid var(--color-border-md)' }}>

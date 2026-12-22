@@ -11,7 +11,7 @@ export default function WizardStepper({ current, completedSteps = [], availableU
   return (
     <div>
       <div style={{ padding: '0.875rem 1rem 0.75rem', borderBottom: '1px solid var(--color-border-md)' }}>
-        <p style={{ margin: 0, fontSize: 10.5, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '.06em' }}>
+        <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: '#334155' }}>
           Adımlar
         </p>
       </div>
@@ -47,10 +47,10 @@ export default function WizardStepper({ current, completedSteps = [], availableU
                 : no}
             </div>
             <span style={{
-              fontSize: 12.5,
-              fontWeight: active ? 700 : 500,
+              fontSize: 14,
+              fontWeight: active ? 600 : 500,
               lineHeight: 1.3,
-              color: active ? 'var(--color-primary)' : done ? '#22c55e' : '#94a3b8',
+              color: active ? 'var(--color-primary)' : done ? '#15803d' : '#64748b',
             }}>
               {label}
             </span>

@@ -130,7 +130,7 @@
 }
 
 /* ── Main ── */
-.dash-main { flex: 1; min-width: 0; overflow-y: auto; scrollbar-gutter: stable; overflow-x: hidden; padding: 0; display: flex; flex-direction: column; }
+.dash-main { flex: 1; min-width: 0; overflow-y: scroll; overflow-x: hidden; padding: 0; display: flex; flex-direction: column; }
 /* Alt boşluk sağ-alt köşedeki sabit (viewport'a göre fixed, sayfa akışından
    bağımsız) aksiyon butonuyla çakışmayı önlemek için var — 6rem gereğinden
    fazlaydı, sayfaların çoğunda tek başına gereksiz scroll'a yol açıyordu. */
@@ -343,6 +343,14 @@
 }
 .menu-toggle:hover { background: var(--color-border); }
 .sidebar-backdrop { display: none; }
+/* Kaydırma çubuğu hep yer tutar; yoksa uzun ve kısa sayfa arasında üst çubuk sağa sola oynar. */
+.dash-main::-webkit-scrollbar-track { background: transparent; }
+@media (max-width: 768px) { .dash-main { overflow-y: auto; } }
+
+/* Proje sihirbazı: solda adımlar, sağda form; dar ekranda alt alta */
+.sihirbaz { display: flex; gap: 1.5rem; align-items: flex-start; }
+.sihirbaz-adim { width: 230px; flex-shrink: 0; overflow: hidden; }
+@media (max-width: 900px) { .sihirbaz { flex-direction: column; align-items: stretch; gap: 12px; } .sihirbaz-adim { width: 100%; } }
 
 /* ── Responsive ── */
 
@@ -1906,7 +1914,7 @@ body, #root { overflow-x: hidden; }
 .aylik-search { height: 34px; font-weight: 400; border: 1px solid var(--color-border-md); border-radius: 8px; padding: 7px 10px; font-size: 12.5px; font-family: inherit; color: var(--color-text); background: var(--color-surface); }
 .aylik-search { min-width: 180px; }
 .aylik-mode { height: 34px; display: inline-flex; border: 1px solid var(--color-border-md); border-radius: 8px; overflow: hidden; }
-.aylik-mode button { background: var(--color-surface); border: 0; border-left: 1px solid var(--color-border-md); padding: 7px 10px; font: 600 12px/1 inherit; font-family: inherit; color: var(--color-muted); cursor: pointer; white-space: nowrap; }
+.aylik-mode button { height: 100%; background: var(--color-surface); border: 0; border-left: 1px solid var(--color-border-md); padding: 7px 10px; font: 600 12px/1 inherit; font-family: inherit; color: var(--color-muted); cursor: pointer; white-space: nowrap; }
 .aylik-mode button:first-child { border-left: 0; }
 .aylik-mode button.active { background: var(--color-primary); color: #fff; }
 .aylik-only-current { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text); white-space: nowrap; cursor: pointer; }
@@ -1914,7 +1922,7 @@ body, #root { overflow-x: hidden; }
 .aylik-scroll { overflow: auto; max-height: 640px; border-top: 1px solid var(--color-border); }
 .aylik-table { border-collapse: separate; border-spacing: 0; min-width: 100%; font-size: 11.5px; }
 .aylik-table th, .aylik-table td { padding: 4px 6px; border-bottom: 1px solid var(--color-border); border-right: 1px solid var(--color-border); white-space: nowrap; background: var(--color-surface); }
-.aylik-table thead th { position: sticky; top: 0; z-index: 3; background: var(--color-bg); color: var(--color-muted); font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .2px; text-align: left; border-bottom: 1px solid var(--color-border-md); }
+.aylik-table thead th { position: sticky; top: 0; z-index: 3; background: var(--color-bg); color: var(--color-muted); font-size: 12px; font-weight: 600; text-align: left; border-bottom: 1px solid var(--color-border-md); }
 .aylik-table thead th.aylik-sticky { z-index: 5; }
 .aylik-table tfoot td { position: sticky; bottom: 0; z-index: 3; background: var(--color-bg); font-weight: 700; border-top: 1px solid var(--color-border-md); }
 .aylik-table tfoot td.aylik-sticky { z-index: 5; }
@@ -2024,9 +2032,9 @@ th.aylik-col-detay { color: var(--color-primary) !important; user-select: none; 
 .isp-head h3 { margin: 0; font-size: 18px; font-weight: 700; color: var(--color-text); }
 .isp-head p { margin: 4px 0 0; font-size: 14px; color: var(--color-muted); }
 .isp-head p b { color: var(--color-text); }
-.isp-search { border: 1px solid var(--color-border-md); border-radius: 8px; padding: 9px 12px; font: inherit; font-size: 14px; min-width: 220px; background: #fff; }
+.isp-search { height: var(--ctl); border: 1px solid var(--color-border-md); border-radius: 8px; padding: 0 12px; font: inherit; font-size: 14px; min-width: 220px; background: #fff; }
 .isp-filters { display: flex; gap: 8px; margin: 16px 0 14px; flex-wrap: wrap; }
-.isp-chip { border: 1px solid var(--color-border-md); background: #fff; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 14px; color: var(--color-text-sub, #475569); cursor: pointer; }
+.isp-chip { height: 32px; border: 1px solid var(--color-border-md); background: #fff; border-radius: 999px; padding: 0 14px; font: inherit; font-size: 14px; color: var(--color-text-sub, #475569); cursor: pointer; }
 .isp-chip span { margin-left: 4px; font-weight: 700; color: var(--color-muted); }
 .isp-chip.is-alert span { color: #dc2626; }
 .isp-chip.is-on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
@@ -2057,7 +2065,7 @@ th.aylik-col-detay { color: var(--color-primary) !important; user-select: none; 
 .isp-dot.tone-success { background: #16a34a; }
 .isp-dot.tone-danger { background: #dc2626; }
 .isp-dot.tone-warning { background: #d97706; }
-.isp-btn { border: 1px solid var(--color-primary); color: var(--color-primary); background: #fff; border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.isp-btn { border: 1px solid var(--color-primary); color: var(--color-primary); background: #fff; border-radius: 8px; height: 32px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .isp-btn:hover { background: var(--color-primary); color: #fff; }
 .isp-group { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; border: none; border-bottom: 1px solid var(--color-border); background: #f8fafc; font: inherit; font-size: 14px; font-weight: 700; color: var(--color-text); cursor: pointer; text-align: left; }
 .isp-group.depth-1, .isp-group.depth-2 { background: #fff; font-weight: 600; }
