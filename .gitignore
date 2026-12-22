@@ -64,3 +64,4 @@ supabase/.temp/
 
 # Netlify CLI yerel bağlantısı
 .netlify
+dist-demo

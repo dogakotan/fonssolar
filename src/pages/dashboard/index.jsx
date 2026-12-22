@@ -281,6 +281,13 @@ export default function Dashboard() {
     setShowReportModal(true)
   }
 
+  // Rapor formu yalnızca pencere olarak açılır; adresle gelen şefe boş sayfa yerine formu göster.
+  useEffect(() => {
+    if (activeTab !== 'daily-report' || role !== 'santiye_sefi') return
+    navigate('/dashboard/rapor-listesi', { replace: true })
+    openReportModal(null)
+  }, [activeTab, role, navigate])
+
   function closeReportModal() {
     setEditReportId(null)
     setShowReportModal(false)
