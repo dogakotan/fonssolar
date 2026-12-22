@@ -10,6 +10,7 @@ import NotificationBell from '../../components/ui/NotificationBell'
 import { REGISTER_MENU_ITEMS, registerForTab, menuGroupOf } from '../../lib/menu/sidebarMenu'
 import './Dashboard.css'
 import '../../styles/sade.css'
+import '../../styles/isplani.css'
 
 // Aktif sekmeye göre yalnızca biri render edildiğinden (activeTab kontrollü
 // koşullu render, ayrı <Route>'lar değil — bkz. CLAUDE.md routing notu) her
@@ -459,7 +460,7 @@ export default function Dashboard() {
         )}
         {activeTab === 'is-plani' && (
           <ProjeSecici fixedProjectId={role === 'santiye_sefi' ? projectId : null}>
-            {id => <TabIsPlan key={id} projectId={id} siteChiefView={role === 'santiye_sefi'} />}
+            {(id, picker) => <TabIsPlan key={id} projectId={id} picker={picker} />}
           </ProjeSecici>
         )}
         {activeTab === 'bildirimler'  && (

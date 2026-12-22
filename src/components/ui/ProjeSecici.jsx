@@ -5,7 +5,7 @@ import { hideTestProjects } from '../../utils/testProjects'
 const KEY = 'secili-proje'
 
 // Proje bazlı sayfalarda (İş Planı, Günlük Raporlar) seçili proje. Tek projeli kullanıcıda seçici çizilmez;
-// çok projelide son seçim hatırlanır. children: projectId => içerik.
+// çok projelide son seçim hatırlanır. children: (projectId, seçici) => içerik.
 export default function ProjeSecici({ fixedProjectId, children }) {
   const [projects, setProjects] = useState(null)
   const [selected, setSelected] = useState(() => { try { return window.localStorage.getItem(KEY) || '' } catch { return '' } })
@@ -22,18 +22,14 @@ export default function ProjeSecici({ fixedProjectId, children }) {
     setSelected(id)
     try { window.localStorage.setItem(KEY, id) } catch { /* gizli pencerede saklanmaz */ }
   }
-  return (
-    <>
-      {projects.length > 1 && (
-        <div className="sd-bar">
-          <label className="sd-muted" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>Proje
-            <select className="sd-input auto" value={current.id} onChange={e => pick(e.target.value)}>
-              {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </label>
-        </div>
-      )}
-      {children(current.id)}
-    </>
-  )
+  const picker = projects.length > 1 ? (
+    <label className="proje-secim">Proje
+      <select className="sd-input auto" value={current.id} onChange={e => pick(e.target.value)}>
+        {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select>
+    </label>
+  ) : null
+  // İçerik seçiciyi kendi satırına koymak isterse ikinci parametreyi alır.
+  if (children.length > 1) return children(current.id, picker)
+  return <>{picker && <div className="sd-bar">{picker}</div>}{children(current.id)}</>
 }

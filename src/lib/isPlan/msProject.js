@@ -3,7 +3,7 @@ import { addDays, addMonths, daysInclusive, diffDays, formatMonthLong, startOfMo
 
 // Ölçek seçenekleri: gün başına piksel ve iki katlı başlığın birimleri.
 export const ZOOM_LEVELS = {
-  gun: { label: 'Gün', pxPerDay: 26, top: 'month', bottom: 'day' },
+  gun: { label: 'Gün', pxPerDay: 24, top: 'weekLong', bottom: 'dayInitial' },
   hafta: { label: 'Hafta', pxPerDay: 7, top: 'month', bottom: 'week' },
   ay: { label: 'Ay', pxPerDay: 2.2, top: 'year', bottom: 'month' },
 }
@@ -93,6 +93,12 @@ export function headerTier(range, unit, pxPerDay) {
     if (unit === 'day') {
       next = addDays(cur, 1)
       label = String(Number(cur.slice(8, 10)))
+    } else if (unit === 'dayInitial') {
+      next = addDays(cur, 1)
+      label = 'PPSÇPCC'[weekday(cur)]
+    } else if (unit === 'weekLong') {
+      next = addDays(startOfWeek(cur), 7)
+      label = `${Number(cur.slice(8, 10))} ${MONTH_SHORT[Number(cur.slice(5, 7)) - 1]} '${cur.slice(2, 4)}`
     } else if (unit === 'week') {
       next = addDays(startOfWeek(cur), 7)
       label = `${cur.slice(8, 10)}.${cur.slice(5, 7)}`
@@ -104,7 +110,7 @@ export function headerTier(range, unit, pxPerDay) {
       label = cur.slice(0, 4)
     }
     const segEnd = next > range.end ? addDays(range.end, 1) : next
-    out.push({ key: `${unit}-${cur}`, label, x: diffDays(cur, range.start) * pxPerDay, width: diffDays(segEnd, cur) * pxPerDay, weekend: unit === 'day' && [0, 6].includes(weekday(cur)) })
+    out.push({ key: `${unit}-${cur}`, label, x: diffDays(cur, range.start) * pxPerDay, width: diffDays(segEnd, cur) * pxPerDay, weekend: unit.startsWith('day') && [0, 6].includes(weekday(cur)) })
     cur = next
   }
   return out
@@ -138,7 +144,7 @@ export function endFromDuration(start, days) {
 
 // Tarih metni: "gg.aa.yy", "gg.aa.yyyy" veya "YYYY-MM-DD" → "YYYY-MM-DD"; geçersizse null.
 export function parseDateInput(text) {
-  const t = String(text ?? '').trim()
+  const t = String(text ?? '').trim().replace(/^[a-zçğıöşü]+\.?\s+/i, '') // "Sal 22.12.26" da kabul
   if (toKey(t)) return toKey(t)
   const m = /^(\d{1,2})[./](\d{1,2})[./](\d{2}|\d{4})$/.exec(t)
   if (!m) return null
@@ -317,4 +323,37 @@ export function renameGroupPath(groupLabel, oldKey, newName) {
   const parts = oldKey.split(PATH_SEP)
   parts[parts.length - 1] = newName
   return parts.join(PATH_SEP) + String(groupLabel).slice(oldKey.length)
+}
+// Bir özet görevi (alt dallarıyla) başka bir yola taşır: "A › B › C" içinde "A › B" → "B" gibi.
+export function moveGroupPath(groupLabel, oldKey, newKey) {
+  if (groupLabel !== oldKey && !String(groupLabel).startsWith(oldKey + PATH_SEP)) return groupLabel
+  return newKey + String(groupLabel).slice(oldKey.length)
+}
+
+// Seçili görevin hemen altına girecek yeni görevin kodu: sondaysa "1.3" → "1.4",
+// aradaysa "1.2" → "1.2.1" (kod sırası 1.2, 1.2.1, 1.3 olur). groupCodes ekrandaki sırada.
+export function insertTaskCode(afterCode, groupCodes, allCodes) {
+  const taken = new Set(allCodes.map(c => String(c || '').trim()))
+  const after = String(afterCode || '').trim()
+  const isLast = !after || String(groupCodes[groupCodes.length - 1] || '').trim() === after
+  if (!isLast) {
+    let n = 1
+    while (taken.has(`${after}.${n}`)) n += 1
+    return `${after}.${n}`
+  }
+  const base = nextTaskCode(groupCodes.length ? groupCodes : allCodes)
+  if (!taken.has(base)) return base
+  const m = /^(.*?)(\d+)$/.exec(base)
+  let n = m ? Number(m[2]) : 1
+  const prefix = m ? m[1] : `${base}.`
+  while (taken.has(`${prefix}${n}`)) n += 1
+  return `${prefix}${n}`
+}
+
+const WEEKDAY_SHORT = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt']
+// MS Project tarih biçimi: "Sal 22.12.26".
+export function projectDate(value) {
+  const k = toKey(value)
+  if (!k) return ''
+  return `${WEEKDAY_SHORT[weekday(k)]} ${k.slice(8, 10)}.${k.slice(5, 7)}.${k.slice(2, 4)}`
 }
