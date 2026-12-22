@@ -19,5 +19,9 @@ export default defineConfig({
     'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify('demo'),
   },
   resolve: { alias: { '@': path.resolve(__dirname, './src') } },
-  build: { outDir: path.resolve(__dirname, 'dist-demo'), emptyOutDir: true, chunkSizeWarningLimit: 1200 },
+  // Sayfa olarak yüklemesi kolay olsun diye tek betik ve tek stil dosyası.
+  build: {
+    outDir: path.resolve(__dirname, 'dist-demo'), emptyOutDir: true, chunkSizeWarningLimit: 6000, assetsInlineLimit: 200000, cssCodeSplit: false,
+    rollupOptions: { output: { inlineDynamicImports: true, entryFileNames: 'app.js', assetFileNames: '[name][extname]' } },
+  },
 })
