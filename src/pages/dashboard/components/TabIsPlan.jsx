@@ -6,6 +6,7 @@ import { useDashboardData } from '../../../hooks/useDashboardData'
 import { useRealtimeRefresh } from '../../../hooks/useRealtimeRefresh'
 import DataStatusBanner, { UnauthorizedScopeNotice } from '../../../components/ui/DataStatusBanner'
 import { useAuth } from '../../../context/AuthContext'
+import { canEditPlan } from '../../../config/roles'
 import TabIsPlaniAylik from './TabIsPlaniAylik'
 import TabIsPlaniSade from './TabIsPlaniSade'
 import TabIsPlaniProje from './TabIsPlaniProje'
@@ -131,7 +132,8 @@ export function buildGroupTree(tasks) {
         if (t.planned_start && (!rangeStart || t.planned_start < rangeStart)) rangeStart = t.planned_start
         if (t.planned_end && (!rangeEnd || t.planned_end > rangeEnd)) rangeEnd = t.planned_end
       })
-      return { ...withChildren, rangeStart, rangeEnd }
+      const firstCode = [...collectNodeTasks(withChildren)].sort(compareTaskCode)[0]?.task_code?.trim() || ''
+      return { ...withChildren, rangeStart, rangeEnd, firstCode }
     })
   }
 
@@ -143,6 +145,10 @@ export function buildGroupTree(tasks) {
     arr.sort((a, b) => {
       if (a.label === '_diger') return 1
       if (b.label === '_diger') return -1
+      // Kodlar sayısalsa (1.2, 2.1…) sıra koddan gelir: MS Project'teki WBS sırası.
+      if (/^\d/.test(a.firstCode) && /^\d/.test(b.firstCode) && a.firstCode !== b.firstCode) {
+        return compareTaskCode({ task_code: a.firstCode }, { task_code: b.firstCode })
+      }
       if (isTop) {
         const ai = GROUP_ORDER.indexOf(a.label)
         const bi = GROUP_ORDER.indexOf(b.label)
@@ -213,12 +219,12 @@ export const daysBetween = daysInclusive
 
 export const GROUP_INDENT_PX = 20
 
-// İş Planı üç görünüm (18.12.2026 sadeleştirme): Zaman Çizelgesi (MS Project düzeni, varsayılan),
+// İş Planı üç görünüm (18.12.2026 sadeleştirme): Gantt Şeması (MS Project düzeni, varsayılan),
 // Liste (sade liste, ilerleme girişi burada) ve Aylık Plan (yalnız proje içinde). Eski Gantt ve
 // Detaylı tablo kaldırıldı; eski ?view=gantt|detay adresleri varsayılana düşer. Seçili görünüm
 // adreste `?view=`, yoksa projeye özel localStorage'da tutulur.
 const SECTIONS = [
-  { key: 'proje', label: 'Zaman Çizelgesi' },
+  { key: 'proje', label: 'Gantt Şeması' },
   { key: 'sade', label: 'Liste' },
   { key: 'aylik', label: 'Aylık Plan', projectOnly: true },
 ]
@@ -231,11 +237,13 @@ function sectionAllowed(key, projectId) {
 function readSection(projectId) {
   try {
     const stored = window.localStorage.getItem(`is-plani-gorunum2-${projectId}`)
-    return sectionAllowed(stored, projectId) ? stored : 'proje'
-  } catch { return 'proje' }
+    if (sectionAllowed(stored, projectId)) return stored
+  } catch { /* yok say */ }
+  // Telefonda tablo + çizelge sığmaz; şantiye şefi listeyle başlar.
+  return typeof window !== 'undefined' && window.innerWidth < 760 ? 'sade' : 'proje'
 }
 
-export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily' }) {
+export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily', picker = null }) {
   const { role } = useAuth()
   const [tasks, setTasks] = useState([])
   const [project, setProject] = useState(null)
@@ -310,7 +318,7 @@ export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily
     setLoading(false)
   }, [projectId, ganttData, ganttLoading, asOf])
 
-  const canAddProgress = Boolean(projectId && ['santiye_sefi', 'proje_yoneticisi'].includes(role))
+  const canAddProgress = Boolean(projectId && (role === 'santiye_sefi' || canEditPlan(role)))
 
   if (loading) {
     return <div className="card"><p className="isp-empty">Yükleniyor…</p></div>
@@ -322,7 +330,7 @@ export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily
   return (
     <div className="gantt-page">
       <DataStatusBanner error={error} refreshing={refreshing} onRetry={refetch} />
-      <SectionToggle section={section} onChange={setSection} projectId={projectId} />
+      <SectionToggle section={section} onChange={setSection} projectId={projectId} picker={picker} />
       {section === 'proje' && <TabIsPlaniProje tasks={tasks} project={project} projectId={projectId} asOf={asOf} onChanged={refetch} />}
       {section === 'sade' && (
         <TabIsPlaniSade tasks={tasks} project={project} asOf={asOf} canAddProgress={canAddProgress} onProgressSaved={refetch} />
@@ -334,24 +342,13 @@ export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily
   )
 }
 
-function SectionToggle({ section, onChange, projectId }) {
+function SectionToggle({ section, onChange, projectId, picker }) {
   return (
-    <div className="is-plani-sections" style={{ display: 'flex', alignItems: 'center', gap: 0, marginBottom: 12, borderBottom: '2px solid var(--color-border-md)' }}>
-      {SECTIONS.filter(s => !s.projectOnly || projectId).map(s => {
-        const active = section === s.key
-        return (
-          <button key={s.key} type="button" aria-pressed={active} onClick={() => onChange(s.key)} style={{
-            whiteSpace: 'nowrap', background: 'none', border: 'none', padding: '10px 22px',
-            fontSize: 14, fontWeight: active ? 600 : 400,
-            color: active ? 'var(--color-primary)' : 'var(--color-muted)',
-            cursor: 'pointer', fontFamily: 'inherit',
-            borderBottom: active ? '2px solid var(--color-primary)' : '2px solid transparent',
-            marginBottom: -2,
-          }}>
-            {s.label}
-          </button>
-        )
-      })}
+    <div className="isp-views is-plani-sections">
+      {picker}
+      {SECTIONS.filter(s => !s.projectOnly || projectId).map(s => (
+        <button key={s.key} type="button" aria-pressed={section === s.key} onClick={() => onChange(s.key)}>{s.label}</button>
+      ))}
     </div>
   )
 }

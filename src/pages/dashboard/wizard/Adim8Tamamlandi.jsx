@@ -184,7 +184,7 @@ export default function Adim8Tamamlandi({ stepsResult, projectType, mode = 'new'
   return (
     <div className="card">
       <div className="card-header">
-        <h3>Adım {steps.length + 2} — {isEdit ? 'Güncelle & Tamamla' : 'Kaydet & Tamamla'}</h3>
+        <h3>{isEdit ? 'Güncelle & Tamamla' : 'Kaydet & Tamamla'}</h3>
         <span style={{ fontSize: 12, color: 'var(--color-muted)' }}>
           Veriler veritabanına şimdi yazılacak
         </span>
@@ -199,8 +199,8 @@ export default function Adim8Tamamlandi({ stepsResult, projectType, mode = 'new'
 
         <p style={{ fontSize: 13, color: 'var(--color-muted)', margin: '0 0 1.25rem' }}>
           {isEdit
-            ? 'Güncellenen adımlar aşağıda özetlendi. Onaylamak için "Projeyi Güncelle" butonuna basın.'
-            : 'Tüm adımlar hazırlandı. Onaylamak için "Projeyi Kaydet" butonuna basın.'}
+            ? 'Güncellenen adımlar aşağıda özetlendi. Onaylamak için "Kaydet" düğmesine basın.'
+            : 'Tüm adımlar hazırlandı. Onaylamak için "Kaydet" düğmesine basın.'}
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem' }}>

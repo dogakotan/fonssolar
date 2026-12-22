@@ -74,10 +74,13 @@ export function AuthProvider({ children }) {
         { data: roleData, error: roleError },
         { data: projectData, error: projectsError },
         { data: profileData, error: profileError },
+        { data: buyerData },
       ] = await Promise.all([
         supabase.rpc('get_my_role'),
         supabase.rpc('get_my_projects'),
         supabase.from('profiles').select('full_name, project_id').eq('id', authUser.id).maybeSingle(),
+        // Satın alma mühendisi tanımlı mı: tanımlıysa fiyat/sipariş işi yönetici ve müdüre "sıra sizde" diye düşmez.
+        supabase.rpc('has_purchasing_engineer'),
       ])
 
       if (roleError) throw roleError
@@ -135,6 +138,7 @@ export function AuthProvider({ children }) {
         project_id: assignedProjectId,
         role_label: roleRow?.display_name || roleKey,
         is_manager: roleRow?.is_manager ?? false,
+        buyer_exists: buyerData === true,
         navigation: {
           tabs: roleRow?.tabs_unrestricted ? null : allowedTabs,
           defaultTab: roleRow?.default_tab ?? null,
@@ -156,8 +160,9 @@ export function AuthProvider({ children }) {
   const roleLabel  = profile?.role_label ?? null
   const isManager  = profile?.is_manager ?? false
   const navigation = profile?.navigation ?? null
+  const buyerExists = profile?.buyer_exists ?? false
 
-  const value = { user, profile, role, isAdmin, isMuhasebe, loading, projectId, authError, roleLabel, isManager, navigation }
+  const value = { user, profile, role, isAdmin, isMuhasebe, loading, projectId, authError, roleLabel, isManager, navigation, buyerExists }
 
   return (
     <AuthContext.Provider value={value}>

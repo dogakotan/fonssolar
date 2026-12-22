@@ -2,6 +2,8 @@
 // Kurgu veri — gerçek proje/kişi verisi değil. Rol görünürlüğü burada Karar 6'dan ELLE yazıldı (ön yüz yardımcısından
 // içe aktarılmaz), böylece ekran ile beklenti bağımsız karşılaştırılır.
 
+import { rpc as sahaRpc, rest as sahaRest } from './sahaVerisi.js'
+
 export const MOCK_HOST = '127.0.0.1:54399'
 
 export const USERS = {
@@ -9,6 +11,8 @@ export const USERS = {
   proje_yoneticisi: { id: '00000000-0000-4000-8000-000000000002', name: 'Kurgu PM',     projects: ['tiz', 'dyb'] },
   santiye_sefi:     { id: '00000000-0000-4000-8000-000000000003', name: 'Kurgu Şef',    projects: ['tiz'] },
   muhasebe:         { id: '00000000-0000-4000-8000-000000000004', name: 'Kurgu Muhasebe', projects: ['tiz', 'dyb'] },
+  satin_alma_muhendisi: { id: '00000000-0000-4000-8000-000000000005', name: 'Kurgu Satınalma', projects: ['tiz', 'dyb'] },
+  tasarim_muhendisi:    { id: '00000000-0000-4000-8000-000000000006', name: 'Kurgu Tasarım', projects: ['tiz', 'dyb'] },
 }
 
 const PROJECTS = {
@@ -35,6 +39,16 @@ const NAV = {
   proje_yoneticisi: { tabs_unrestricted: false, default_tab: 'genel', tabs: ['genel', 'projeler', 'satin-alma', 'tickets', 'kullanicilar', 'proje-ekle', 'bildirimler', 'finans', 'register'], sidebar: ['genel', 'projeler', 'satin-alma', 'tickets', 'bildirimler', 'proje-ekle', 'kullanicilar', 'finans', 'register'] },
   santiye_sefi:     { tabs_unrestricted: false, default_tab: 'genel', tabs: ['genel', 'is-plani', 'daily-report', 'rapor-listesi', 'satin-alma', 'tickets', 'bildirimler', 'register'], sidebar: ['genel', 'is-plani', 'rapor-listesi', 'satin-alma', 'tickets', 'bildirimler', 'register'] },
   muhasebe:         { tabs_unrestricted: false, default_tab: 'genel', tabs: ['genel', 'finans', 'satin-alma', 'bildirimler', 'odemeler', 'register'], sidebar: ['genel', 'finans', 'satin-alma', 'bildirimler', 'odemeler', 'register'] },
+}
+
+// Saha sürümü menüsü ('saha'): 22.12.2026 rol migration'ından sonraki role_sidebar_items.
+const SAHA_NAV = {
+  admin: ['genel', 'is-plani', 'satin-alma', 'rapor-listesi', 'tickets', 'projeler', 'proje-ekle', 'kullanicilar'],
+  proje_yoneticisi: ['genel', 'is-plani', 'satin-alma', 'rapor-listesi', 'tickets', 'projeler', 'proje-ekle', 'kullanicilar'],
+  satin_alma_muhendisi: ['genel', 'satin-alma', 'tickets', 'projeler'],
+  tasarim_muhendisi: ['genel', 'is-plani', 'satin-alma', 'rapor-listesi', 'tickets', 'projeler'],
+  santiye_sefi: ['genel', 'is-plani', 'satin-alma', 'rapor-listesi', 'tickets'],
+  muhasebe: ['genel', 'satin-alma'],
 }
 
 // Bölümlü menü: MENU_bolumler.sql uygulandıktan sonraki satırlar (22.10.2026 canlı ROLLBACK provasındaki çıktıdan elle).
@@ -133,7 +147,7 @@ function b64url(obj) {
   return Buffer.from(JSON.stringify(obj)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
 }
 
-// menu: 'duz' (bugünkü canlı: tek "register") | 'bolumlu' (MENU_bolumler.sql sonrası).
+// menu: 'duz' (tek "register") | 'bolumlu' (MENU_bolumler.sql sonrası) | 'saha' (saha sürümü menüsü + sahaVerisi.js).
 // unauthorized: get_register_list'in authorized:false döneceği register kodu (yetki mesajı testi).
 export async function installMock(page, role, { projectKey = 'tiz', calls = [], menu = 'duz', unauthorized = null } = {}) {
   const user = USERS[role]
@@ -203,7 +217,20 @@ export async function installMock(page, role, { projectKey = 'tiz', calls = [], 
           { old_status: 'open', new_status: 'under_review', changed_by: P1, changed_at: '2026-10-03T09:30:00Z' },
         ] })
       }
+      if (menu === 'saha') {
+        const saha = sahaRpc(fn, args, role)
+        if (saha !== undefined) return json(saha)
+      }
       return json(null)
+    }
+    if (path === '/rest/v1/roles' && menu === 'saha') {
+      const list = SAHA_NAV[role]
+      return json({
+        display_name: { admin: 'Yönetici', proje_yoneticisi: 'Proje Müdürü', satin_alma_muhendisi: 'Satın Alma Mühendisi', tasarim_muhendisi: 'Tasarım Mühendisi', santiye_sefi: 'Şantiye Şefi', muhasebe: 'Muhasebe' }[role],
+        is_manager: role === 'admin' || role === 'muhasebe', tabs_unrestricted: role === 'admin', default_tab: 'genel',
+        role_allowed_tabs: [...list, 'bildirimler', 'daily-report'].map((tab_key, order_index) => ({ tab_key, order_index })),
+        role_sidebar_items: list.map((item_key, order_index) => ({ item_key, order_index })),
+      })
     }
     if (path === '/rest/v1/roles') {
       const n = NAV[role]
@@ -225,7 +252,15 @@ export async function installMock(page, role, { projectKey = 'tiz', calls = [], 
         : json({ code: '42703', message: 'column role_sidebar_items.section_key does not exist' }, 400)
     }
     if (path === '/rest/v1/v_register_alerts') return json(menu === 'bolumlu' ? ALERTS : [])
+    // Kullanıcı listesi (tek satır istenmediğinde dizi döner)
+    if (path === '/rest/v1/profiles' && !req.url().includes('id=eq.')) {
+      return json(Object.entries(USERS).map(([key, u]) => ({ id: u.id, full_name: u.name, email: `${key}@kurgu.test`, role_key: key, project_id: key === 'santiye_sefi' ? PROJECTS.tiz.id : null, created_at: '2026-10-01T08:00:00Z' })))
+    }
     if (path === '/rest/v1/profiles') return json({ full_name: user.name, project_id: role === 'santiye_sefi' ? PROJECTS.tiz.id : null })
+    if (menu === 'saha' && req.method() === 'GET') {
+      const rows = sahaRest(path.split('/').pop())
+      if (rows) return json(rows)
+    }
     if (path.startsWith('/rest/v1/')) {
       const single = (req.headers()['accept'] || '').includes('vnd.pgrst.object')
       return json(single ? null : [])

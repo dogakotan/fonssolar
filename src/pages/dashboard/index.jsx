@@ -5,25 +5,26 @@ import { useAuth } from '../../context/AuthContext'
 import { useScope } from '../../context/ScopeContext'
 import Sidebar from '../../components/layouts/Sidebar'
 import FloatingAgent from '../../components/agent/FloatingAgent'
+import ProjeSecici from '../../components/ui/ProjeSecici'
 import NotificationBell from '../../components/ui/NotificationBell'
 import { REGISTER_MENU_ITEMS, registerForTab, menuGroupOf } from '../../lib/menu/sidebarMenu'
 import './Dashboard.css'
+import '../../styles/sade.css'
+import '../../styles/isplani.css'
 
 // Aktif sekmeye göre yalnızca biri render edildiğinden (activeTab kontrollü
 // koşullu render, ayrı <Route>'lar değil — bkz. CLAUDE.md routing notu) her
 // sekme kendi chunk'ına ayrılabilir; kullanıcı yalnızca kullandığı sekmelerin
 // kodunu indirir. Tek bir Suspense sınırı yeterli çünkü aynı anda en fazla bir
 // tanesi mount olur.
-const BugunYapilacaklar = lazy(() => import('./components/BugunYapilacaklar'))
+const GenelBakis = lazy(() => import('./components/GenelBakis'))
 const MuhasebeGenelOzet = lazy(() => import('./components/MuhasebeGenelOzet'))
 const TabProjeler = lazy(() => import('./components/TabProjeler'))
 const TabSatinAlma = lazy(() => import('./components/TabSatinAlma'))
 const TabTeklifPazarlikSiparis = lazy(() => import('./components/TabTeklifPazarlikSiparis'))
-const ProjeTabSatinAlma = lazy(() => import('./components/ProjeTabSatinAlma'))
 const TabFinans = lazy(() => import('./components/TabFinans'))
 const TabOdemeler = lazy(() => import('./components/TabOdemeler'))
 const TabTickets = lazy(() => import('./components/TabTickets'))
-const TabSantiyeSefi = lazy(() => import('./components/TabSantiyeSefi'))
 const TabKullanicilar = lazy(() => import('./components/TabKullanicilar'))
 const TabIsPlan = lazy(() => import('./components/TabIsPlan'))
 const TabBildirimler = lazy(() => import('./components/TabBildirimler'))
@@ -31,7 +32,7 @@ const TabRegister = lazy(() => import('./components/register/TabRegister'))
 const ProjeDetay = lazy(() => import('./components/ProjeDetay'))
 const TabProjeYonetimi = lazy(() => import('./components/TabProjeYonetimi'))
 const DailyReportForm = lazy(() => import('../../components/daily-report/DailyReportForm'))
-const DailyReportList = lazy(() => import('../DailyReportList'))
+const GunlukRaporlar = lazy(() => import('../../components/raporlar/GunlukRaporlar'))
 
 const TABS = {
   genel:            { title: 'Genel Bakış',      subtitle: 'Proje özeti ve aktif görevler' },
@@ -44,7 +45,7 @@ const TABS = {
   kullanicilar:     { title: 'Kullanıcı Yönetimi', subtitle: 'Sistem kullanıcıları ve rol atamaları' },
   'proje-ekle':     { title: 'Proje Yönetimi',    subtitle: 'Projeleri görüntüle, ekle ve düzenle' },
   'daily-report':    { title: 'Günlük Rapor Gir',  subtitle: 'Saha günlük raporu oluştur veya düzenle' },
-  'rapor-listesi':   { title: 'Raporlarım',         subtitle: 'Geçmiş günlük raporlar' },
+  'rapor-listesi':   { title: 'Günlük Raporlar',         subtitle: 'Geçmiş günlük raporlar' },
   'is-plani':        { title: 'İş Planı',           subtitle: 'Proje iş programı ve görev takibi' },
   bildirimler:       { title: 'Bildirimler',        subtitle: 'Tüm bildirimleriniz' },
   register:          { title: 'Register',           subtitle: 'Proje kontrol kayıtları (yalnızca görüntüleme)' },
@@ -64,6 +65,9 @@ const PAGE_TAB_LABELS = {
   kullanicilar: 'Kullanıcılar',
   ...Object.fromEntries(Object.entries(REGISTER_MENU_ITEMS).map(([key, meta]) => [key, meta.label])),
 }
+
+// Adreste Türkçe adla da açılabilsin: /dashboard/sorunlar.
+const tabFromSegment = seg => (seg === 'sorunlar' ? 'tickets' : seg)
 
 // Aynı menü öğesindeki diğer sayfalara geçiş şeridi; rolün gördüğü tek sayfa varsa çizilmez.
 function PageTabs({ active, sidebarItems, onTab }) {
@@ -95,7 +99,7 @@ function getHeaderInitials(name) {
 
 
 export default function Dashboard() {
-  const { user, role, isAdmin, projectId, loading: authLoading, authError, navigation, roleLabel } = useAuth()
+  const { user, profile, role, isAdmin, projectId, loading: authLoading, authError, navigation, roleLabel } = useAuth()
   // ScopeContext artık manuel override desteklemiyor (header seçicisi kalkınca kasıtlı
   // sadeleştirildi, scopeProjectId yalnızca tek-proje kullanıcıda otomatik çözülüyor).
   // proje_yoneticisi (cross_project=true, çoklu proje) için scopeProjectId boşken
@@ -126,12 +130,13 @@ export default function Dashboard() {
   )
   const [sidebarOpen,         setSidebarOpen]         = useState(false)
   const [activeTab,           setActiveTab]           = useState(() => {
-    const urlTab = pathSegments[0]
+    const urlTab = tabFromSegment(pathSegments[0])
     if (urlTab && TABS[urlTab]) return urlTab
     const saved = window.localStorage.getItem('dashboard-active-tab')
     return saved && TABS[saved] ? saved : 'genel'
   })
   const [editReportId, setEditReportId] = useState(null)
+  const [newReportDay, setNewReportDay] = useState(null)
   const [showReportModal, setShowReportModal] = useState(false)
   const [reportViewKey, setReportViewKey] = useState(0)
   const [selectedProjectId,   setSelectedProjectId]   = useState(() => (pathSegments[0] === 'projeler' ? pathSegments[1] || null : null))
@@ -145,7 +150,6 @@ export default function Dashboard() {
   const [invoiceProjectId,    setInvoiceProjectId]     = useState(null)
   const [initialProjectTab,   setInitialProjectTab]    = useState(() => (pathSegments[0] === 'projeler' ? pathSegments[2] || null : null))
   const [initialReportId,     setInitialReportId]      = useState(null)
-  const [initialChangeRequestId, setInitialChangeRequestId] = useState(null)
 
   // Kısıtlı roller → başlangıç sekmesi (yalnızca gerçek bir GİRİŞ/rol
   // değişiminde — supabase.auth.onAuthStateChange her tetiklendiğinde
@@ -164,8 +168,8 @@ export default function Dashboard() {
     if (appliedDefaultTabForRole.current === role) return
     appliedDefaultTabForRole.current = role
     const allowed = navigation.tabs
-    const urlTab = pathSegments[0]
-    const urlTabValid = urlTab && TABS[urlTab] && (!allowed || allowed.includes(urlTab)) && !(urlTab === 'is-plani' && role !== 'santiye_sefi')
+    const urlTab = tabFromSegment(pathSegments[0])
+    const urlTabValid = urlTab && TABS[urlTab] && (!allowed || allowed.includes(urlTab))
     // Adres çubuğu zaten geçerli/izinli bir sekme gösteriyorsa (bookmark/yenileme)
     // role varsayılanıyla ezme — yalnızca URL boş/geçersiz/izinsizse varsayılana git.
     if (urlTabValid) return
@@ -181,7 +185,7 @@ export default function Dashboard() {
   // geri/ileri'si aynı koddan geçsin diye tek yol).
   useEffect(() => {
     const [rawTabSeg, projSeg, projTabSeg] = pathSegments
-    const tabSeg = rawTabSeg === 'sorunlar' ? 'tickets' : rawTabSeg
+    const tabSeg = tabFromSegment(rawTabSeg)
     const allowed = navigation?.tabs
     const nextTab = tabSeg && TABS[tabSeg] && (!allowed || allowed.includes(tabSeg)) ? tabSeg : null
     if (!nextTab) return
@@ -243,21 +247,9 @@ export default function Dashboard() {
     navigate(`/dashboard/projeler/${id}`)
   }
 
-  // Bildirimler'den bir malzeme miktarı değişikliği bildirimine tıklanınca: ilgili
-  // projenin ProjeDetay'ına, doğrudan Malzeme Listesi sekmesiyle açık şekilde git.
-  // 04.09.2026'ya kadar burada duruyordu (yalnızca sekmeyi açıyordu, spesifik kaydı
-  // değil) — artık değişiklik talebinin id'si de taşınıyor, ProjeTabFaturaKesilecekler
-  // bununla bağlı procurement_items satırını bulup kendi geçmiş/detay modalını
-  // otomatik açıyor (bkz. initialChangeRequestId/onOpenedChangeRequest). Talep
-  // henüz var olmayan bir kaleme "yeni malzeme" ekliyorsa (procurement_item_id
-  // null) açılacak bir kayıt yok — bu durumda hâlâ yalnızca sekmeye gidilir, bu
-  // kalıcı bir sınırlama (Bekleyen Değişiklikler paneli zaten sayfanın en üstünde).
-  // Proje adı bildirimde
-  // yok — ProjeDetay zaten kendi projesini RPC'den çekiyor, header'daki kısa süreli
-  // başlık için burada ayrıca hızlıca çekilir.
-  function goToProjectTab(id, tab, reportId = null, changeRequestId = null) {
+  // Projenin istenen sekmesini açar; reportId verilirse Günlük Raporlar o raporun gününde açılır.
+  function goToProjectTab(id, tab, reportId = null) {
     setInitialReportId(reportId)
-    setInitialChangeRequestId(changeRequestId)
     navigate(`/dashboard/projeler/${id}/${tab}`)
   }
 
@@ -265,8 +257,7 @@ export default function Dashboard() {
     const allowed = navigation?.tabs
     if (allowed && !allowed.includes(tab)) return
     if (role === 'santiye_sefi' && tab === 'daily-report') {
-      setEditReportId(null)
-      setShowReportModal(true)
+      openReportModal(null)
       return
     }
     // "Projeler" sekmesine geri dönüldüğünde en son bakılan projenin detayında
@@ -284,10 +275,18 @@ export default function Dashboard() {
     navigate(`/dashboard/${tab}${query}`)
   }
 
-  function openReportModal(id = null) {
+  function openReportModal(id = null, day = null) {
     setEditReportId(id)
+    setNewReportDay(day)
     setShowReportModal(true)
   }
+
+  // Rapor formu yalnızca pencere olarak açılır; adresle gelen şefe boş sayfa yerine formu göster.
+  useEffect(() => {
+    if (activeTab !== 'daily-report' || role !== 'santiye_sefi') return
+    navigate('/dashboard/rapor-listesi', { replace: true })
+    openReportModal(null)
+  }, [activeTab, role, navigate])
 
   function closeReportModal() {
     setEditReportId(null)
@@ -378,6 +377,7 @@ export default function Dashboard() {
     )
   }
 
+  const displayName = profile?.full_name || user?.email?.split('@')[0] || 'Kullanıcı'
   const showingDetail = activeTab === 'projeler' && showProjectDetail
   // "Bekleyenler" yalnızca muhasebe için anlamlı (bu sekmede yalnızca fatura
   // kesilmeyi bekleyen talepleri görür) — diğer rollerde tam satın alma
@@ -421,7 +421,7 @@ export default function Dashboard() {
               onOpenReport={goToReport}
               onGoToRequest={goToRequest}
               onGoToInvoice={goToInvoice}
-              onGoToMalzemeListesi={(projectId, changeRequestId) => goToProjectTab(projectId, 'malzeme-listesi', null, changeRequestId)}
+              onGoToMalzemeListesi={projectId => goToProjectTab(projectId, 'satin-alma')}
               onViewAll={() => handleTabChange('bildirimler')}
             />
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }} className="desk-only">
@@ -431,11 +431,11 @@ export default function Dashboard() {
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 color: '#fff', fontWeight: 700, fontSize: 13, flexShrink: 0,
               }}>
-                {getHeaderInitials(user?.email?.split('@')[0] || 'U')}
+                {getHeaderInitials(displayName)}
               </div>
               <div style={{ lineHeight: 1.25 }}>
                 <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--color-text)', whiteSpace: 'nowrap' }}>
-                  {user?.email?.split('@')[0] || 'Kullanıcı'}
+                  {displayName}
                 </p>
                 <p style={{ margin: 0, fontSize: 12, color: 'var(--color-muted)', whiteSpace: 'nowrap' }}>
                   {roleLabel || '—'}
@@ -452,16 +452,23 @@ export default function Dashboard() {
         <Suspense fallback={<div style={{ padding: 24, color: 'var(--color-muted)', fontSize: 13 }}>Yükleniyor…</div>}>
         {/* Register uyarı kartları Kayıtlar menüden gizlendiği için Genel Bakış'ta gösterilmiyor (18.12.2026).
             Geri almak için: {activeTab === 'genel' && <RegisterAlertCards onNavigate={handleTabChange} />} */}
-        {activeTab === 'genel' && role !== 'muhasebe' && <BugunYapilacaklar onNewReport={() => openReportModal(null)} onOpenProjectTab={goToProjectTab} onNavigate={handleTabChange} scopeProjectId={scopeProjectId} />}
-        {activeTab === 'rapor-listesi' && role === 'santiye_sefi' && (
-          <DailyReportList
-            key={reportViewKey}
-            onNewReport={() => openReportModal(null)}
-            onEditReport={(id) => openReportModal(id)}
-          />
+        {activeTab === 'genel' && role !== 'muhasebe' && <GenelBakis onNavigate={handleTabChange} onOpenProject={goToProjectTab} onNewReport={() => openReportModal(null)} />}
+        {activeTab === 'rapor-listesi' && (
+          <ProjeSecici fixedProjectId={role === 'santiye_sefi' ? projectId : null}>
+            {id => (
+              <GunlukRaporlar
+                key={`${id}-${reportViewKey}`}
+                projectId={id}
+                onNewReport={role === 'santiye_sefi' ? day => openReportModal(null, day) : undefined}
+                onEditReport={role === 'santiye_sefi' ? openReportModal : undefined}
+              />
+            )}
+          </ProjeSecici>
         )}
-        {activeTab === 'is-plani'     && role === 'santiye_sefi' && (
-          <TabIsPlan projectId={projectId} siteChiefView />
+        {activeTab === 'is-plani' && (
+          <ProjeSecici fixedProjectId={role === 'santiye_sefi' ? projectId : null}>
+            {(id, picker) => <TabIsPlan key={id} projectId={id} picker={picker} />}
+          </ProjeSecici>
         )}
         {activeTab === 'bildirimler'  && (
           <TabBildirimler
@@ -469,26 +476,19 @@ export default function Dashboard() {
             onOpenReport={goToReport}
             onGoToRequest={goToRequest}
             onGoToInvoice={goToInvoice}
-            onGoToMalzemeListesi={(projectId, changeRequestId) => goToProjectTab(projectId, 'malzeme-listesi', null, changeRequestId)}
+            onGoToMalzemeListesi={projectId => goToProjectTab(projectId, 'satin-alma')}
           />
         )}
-        {/* proje_yoneticisi 2026-07-21'de admin gibi aggregate (scopeProjectId=null → "Tüm
-            Projeler") moda geçti — TabGenel/ProjectListView zaten null'ı destekliyor (diğer
-            kısıtsız roller de böyle kullanıyor), bu yüzden girişte artık proje seçim ekranı
-            YOK. */}
         {activeTab === 'genel'        && role === 'muhasebe' && <MuhasebeGenelOzet onNavigate={handleTabChange} />}
         {activeTab === 'projeler'     && !showProjectDetail && <TabProjeler onSelectProject={handleSelectProject} />}
         {activeTab === 'projeler'     && showProjectDetail  && (
           <ProjeDetay
             projectId={selectedProjectId}
-            projectName={selectedProjectName}
             onBack={() => navigate('/dashboard/projeler')}
             initialTab={initialProjectTab}
-            onTabChange={(tab) => navigate(`/dashboard/projeler/${selectedProjectId}/${tab}`, { replace: true })}
+            onTabChange={(tab, query = '') => navigate(`/dashboard/projeler/${selectedProjectId}/${tab}${query}`, { replace: true })}
             initialReportId={initialReportId}
             onOpenedReport={() => setInitialReportId(null)}
-            initialChangeRequestId={initialChangeRequestId}
-            onOpenedChangeRequest={() => setInitialChangeRequestId(null)}
             openRequestId={openRequestId}
             onOpenedRequest={() => setOpenRequestId(null)}
             onSelectedRequestChange={(id) => syncEntityParam('talep', id)}
@@ -500,14 +500,13 @@ export default function Dashboard() {
             onSelectedTicketChange={(id) => syncEntityParam('ticket', id)}
           />
         )}
-        {activeTab === 'satin-alma'   && role === 'santiye_sefi' && (
-          <ProjeTabSatinAlma projectId={projectId} siteChiefView openRequestId={openRequestId} onOpenedRequest={() => setOpenRequestId(null)} onSelectedRequestChange={(id) => syncEntityParam('talep', id)} />
-        )}
-        {activeTab === 'satin-alma'   && role === 'proje_yoneticisi' && (
-          <TabSatinAlma openRequestId={openRequestId} onOpenedRequest={() => setOpenRequestId(null)} onSelectedRequestChange={(id) => syncEntityParam('talep', id)} />
-        )}
-        {activeTab === 'satin-alma'   && role !== 'santiye_sefi' && role !== 'proje_yoneticisi' && (
-          <TabSatinAlma openRequestId={openRequestId} onOpenedRequest={() => setOpenRequestId(null)} onSelectedRequestChange={(id) => syncEntityParam('talep', id)} />
+        {activeTab === 'satin-alma' && (
+          <TabSatinAlma
+            projectId={role === 'santiye_sefi' ? projectId : undefined}
+            openRequestId={openRequestId}
+            onOpenedRequest={() => setOpenRequestId(null)}
+            onSelectedRequestChange={(id) => syncEntityParam('talep', id)}
+          />
         )}
         {activeTab === 'teklif-pazarlik-siparis' && (isAdmin || role === 'proje_yoneticisi') && (
           <TabTeklifPazarlikSiparis />
@@ -530,7 +529,6 @@ export default function Dashboard() {
         )}
         {activeTab === 'tickets'      && (
           <TabTickets
-            selectedDate={selectedDate}
             openTicketId={openTicketId}
             onOpenedTicket={() => setOpenTicketId(null)}
             onSelectedTicketChange={(id) => syncEntityParam('ticket', id)}
@@ -552,11 +550,7 @@ export default function Dashboard() {
 
         {role === 'santiye_sefi' && showReportModal && (
           <div
-            style={{
-              position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.48)',
-              zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center',
-              padding: 18,
-            }}
+            className="daily-report-modal-back"
             onMouseDown={(e) => {
               if (e.target === e.currentTarget) closeReportModal()
             }}
@@ -564,8 +558,8 @@ export default function Dashboard() {
             <div
               className="daily-report-modal-shell"
               style={{
-                width: 'min(1180px, 96vw)', maxHeight: '92vh', overflowY: 'auto',
-                background: '#F8FAFC', borderRadius: 18, boxShadow: '0 24px 80px rgba(15,23,42,.28)',
+                width: 'min(860px, 96vw)', maxHeight: '92vh', overflowY: 'auto',
+                background: '#F8FAFC', borderRadius: 14, boxShadow: '0 24px 80px rgba(15,23,42,.28)',
               }}
               onMouseDown={(e) => e.stopPropagation()}
             >
@@ -574,6 +568,7 @@ export default function Dashboard() {
                   <DailyReportForm
                     className="daily-report-modal-form"
                     reportId={editReportId || undefined}
+                    initialDate={newReportDay || undefined}
                     onBack={closeReportModal}
                     onSaved={handleReportSaved}
                   />

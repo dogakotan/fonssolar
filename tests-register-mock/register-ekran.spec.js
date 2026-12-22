@@ -9,7 +9,7 @@ function assertReadOnly(calls) {
   const leaked = calls.filter(c => c.leaked)
   expect(leaked, 'canlı Supabase adresine istek gitmemeli').toEqual([])
   const writes = calls.filter(c => c.method !== 'GET' && c.method !== 'HEAD' && c.method !== 'OPTIONS'
-    && !/^\/rest\/v1\/rpc\/(get_[a-z_]+)$/.test(c.path || ''))
+    && !/^\/rest\/v1\/rpc\/(get_[a-z_]+|has_purchasing_engineer)$/.test(c.path || ''))
   expect(writes, 'yalnızca okuma (get_* RPC) istekleri').toEqual([])
 }
 

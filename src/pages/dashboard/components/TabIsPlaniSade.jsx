@@ -110,7 +110,7 @@ export default function TabIsPlaniSade({ tasks, project, asOf, canAddProgress = 
     const pct = Math.round(Number(task.progress_pct || 0))
     const st = STATUS[task.status] || { label: task.status || '—', tone: 'muted' }
     return (
-      <div key={task.id} className="isp-row" role="row">
+      <div key={task.id} className="isp-row" role="row" style={{ '--girinti': `${14 + depth * 16}px` }}>
         <div className="isp-name" role="cell" style={{ paddingLeft: 14 + depth * 16 }}>
           <span className="isp-code">{task.task_code}</span>
           <span className="isp-title" title={task.task_name}>{splitTaskName(task.task_name).base || task.task_name}</span>

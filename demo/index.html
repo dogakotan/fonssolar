@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fons Solar Demo</title>
+    <meta name="claude:search" content="Fons Solar GES takip sistemi demosu, örnek veriyle: satın alma, günlük rapor, sorun ve iş planı adımları." />
+    <script>
+      // Demo korumalı bir çerçevede açılır: depolama, kilit ve pencere soruları orada çalışmayabilir.
+      ;(function () {
+        function store() {
+          var m = {}
+          return { getItem: function (k) { return k in m ? m[k] : null }, setItem: function (k, v) { m[k] = String(v) }, removeItem: function (k) { delete m[k] },
+            clear: function () { m = {} }, key: function (i) { return Object.keys(m)[i] || null }, get length() { return Object.keys(m).length } }
+        }
+        ;['localStorage', 'sessionStorage'].forEach(function (k) { Object.defineProperty(window, k, { value: store(), configurable: true }) })
+        try { Object.defineProperty(navigator, 'locks', { value: undefined, configurable: true }) } catch (e) { /* tarayıcı izin vermedi */ }
+        window.demoToast = function (text) { window.dispatchEvent(new CustomEvent('demo-toast', { detail: text })) }
+        window.confirm = function () { return true }
+        window.alert = function (text) { window.demoToast(text) }
+        // Canlı bağlantı yok: WebSocket hiç açılmaz.
+        window.WebSocket = function () { this.readyState = 0; this.close = this.send = this.addEventListener = this.removeEventListener = function () {} }
+        var click = HTMLAnchorElement.prototype.click
+        HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download')) window.demoToast('Demoda dosya indirilmez. Gerçek sistemde bu düğme dosyayı indirir.'); else click.call(this) }
+        document.addEventListener('click', function (e) {
+          var a = e.target.closest && e.target.closest('a[download]')
+          if (a) { e.preventDefault(); window.demoToast('Demoda dosya indirilmez. Gerçek sistemde bu düğme dosyayı indirir.') }
+        }, true)
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="demo"></div>
+    <script type="module" src="./main.jsx"></script>
+  </body>
+</html>

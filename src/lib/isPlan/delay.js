@@ -11,7 +11,7 @@ export function isClosed(task) {
 // Plan bitişi asOf'tan önce ve görev kapanmamışsa gecikmiş. Plan bitişi asOf günü olan görev gecikmiş değil.
 export function isTaskLate(task, asOf = todayKey()) {
   const end = toKey(task?.planned_end)
-  if (!end || isClosed(task)) return false
+  if (!end || isClosed(task) || Number(task.progress_pct || 0) >= 100) return false
   return end < asOf
 }
 

@@ -1,0 +1,51 @@
+/* Uygulama solda kendi sahnesinde durur; transform, sabit konumlu pencereleri sahnenin içinde tutar. */
+#demo { height: 100%; display: flex; background: #1D2B3A; }
+.dm-stage { flex: 1; min-width: 0; height: 100vh; transform: translateZ(0); background: #fff; overflow: hidden; }
+.dm-stage > #root { height: 100%; overflow: auto; }
+.dm-panel { width: 304px; flex: none; height: 100vh; color: #E6EBF1; font-size: 14px; line-height: 1.45; }
+.dm-scroll { height: 100%; overflow-y: auto; padding: 20px 18px 28px; box-sizing: border-box; }
+.dm-handle { display: none; }
+.dm-panel button { font-family: inherit; font-size: 14px; cursor: pointer; }
+.dm-panel button:focus-visible { outline: 2px solid #FFC24B; outline-offset: 2px; }
+.dm-head h1 { margin: 0; font-size: 18px; font-weight: 600; color: #fff; }
+.dm-head p, .dm-intro { margin: 6px 0 0; color: #B6C2CF; }
+.dm-panel h2 { margin: 22px 0 8px; font-size: 14px; font-weight: 600; color: #fff; }
+.dm-roles { display: grid; gap: 4px; }
+.dm-roles { gap: 2px; }
+.dm-roles button { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; text-align: left; padding: 7px 12px; border: 0; border-radius: 8px; background: transparent; color: #E6EBF1; }
+.dm-roles button:hover { background: #283A4D; }
+.dm-roles button[aria-pressed='true'] { background: #fff; color: #1D2B3A; }
+.dm-roles b, .dm-steps b { font-weight: 600; }
+.dm-panel small { font-size: 13px; color: #B6C2CF; }
+.dm-roles button[aria-pressed='true'] small { color: #4A5A6A; }
+.dm-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.dm-tabs button { min-height: 34px; padding: 0 12px; border: 1px solid #4B5F74; border-radius: 17px; background: transparent; color: #E6EBF1; }
+.dm-tabs button[aria-pressed='true'] { background: #FFC24B; border-color: #FFC24B; color: #1D2B3A; font-weight: 600; }
+.dm-steps { list-style: none; margin: 14px 0 18px; padding: 0; display: grid; gap: 4px; }
+.dm-steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 8px; border-radius: 8px; }
+.dm-steps li > div { display: grid; gap: 2px; justify-items: start; }
+.dm-steps li.now { background: #283A4D; }
+.dm-steps p { margin: 2px 0 8px; color: #D3DBE4; }
+.dm-no { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #4B5F74; box-sizing: border-box; display: grid; place-items: center; font-size: 13px; }
+.dm-steps .now .dm-no { background: #FFC24B; border-color: #FFC24B; color: #1D2B3A; font-weight: 600; }
+.dm-steps .done .dm-no { background: #2E7D5B; border-color: #2E7D5B; color: #fff; }
+.dm-act { display: flex; flex-wrap: wrap; gap: 8px; }
+.dm-act button { min-height: 38px; padding: 0 12px; border-radius: 6px; border: 1px solid #6B7F94; background: transparent; color: #fff; }
+.dm-act .main { background: #FFC24B; border-color: #FFC24B; color: #1D2B3A; font-weight: 600; }
+.dm-panel .dm-link { border: 0; background: none; padding: 0; color: #B6C2CF; text-decoration: underline; font-size: 13px; }
+.dm-end { margin: 0 0 16px; color: #fff; }
+.dm-toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px 16px; border-radius: 8px; background: #1D2B3A; color: #fff; font-size: 14px; z-index: 5000; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
+
+@media (max-width: 1023px) {
+  #demo { display: block; }
+  .dm-stage { height: calc(100dvh - 60px); }
+  .dm-panel { position: fixed; left: 0; right: 0; bottom: 0; width: auto; height: auto; background: #1D2B3A; z-index: 4000; }
+  .dm-handle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; height: 60px; padding: 0 16px; border: 0; background: none; color: #fff; text-align: left; }
+  .dm-handle > span:first-child { display: grid; min-width: 0; }
+  .dm-handle small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dm-more { flex: none; padding: 8px 12px; border-radius: 6px; background: #FFC24B; color: #1D2B3A; font-weight: 600; }
+  .dm-scroll { display: none; }
+  .dm-panel.open .dm-scroll { display: block; height: calc(82dvh - 60px); }
+  .dm-tabs button { min-height: 40px; }
+  .dm-act button { min-height: 44px; }
+}

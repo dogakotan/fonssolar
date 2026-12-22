@@ -103,16 +103,16 @@ test('durum süzgeci', () => {
   assert.equal(filterByStatus(rows, '').length, 3)
 })
 
-test('sade menü: 7 görünür öğe, Kayıtlar gizli, bildirimler menüde yok', () => {
-  assert.equal(MENU_GROUPS.filter(g => !g.hidden).length, 7)
+test('sade menü: 8 görünür grup, bir rol en fazla 7 tanesini görür, Kayıtlar gizli, bildirimler menüde yok', () => {
+  assert.equal(MENU_GROUPS.filter(g => !g.hidden).length, 8)
   const placed = MENU_GROUPS.flatMap(g => g.pages)
   assert.equal(new Set(placed).size, placed.length, 'bir sayfa tek grupta')
   for (const k of Object.keys(REGISTER_MENU_ITEMS)) assert.equal(menuGroupOf(k).key, 'kayitlar', k)
   const admin = ['genel', 'projeler', 'register-rfi', 'register-claim', 'satin-alma', 'teklif-pazarlik-siparis',
     'finans', 'tickets', 'bildirimler', 'register', 'proje-ekle', 'kullanicilar', 'bilinmeyen']
   assert.deepEqual(buildMenu(admin).map(g => [g.key, g.pages]), [
-    ['genel', ['genel']], ['projeler', ['projeler']], ['satin-alma', ['satin-alma', 'teklif-pazarlik-siparis']],
-    ['finans', ['finans']], ['tickets', ['tickets']],
+    ['genel', ['genel']], ['satin-alma', ['satin-alma']], ['tickets', ['tickets']],
+    ['projeler', ['projeler']], ['finans', ['finans']],
     ['yonetim', ['proje-ekle', 'kullanicilar']], ['bilinmeyen', ['bilinmeyen']],
   ])
   assert.deepEqual(buildMenu(['genel', 'finans', 'odemeler', 'satin-alma', 'bildirimler']).map(g => [g.key, g.pages]), [

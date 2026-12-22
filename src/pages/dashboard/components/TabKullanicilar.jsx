@@ -3,7 +3,7 @@ import { supabase } from '../../../lib/supabase'
 import { useAuth } from '../../../context/AuthContext'
 import { getProjects } from '../../../api'
 
-const SIRKET_GENELI = ['admin', 'muhasebe', 'proje_yoneticisi']
+const SIRKET_GENELI = ['admin', 'proje_yoneticisi', 'satin_alma_muhendisi', 'tasarim_muhendisi', 'muhasebe']
 
 const PROJE_BAZLI = [
   'santiye_sefi',
@@ -17,7 +17,9 @@ const PROJE_BAZLI_SECENEK = [
 const ROL_ETIKET = {
   admin:                       'Yönetici',
   muhasebe:                    'Muhasebe',
-  proje_yoneticisi:            'Proje Yöneticisi',
+  proje_yoneticisi:            'Proje Müdürü',
+  satin_alma_muhendisi:        'Satın Alma Mühendisi',
+  tasarim_muhendisi:           'Tasarım Mühendisi',
   santiye_sefi:                'Şantiye Şefi',
   muhendis:                    'Mühendis',
   koordinator:                 'Koordinatör',
@@ -41,6 +43,8 @@ const ROL_RENK = {
   admin:                       { bg: '#FEE2E2', color: '#991B1B' },
   muhasebe:                    { bg: '#FEF3C7', color: '#92400E' },
   proje_yoneticisi:            { bg: '#FCE7F3', color: '#9D174D' },
+  satin_alma_muhendisi:        { bg: '#E0F2FE', color: '#075985' },
+  tasarim_muhendisi:           { bg: '#EDE9FE', color: '#5B21B6' },
   santiye_sefi:                { bg: '#D1FAE5', color: '#065F46' },
   muhendis:                    { bg: '#EFF6FF', color: '#185FA5' },
   koordinator:                 { bg: '#F5F3FF', color: '#5B21B6' },
@@ -437,17 +441,11 @@ export default function TabKullanicilar() {
   })
 
   const KPI = [
-    { label: 'Toplam Kullanıcı', value: users.length,                                             color: '#185FA5' },
-    { label: 'Yönetici',         value: users.filter(u => u.role_key === 'admin').length,          color: '#991B1B' },
-    { label: 'Şirket Geneli',    value: users.filter(u => SIRKET_GENELI.includes(u.role_key)).length, color: '#92400E' },
-    { label: 'Proje Bazlı',      value: users.filter(u => PROJE_BAZLI.includes(u.role_key)).length,  color: '#065F46' },
+    { label: 'Toplam Kullanıcı', value: users.length },
+    { label: 'Yönetici',         value: users.filter(u => u.role_key === 'admin').length },
+    { label: 'Şirket Geneli',    value: users.filter(u => SIRKET_GENELI.includes(u.role_key)).length },
+    { label: 'Proje Bazlı',      value: users.filter(u => PROJE_BAZLI.includes(u.role_key)).length },
   ]
-
-  const BTN = (bg, color) => ({
-    background: bg, color, border: 'none', borderRadius: 6,
-    padding: '5px 12px', fontSize: 12, fontWeight: 500,
-    cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
-  })
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -455,9 +453,9 @@ export default function TabKullanicilar() {
       {/* KPI Kartları */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 14 }}>
         {KPI.map(k => (
-          <div key={k.label} style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: '18px 20px' }}>
-            <p style={{ fontSize: 11, fontWeight: 500, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.5px', margin: '0 0 8px' }}>{k.label}</p>
-            <p style={{ fontSize: 28, fontWeight: 700, color: k.color, margin: 0 }}>{k.value}</p>
+          <div key={k.label} style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: '14px 20px' }}>
+            <p style={{ fontSize: 13, color: '#64748B', margin: '0 0 4px' }}>{k.label}</p>
+            <p style={{ fontSize: 22, fontWeight: 600, color: '#0F172A', margin: 0 }}>{k.value}</p>
           </div>
         ))}
       </div>
@@ -466,18 +464,19 @@ export default function TabKullanicilar() {
       <div style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, overflow: 'hidden' }}>
 
         {/* Toolbar */}
-        <div style={{ padding: '14px 20px', borderBottom: '1px solid #E5E7EB', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div className="sd-bar" style={{ margin: 0, padding: '14px 20px', borderBottom: '1px solid #E5E7EB' }}>
           <input
             type="search"
             placeholder="Ad veya e-posta ara…"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            style={{ flex: 1, minWidth: 160, border: '1px solid #E5E7EB', borderRadius: 8, padding: '8px 12px', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
+            className="sd-input"
+            style={{ flex: '1 1 200px', width: 'auto' }}
           />
           <select
             value={rolFilter}
             onChange={e => setRolFilter(e.target.value)}
-            style={{ border: '1px solid #E5E7EB', borderRadius: 8, padding: '8px 12px', fontSize: 13, color: '#374151', cursor: 'pointer', fontFamily: 'inherit', background: '#fff' }}
+            className="sd-input auto"
           >
             <option value="hepsi">Tüm Roller</option>
             <optgroup label="Şirket Geneli">
@@ -490,7 +489,7 @@ export default function TabKullanicilar() {
           <select
             value={projeFilter}
             onChange={e => setProjeFilter(e.target.value)}
-            style={{ border: '1px solid #E5E7EB', borderRadius: 8, padding: '8px 12px', fontSize: 13, color: '#374151', cursor: 'pointer', fontFamily: 'inherit', background: '#fff' }}
+            className="sd-input auto"
           >
             <option value="hepsi">Tüm Projeler</option>
             {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -498,7 +497,7 @@ export default function TabKullanicilar() {
           {canCreate && (
             <button
               onClick={() => { setEditUser(null); setModal('kullanici') }}
-              style={{ background: '#185FA5', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}
+              className="sd-btn primary"
             >
               + Kullanıcı Ekle
             </button>
@@ -516,12 +515,9 @@ export default function TabKullanicilar() {
           const projAdi = u.project_id ? projMap[u.project_id] : null
 
           return (
-            <div key={u.id} style={{
-              display: 'flex', alignItems: 'center', gap: 12,
-              padding: '10px 20px', borderBottom: '1px solid #F3F4F6', flexWrap: 'wrap', position: 'relative',
-            }}>
+            <div key={u.id} className="kul-satir">
               {/* Avatar + İsim + Mail */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 200px', minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                 <div style={{
                   width: 36, height: 36, borderRadius: '50%',
                   background: renk.bg, color: renk.color,
@@ -542,7 +538,7 @@ export default function TabKullanicilar() {
               </div>
 
               {/* Rol + Proje Rozetleri */}
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center', justifyContent: 'center', position: 'absolute', left: '50%', transform: 'translateX(-50%)', maxWidth: '36%', textAlign: 'center', flexWrap: 'wrap' }}>
+              <div className="kul-rol">
                 <span style={{ color: '#64748B', fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap' }}>
                   {getRolEtiket(u.role_key)}
                 </span>
@@ -561,14 +557,14 @@ export default function TabKullanicilar() {
               {/* İşlem Butonları — yalnızca admin; diğer roller (proje_yoneticisi dahil) salt-okunur görür */}
               {isAdmin && (
                 <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
-                  <button onClick={() => { setEditUser(u); setModal('kullanici') }} style={BTN('#EFF6FF', '#185FA5')}>
+                  <button onClick={() => { setEditUser(u); setModal('kullanici') }} type="button" className="sd-btn small">
                     Düzenle
                   </button>
-                  <button onClick={() => setResetUser(u)} style={BTN('#FEF3C7', '#92400E')}>
+                  <button onClick={() => setResetUser(u)} type="button" className="sd-btn small">
                     Şifre
                   </button>
                   {!isMe && (
-                    <button onClick={() => setSilUser(u)} style={BTN('#FEE2E2', '#991B1B')}>
+                    <button onClick={() => setSilUser(u)} type="button" className="sd-btn small danger">
                       Sil
                     </button>
                   )}

@@ -21,7 +21,8 @@ const CATEGORY_LABELS = {
 
 const inputStyle = {
   width: 110,
-  padding: '0.5rem 0.65rem',
+  height: 38,
+  padding: '0 11px',
   border: '1px solid #cbd5e1',
   borderRadius: 6,
   fontSize: 13,

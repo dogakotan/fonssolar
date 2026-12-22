@@ -18,7 +18,7 @@ const POLL_MS = 60000
 // filter: { column, value } verilirse (örn. tek-proje ekranları için
 // project_id=eq.<id>) sunucu tarafında ek daraltma yapılır — RLS zaten koruma
 // sağlıyor, bu yalnızca gürültüyü azaltan bir optimizasyon.
-export function useRealtimeRefresh(tables, refetch, { enabled = true, filter } = {}) {
+export function useRealtimeRefresh(tables, refetch, { enabled = true, filter, name = '' } = {}) {
   const refetchRef = useRef(refetch)
   refetchRef.current = refetch
   const tablesKey = JSON.stringify(tables || [])
@@ -51,7 +51,8 @@ export function useRealtimeRefresh(tables, refetch, { enabled = true, filter } =
     }
 
     const tableNames = list.map(entry => typeof entry === 'string' ? entry : entry.table)
-    const channelName = `rt-${tableNames.join('-')}${filter ? `-${filter.value}` : ''}`
+    // name: aynı anda ekranda duran iki bileşen aynı tabloları dinliyorsa kanal adları çakışmasın.
+    const channelName = `rt-${name}${tableNames.join('-')}${filter ? `-${filter.value}` : ''}`
     let channel = supabase.channel(channelName)
     list.forEach(entry => {
       const table = typeof entry === 'string' ? entry : entry.table
@@ -79,5 +80,5 @@ export function useRealtimeRefresh(tables, refetch, { enabled = true, filter } =
   // tablesKey/filterKey, nesne ve dizi prop'larının kararlı semantik karşılığıdır;
   // ham referansları eklemek her render'da kanalı gereksiz yere yeniden kurar.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tablesKey, filterKey, enabled])
+  }, [tablesKey, filterKey, enabled, name])
 }

@@ -16,8 +16,8 @@ const CAT_OPTS = [
 
 const DEF = { title: '', description: '', severity: 'orta', probability: '3', impact: '3', mitigation: '', status: 'açık', category: 'diger' }
 
-const lbl = { fontSize: 11, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 3, textTransform: 'uppercase', letterSpacing: '.03em' }
-const inp = { padding: '0.45rem 0.625rem', border: '1px solid #e2e8f0', borderRadius: 6, fontSize: 13, color: '#0f172a', background: '#fff', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box', outline: 'none' }
+const lbl = { fontSize: 13, fontWeight: 500, color: '#475569', display: 'block', marginBottom: 4 }
+const inp = { height: 38, padding: '0 11px', border: '1px solid #e2e8f0', borderRadius: 6, fontSize: 14, color: '#0f172a', background: '#fff', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box', outline: 'none' }
 const btnP = { padding: '0.5rem 1.1rem', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }
 const btnS = { padding: '0.5rem 1.1rem', background: 'transparent', color: 'var(--color-muted)', border: '1px solid var(--color-border-md)', borderRadius: 'var(--radius-md)', fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }
 
@@ -80,8 +80,8 @@ export default function Adim4Riskler({ projectId, result, onDone, onBack, onDraf
   return (
     <div className="card">
       <div className="card-header">
-        <h3>Adım 3 — Riskler</h3>
-        <span style={{ fontSize: 12, color: 'var(--color-muted)' }}>Opsiyonel — project_risks</span>
+        <h3>Riskler</h3>
+        <span style={{ fontSize: 12, color: 'var(--color-muted)' }}>Opsiyonel</span>
       </div>
 
       <div style={{ padding: '1rem 1.5rem', maxHeight: '62vh', overflowY: 'auto' }}>
@@ -100,7 +100,7 @@ export default function Adim4Riskler({ projectId, result, onDone, onBack, onDraf
         {rows.map((row, idx) => (
           <div key={row._id} style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: '1rem', marginBottom: '0.75rem', background: '#fafafa' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '.04em' }}>
+              <span style={{ fontSize: 14, fontWeight: 600, color: '#334155' }}>
                 Risk #{idx + 1}
               </span>
               <button onClick={() => del(row._id)} title="Sil" style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 20, lineHeight: 1, padding: '0 4px' }}>×</button>

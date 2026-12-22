@@ -38,8 +38,8 @@ const DEF = {
   unit: '', target_qty: '0', total_progress: '0', tracking: 'durum',
 }
 
-const lbl = { fontSize: 11, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 3, textTransform: 'uppercase', letterSpacing: '.03em' }
-const inp = { padding: '0.45rem 0.625rem', border: '1px solid #e2e8f0', borderRadius: 6, fontSize: 13, color: '#0f172a', background: '#fff', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box', outline: 'none' }
+const lbl = { fontSize: 13, fontWeight: 500, color: '#475569', display: 'block', marginBottom: 4 }
+const inp = { height: 38, padding: '0 11px', border: '1px solid #e2e8f0', borderRadius: 6, fontSize: 14, color: '#0f172a', background: '#fff', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box', outline: 'none' }
 const btnP = { padding: '0.5rem 1.1rem', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }
 const btnS = { padding: '0.5rem 1.1rem', background: 'transparent', color: 'var(--color-muted)', border: '1px solid var(--color-border-md)', borderRadius: 'var(--radius-md)', fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }
 
@@ -183,12 +183,12 @@ export default function Adim2IsKalemleri({ projectId, result, onDone, onBack, on
   return (
     <div className="card">
       <div className="card-header">
-        <h3>Adım 2 — İş Kalemleri</h3>
+        <h3>İş Kalemleri</h3>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <button
             type="button"
             onClick={() => downloadProjectTemplate()}
-            style={{ ...btnS, fontSize: 12, padding: '0.35rem 0.75rem', color: '#0ea5e9', borderColor: '#0ea5e9' }}
+            className="sd-btn"
           >
             Şablon İndir
           </button>
@@ -196,7 +196,7 @@ export default function Adim2IsKalemleri({ projectId, result, onDone, onBack, on
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={importing || blocked}
-            style={{ ...btnP, fontSize: 12, padding: '0.35rem 0.75rem', background: (importing || blocked) ? '#94a3b8' : '#16a34a', cursor: blocked ? 'not-allowed' : 'pointer' }}
+            className="sd-btn primary"
           >
             {importing ? 'Yükleniyor…' : 'Excel\'den İçe Aktar'}
           </button>
@@ -246,7 +246,7 @@ export default function Adim2IsKalemleri({ projectId, result, onDone, onBack, on
         {rows.slice(0, visibleRows).map((row, idx) => (
           <div key={row._id} style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: '1rem', marginBottom: '0.75rem', background: '#fafafa' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '.04em' }}>
+              <span style={{ fontSize: 14, fontWeight: 600, color: '#334155' }}>
                 Görev #{idx + 1}
               </span>
               <button onClick={() => del(row._id)} title="Sil" style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 20, lineHeight: 1, padding: '0 4px' }}>×</button>

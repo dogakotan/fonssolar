@@ -1,16 +1,37 @@
-// tickets.status/category rozet haritaları — önceden TicketDetayModal.jsx ve TicketListesi.jsx'te
-// birebir aynı içerikle iki ayrı kopya olarak tutuluyordu (ticketSeverity.js'teki severity
-// tekilleştirmesiyle aynı desen).
+// Sorun (tickets) etiketleri tek yerde: durum, cins, okunur numara. Ekranda "ticket" kelimesi geçmez.
 export const STATUS_META = {
-  'gönderildi':   { bg: '#DBEAFE', color: '#1D4ED8', label: 'Açık' },
-  'açık':         { bg: '#DBEAFE', color: '#1D4ED8', label: 'Açık' },
-  'işlemde':      { bg: '#E5E7EB', color: '#6B7280', label: 'İşlemde' },
-  'kapatıldı':    { bg: '#D1FAE5', color: '#065F46', label: 'Kapatıldı' },
-  'iptal_edildi': { bg: '#F3F4F6', color: '#9CA3AF', label: 'İptal Edildi' },
+  'gönderildi':   { tag: 'blue',  color: '#185FA5', label: 'Yeni' },
+  'açık':         { tag: 'blue',  color: '#185FA5', label: 'Yeni' },
+  'işlemde':      { tag: 'amber', color: '#92400E', label: 'İşlemde' },
+  'kapatıldı':    { tag: 'green', color: '#166534', label: 'Çözüldü' },
+  'iptal_edildi': { tag: '',      color: '#64748B', label: 'İptal' },
+}
+export const CATEGORY_META = {
+  genel:    { label: 'Genel' },
+  elektrik: { label: 'Elektrik' },
+  mekanik:  { label: 'Mekanik' },
+}
+export const NEW_STATUSES = ['gönderildi', 'açık']
+export const isOpenTicket = t => ['gönderildi', 'açık', 'işlemde'].includes(t.status)
+
+// Herkesin telefonda söyleyebileceği numara: SRN-014 (NCR). NCR: uygunsuzluk raporu, sahada bilinen adı.
+export const ticketNo = t => (t?.ticket_no ? `SRN-${String(t.ticket_no).padStart(3, '0')} (NCR)` : '')
+
+// Eski kayıtlarda konu, açıklamanın ilk 60 harfidir; cümle ortasında kesildiyse belli edilir.
+export function ticketTitle(t) {
+  const title = (t?.title || '').trim()
+  const text = (t?.description || '').trim()
+  if (!title) return text.slice(0, 80) || 'Sorun'
+  return text.length > title.length && text.startsWith(title) && title.length >= 58 ? `${title}…` : title
 }
 
-export const CATEGORY_META = {
-  'genel':    { bg: '#F3F4F6', color: '#6B7280', label: 'Genel' },
-  'elektrik': { bg: '#EFF6FF', color: '#185FA5', label: 'Elektrik' },
-  'mekanik':  { bg: '#F5F3FF', color: '#7C3AED', label: 'Mekanik' },
+export function openDays(t) {
+  return Math.max(0, Math.floor((Date.now() - new Date(t.created_at).getTime()) / 86400000))
+}
+
+// Sıra bu kişide mi: sorumlu atanmışsa sorumluda, atanmamış yeni sorunda müdür ve yöneticide.
+export function isMyTicket(t, userId, canManage) {
+  if (!isOpenTicket(t)) return false
+  if (t.assigned_to) return t.assigned_to === userId
+  return canManage
 }

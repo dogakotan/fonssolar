@@ -54,7 +54,7 @@ export function InlineMilestoneStatus({ task, onSaved }) {
         disabled={saving}
         style={{
           border: '1px solid var(--color-border-md)', borderRadius: 6,
-          padding: '3px 5px', font: 'inherit', fontSize: 10.5, fontWeight: 600,
+          padding: '0 8px', height: 32, font: 'inherit', fontSize: 13, fontWeight: 500,
           color: 'var(--color-text)', background: '#fff', cursor: saving ? 'wait' : 'pointer',
         }}
       >

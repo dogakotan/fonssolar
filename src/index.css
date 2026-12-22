@@ -9,6 +9,21 @@ html, body, #root {
   overflow-x: hidden;
 }
 
+/* ── Seçim kutusu: tarayıcının kenara yapışan oku yerine kendi okumuz ──
+   !important: ekranlardaki satır içi padding/background kısaltmaları oku silmesin. */
+:where(select) { background-color:#fff; }
+select:not([multiple]) {
+  appearance:none; -webkit-appearance:none; cursor:pointer; text-overflow:ellipsis;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%2364748B' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") !important;
+  background-repeat:no-repeat !important; background-position:right 11px center !important; background-size:12px !important;
+  padding-right:32px !important;
+}
+select:disabled { cursor:default; opacity:.65; }
+
+/* ── Dosya seçme alanı ── */
+input[type="file"] { font-family:inherit; }
+input[type="file"]::file-selector-button { margin-right:10px; border:1px solid #CBD5E1; border-radius:6px; background:#F8FAFC; padding:4px 10px; font:inherit; color:#0F172A; cursor:pointer; }
+
 /* ── Scrollbar ── */
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: #f1f5f9; }

@@ -7,13 +7,13 @@ const PROJECT_CODE_RE = /^[A-Z][A-Z0-9]{1,4}$/
 
 const F = {
   label:        { fontSize: 13, fontWeight: 600, color: 'var(--color-text-sub)', marginBottom: 3, display: 'block' },
-  input:        { padding: '0.5rem 0.75rem', border: '1px solid var(--color-border-md)', borderRadius: 'var(--radius-md)', fontSize: 14, color: 'var(--color-text)', background: 'var(--color-surface)', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box', outline: 'none' },
-  inputRo:      { padding: '0.5rem 0.75rem', border: '1px solid var(--color-border-md)', borderRadius: 'var(--radius-md)', fontSize: 14, color: 'var(--color-muted)', background: '#f8fafc', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box', outline: 'none' },
+  input:        { height: 38, padding: '0 11px', border: '1px solid var(--color-border-md)', borderRadius: 'var(--radius-md)', fontSize: 14, color: 'var(--color-text)', background: 'var(--color-surface)', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box', outline: 'none' },
+  inputRo:      { height: 38, padding: '0 11px', border: '1px solid var(--color-border-md)', borderRadius: 'var(--radius-md)', fontSize: 14, color: 'var(--color-muted)', background: '#f8fafc', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box', outline: 'none' },
   hint:         { fontSize: 11, color: 'var(--color-muted)', marginTop: 2 },
   group:        { display: 'flex', flexDirection: 'column', gap: '0.3rem' },
   btnPrimary:   { padding: '0.5rem 1.25rem', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' },
   btnSecondary: { padding: '0.5rem 1.25rem', background: 'transparent', color: 'var(--color-muted)', border: '1px solid var(--color-border-md)', borderRadius: 'var(--radius-md)', fontSize: 14, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' },
-  secTitle:     { fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '.05em', margin: '0 0 0.75rem' },
+  secTitle:     { fontSize: 14, fontWeight: 600, color: '#334155', margin: '0 0 0.75rem' },
 }
 
 export default function Adim1ProjeBilgileri({
@@ -99,7 +99,7 @@ export default function Adim1ProjeBilgileri({
   return (
     <div className="card">
       <div className="card-header">
-        <h3>Adım 1 — Proje Bilgileri</h3>
+        <h3>Proje Bilgileri</h3>
         <span style={{ fontSize: 12, color: 'var(--color-muted)' }}>
           {mode === 'edit' ? 'Zorunlu adım — projects tablosu' : 'Zorunlu adım'}
         </span>
@@ -162,7 +162,7 @@ export default function Adim1ProjeBilgileri({
                       type="button"
                       onClick={() => setForm(f => ({ ...f, project_type: opt.v }))}
                       style={{
-                        flex: 1, padding: '0.6rem 1rem',
+                        flex: 1, height: 38, padding: '0 1rem',
                         border: `1.5px solid ${active ? 'var(--color-primary)' : 'var(--color-border-md)'}`,
                         borderRadius: 'var(--radius-md)',
                         background: active ? '#eff6ff' : 'var(--color-surface)',

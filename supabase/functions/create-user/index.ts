@@ -7,7 +7,7 @@ const corsHeaders = {
 }
 
 const ALLOWED_CREATOR_ROLES = ['admin', 'proje_yoneticisi']
-const COMPANY_ROLES = ['admin', 'muhasebe', 'proje_yoneticisi']
+const COMPANY_ROLES = ['admin', 'muhasebe', 'proje_yoneticisi', 'satin_alma_muhendisi', 'tasarim_muhendisi']
 const PROJECT_ROLES = ['santiye_sefi']
 
 function json(body: Record<string, unknown>, status: number) {
