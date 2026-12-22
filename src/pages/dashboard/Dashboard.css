@@ -130,7 +130,7 @@
 }
 
 /* ── Main ── */
-.dash-main { flex: 1; min-width: 0; overflow-y: scroll; overflow-x: hidden; padding: 0; display: flex; flex-direction: column; }
+.dash-main { flex: 1; min-width: 0; overflow-x: hidden; padding: 0; display: flex; flex-direction: column; }
 /* Alt boşluk sağ-alt köşedeki sabit (viewport'a göre fixed, sayfa akışından
    bağımsız) aksiyon butonuyla çakışmayı önlemek için var — 6rem gereğinden
    fazlaydı, sayfaların çoğunda tek başına gereksiz scroll'a yol açıyordu. */
@@ -343,9 +343,9 @@
 }
 .menu-toggle:hover { background: var(--color-border); }
 .sidebar-backdrop { display: none; }
-/* Kaydırma çubuğu hep yer tutar; yoksa uzun ve kısa sayfa arasında üst çubuk sağa sola oynar. */
-.dash-main::-webkit-scrollbar-track { background: transparent; }
-@media (max-width: 768px) { .dash-main { overflow-y: auto; } }
+/* Sayfayı #root kaydırır. Çubuğu hep yer tutar; yoksa uzun ve kısa sayfa arasında üst çubuk sağa sola oynar. */
+@media (min-width: 769px) { #root:has(.dashboard) { overflow-y: scroll; } }
+@media (max-width: 768px) { #root::-webkit-scrollbar { display: none; } }
 
 /* Proje sihirbazı: solda adımlar, sağda form; dar ekranda alt alta */
 .sihirbaz { display: flex; gap: 1.5rem; align-items: flex-start; }
