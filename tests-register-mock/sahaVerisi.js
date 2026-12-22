@@ -15,7 +15,7 @@ const DY = { project_id: 'kurgu-diyarbakir', project_name: 'Kurgu Diyarbakır GE
 const item = (n, name, quantity, unit, o = {}) => ({ id: `11111111-0000-4000-8000-0000000000${pad(n)}`, item_no: (n % 10) || 10, name, quantity, unit, approval_status: 'bekliyor', approved_quantity: null, decision_note: null, unit_price: null, currency: 'TRY', vat_rate: 20, order_no: null, received_at: null, spec: null, usage_area: null, ...o })
 const ok = { approval_status: 'onaylandi' }
 const req = (n, no, title, base, o) => ({ id: `22222222-0000-4000-8000-0000000000${pad(n)}`, request_no: no, title, ...base, is_multi_item: true, status: 'teklif_toplama', urgency: 'normal', requested_by: U.sef, requester_name: 'Kurgu Şef', created_at: at(-n), required_date: dayFrom(10 - n), offer_count: 0, selected_offer_id: null, offers_submitted_at: null, notes: null, items: [], offers: [], ...o })
-const offer = (n, supplier, total, days, o = {}) => ({ id: `33333333-0000-4000-8000-0000000000${pad(n)}`, supplier_name: supplier, amount: total, currency: 'TRY', delivery_days: days, note: null, attachment_path: null, created_at: at(-2), ...o })
+const offer = (n, supplier, total, days, o = {}) => ({ id: `33333333-0000-4000-8000-0000000000${pad(n)}`, supplier_name_freetext: supplier, amount: total, currency: 'TRY', delivery_days: days, note: null, attachment_path: null, created_at: at(-2), ...o })
 
 export const REQUESTS = [
   req(1, 'SAT-2026-041', 'Kablo kanalı ve bağlantı malzemesi', IZ, { urgency: 'çok_acil', items: [item(1, 'Galvaniz kablo kanalı 200x60', 480, 'm'), item(2, 'Kanal bağlantı takımı', 240, 'adet'), item(3, 'M10 dübel', 1000, 'adet')] }),

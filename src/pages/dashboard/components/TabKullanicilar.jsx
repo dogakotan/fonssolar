@@ -3,7 +3,7 @@ import { supabase } from '../../../lib/supabase'
 import { useAuth } from '../../../context/AuthContext'
 import { getProjects } from '../../../api'
 
-const SIRKET_GENELI = ['admin', 'muhasebe', 'proje_yoneticisi']
+const SIRKET_GENELI = ['admin', 'proje_yoneticisi', 'satin_alma_muhendisi', 'tasarim_muhendisi', 'muhasebe']
 
 const PROJE_BAZLI = [
   'santiye_sefi',
@@ -17,7 +17,9 @@ const PROJE_BAZLI_SECENEK = [
 const ROL_ETIKET = {
   admin:                       'Yönetici',
   muhasebe:                    'Muhasebe',
-  proje_yoneticisi:            'Proje Yöneticisi',
+  proje_yoneticisi:            'Proje Müdürü',
+  satin_alma_muhendisi:        'Satın Alma Mühendisi',
+  tasarim_muhendisi:           'Tasarım Mühendisi',
   santiye_sefi:                'Şantiye Şefi',
   muhendis:                    'Mühendis',
   koordinator:                 'Koordinatör',
@@ -41,6 +43,8 @@ const ROL_RENK = {
   admin:                       { bg: '#FEE2E2', color: '#991B1B' },
   muhasebe:                    { bg: '#FEF3C7', color: '#92400E' },
   proje_yoneticisi:            { bg: '#FCE7F3', color: '#9D174D' },
+  satin_alma_muhendisi:        { bg: '#E0F2FE', color: '#075985' },
+  tasarim_muhendisi:           { bg: '#EDE9FE', color: '#5B21B6' },
   santiye_sefi:                { bg: '#D1FAE5', color: '#065F46' },
   muhendis:                    { bg: '#EFF6FF', color: '#185FA5' },
   koordinator:                 { bg: '#F5F3FF', color: '#5B21B6' },

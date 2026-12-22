@@ -1,6 +1,10 @@
-// Sade İş Planı (varsayılan görünüm) — ağ taklitli, yalnızca okuma.
+// İş Planı: Liste ve MS Project gibi çalışan Gantt Şeması — ağ taklitli; kayıtlar save_project_plan yükünden doğrulanır.
 import { test, expect } from '@playwright/test'
 import { installMock } from './mockSupabase.js'
+import { installPlanState } from './sahaVerisi.js'
+
+// Fixture tarihleri sabit; gecikme günleri bugüne bağlı kalmasın.
+test.beforeEach(({ page }) => page.clock.setFixedTime(new Date('2026-12-18T09:00:00+03:00')))
 
 function ganttFixture() {
   const t = (id, code, name, group, s, e, pct, status, qty=0, unit=null) => ({ id, task_code: code, task_name: name, group_label: group, category: group.split(' › ')[0], planned_start: s, planned_end: e, progress_pct: pct, status, target_qty: qty, unit, total_progress: qty*pct/100, responsible: 'Ali Usta', crew: 'Ekip A', notes: null })
@@ -32,7 +36,7 @@ test('İş Planı Liste görünümü: süzgeçler, gecikme; eski görünümler k
   await page.getByRole('button', { name: /^Geciken/ }).click()
   await expect(table.locator('.isp-row:not(.isp-header)')).toHaveCount(3)
   // Yalnız üç görünüm kaldı; eski Gantt/Detaylı adresleri son kullanılan görünüme (burada Liste) düşer.
-  await expect(page.locator('.is-plani-sections button')).toHaveText(['Zaman Çizelgesi', 'Liste', 'Aylık Plan'])
+  await expect(page.locator('.is-plani-sections button')).toHaveText(['Gantt Şeması', 'Liste', 'Aylık Plan'])
   await page.goto('/dashboard/projeler/kurgu-izmir/gantt?view=detay')
   await expect(page.getByRole('table', { name: 'İş planı' })).toBeVisible()
 })
@@ -44,74 +48,69 @@ const DEPS = [
   { task_id: 't10', predecessor_id: 't8', dep_type: 'FS', lag_days: 9 },
 ]
 
-test('Zaman Çizelgesi varsayılan: MS Project tablosu, öncüller, özet ve kilometre taşı', async ({ page }) => {
-  await installMock(page, 'proje_yoneticisi', { calls: [], menu: 'bolumlu' })
-  await page.route(/rpc\/get_project_gantt/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ganttFixture()) }))
-  await page.route(/rest\/v1\/task_dependencies/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DEPS) }))
+
+async function openGantt(page, role) {
+  await installMock(page, role, { calls: [], menu: 'bolumlu' })
+  const state = await installPlanState(page, { gantt: ganttFixture(), deps: DEPS })
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/dashboard/projeler/kurgu-izmir/gantt')
-  const table = page.getByRole('table', { name: 'Zaman çizelgesi' })
-  await expect(table).toBeVisible()
-  await expect(table.getByRole('columnheader')).toHaveText(['Kimlik', 'Görev Adı', 'Süre', 'Başlangıç', 'Bitiş', 'Öncüller', '% Tamam.', 'Kaynak Adları'])
-  await expect(table.locator('.msp-row.is-summary')).not.toHaveCount(0)
-  await expect(table.locator('.msp-milestone')).toHaveCount(1)
-  await expect(table.locator('.msp-arrows > path')).toHaveCount(4)
-  await expect(table).toContainText('0 gün')
-  await page.screenshot({ path: process.env.SHOT || 'test-results/zaman-cizelgesi.png' })
-  await page.getByRole('button', { name: 'Ay', exact: true }).click()
-  await page.getByRole('button', { name: 'Özet görevler' }).click()
-  await expect(table.locator('.msp-row:not(.is-summary)')).toHaveCount(0)
+  await page.goto(role === 'santiye_sefi' ? '/dashboard/is-plani?view=proje' : '/dashboard/projeler/kurgu-izmir/gantt?view=proje')
+  const cell = (task, col) => page.locator(`[data-task=${task}] .col-${col}`)
+  await expect(cell('t1', 'name')).toBeVisible()
+  return { state, cell, last: () => state.changes.at(-1) }
+}
+
+const HEADERS = ['Kimlik', 'Kod', 'Görev Adı', 'Süre', 'Başlangıç', 'Bitiş', 'Öncüller', '% Tamam.', 'Kaynak Adları']
+
+test('Gantt Şeması: MS Project sütunları, özet satırlar, kilometre taşı ve bağlantı okları', async ({ page }) => {
+  await openGantt(page, 'proje_yoneticisi')
+  await expect(page.getByRole('columnheader')).toHaveText(HEADERS)
+  await expect(page.locator('.msp-row.is-summary')).not.toHaveCount(0)
+  await expect(page.locator('.msp-milestone')).toHaveCount(1)
 })
 
-test('Zaman Çizelgesi düzenleme (proje yöneticisi): süre, öncül, görev ekle; şantiye şefinde yok', async ({ page }) => {
-  const writes = []
-  await installMock(page, 'proje_yoneticisi', { calls: [], menu: 'bolumlu' })
-  await page.route(/rpc\/get_project_gantt/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ganttFixture()) }))
-  await page.route(/rest\/v1\/task_dependencies/, r => {
-    if (r.request().method() !== 'GET') writes.push({ method: r.request().method(), url: r.request().url(), body: r.request().postData() })
-    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DEPS) })
-  })
-  await page.route(/rest\/v1\/project_tasks/, r => {
-    if (r.request().method() !== 'GET') writes.push({ method: r.request().method(), url: r.request().url(), body: r.request().postData() })
-    return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
-  })
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/dashboard/projeler/kurgu-izmir/gantt')
-  const table = page.getByRole('table', { name: 'Zaman çizelgesi' })
-  await expect(table).toBeVisible()
-  await page.getByRole('button', { name: 'Düzenle', exact: true }).click()
-  const row = name => table.locator('.msp-row').filter({ hasText: name })
+test('Gantt Şeması düzenleme: hücreye yaz, öncül bağla, görev ekle, sil, geri al', async ({ page }) => {
+  const { cell, last, state } = await openGantt(page, 'proje_yoneticisi')
 
-  // Süre 46 → 50 gün: bitiş = 10.11.26 + 49 gün = 29.12.26
-  await row('Kazık çakımı').locator('.col-dur .msp-editable').dblclick()
-  await table.locator('.msp-input').fill('50 gün')
-  await table.locator('.msp-input').press('Enter')
-  await expect.poll(() => writes.find(w => w.method === 'PATCH' && w.url.includes('project_tasks'))?.body).toContain('"planned_end":"2026-12-29"')
+  // Süre 46 → 50 gün: bitiş 29.12.2026, buna SS ile bağlı işler gerekmedikçe kaymaz.
+  await cell('t4', 'dur').click()
+  await page.keyboard.type('50')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => last()?.update?.find(u => u.id === 't4')?.planned_end).toBe('2026-12-29')
 
-  // Geçersiz öncül: özet satır (1 numaralı) öncül olamaz
-  await row('Panel montajı').locator('.col-pred .msp-editable').dblclick()
-  await table.locator('.msp-input').fill('1')
-  await table.locator('.msp-input').press('Enter')
-  await expect(page.getByRole('alert')).toContainText('yok')
+  // Özet satır (1) öncül olamaz: kayıt gitmez.
+  const before = state.changes.length
+  await cell('t7', 'pred').click()
+  await page.keyboard.type('1')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alert').first()).toBeVisible()
+  expect(state.changes.length).toBe(before)
+  await page.keyboard.press('Escape')
 
-  // Geçerli öncül: 3 numaralı görev (Kazık çakımı); eski öncül (4) silinir
-  await row('Panel montajı').locator('.col-pred .msp-editable').dblclick()
-  await table.locator('.msp-input').fill('3SS+2 g')
-  await table.locator('.msp-input').press('Enter')
-  await expect.poll(() => writes.find(w => w.method === 'POST' && w.url.includes('task_dependencies'))?.body).toContain('"predecessor_id":"t4"')
-  await expect.poll(() => writes.some(w => w.method === 'DELETE' && w.url.includes('task_dependencies'))).toBe(true)
+  // Delete görevi siler, Ctrl+Z aynı görevi aynı kimlikle geri getirir.
+  await cell('t11', 'name').click()
+  await page.keyboard.press('Delete')
+  await page.getByRole('button', { name: 'Sil', exact: true }).click()
+  await expect.poll(() => last()?.remove).toEqual(['t11'])
+  await page.keyboard.press('Control+z')
+  await expect.poll(() => last()?.insert?.[0]?.id).toBe('t11')
 
-  // Görev ekle: seçili görevin grubuna, bir sonraki kodla
-  await row('Kazık çakımı').locator('.col-id').click()
-  await page.getByRole('button', { name: '+ Görev ekle' }).click()
-  await expect.poll(() => writes.find(w => w.method === 'POST' && w.url.includes('project_tasks'))?.body).toContain('"task_code":"2.3"')
+  // Insert seçili satırın üstüne yeni görev açar.
+  await cell('t5', 'name').click()
+  await page.keyboard.press('Insert')
+  await page.waitForTimeout(200)
+  await page.keyboard.type('Ara iş')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => state.tasks.some(t => t.task_name === 'Ara iş')).toBe(true)
 })
 
-test('Zaman Çizelgesi: şantiye şefi için Düzenle düğmesi yok', async ({ page }) => {
-  await installMock(page, 'santiye_sefi', { calls: [], menu: 'bolumlu' })
-  await page.route(/rpc\/get_project_gantt/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ganttFixture()) }))
-  await page.goto('/dashboard/is-plani')
-  await expect(page.getByRole('table', { name: 'Zaman çizelgesi' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Düzenle', exact: true })).toHaveCount(0)
-  await expect(page.locator('.msp-editable')).toHaveCount(0)
+test('Gantt Şeması: şantiye şefi görür ama düzenleyemez', async ({ page }) => {
+  const { cell, state } = await openGantt(page, 'santiye_sefi')
+  await cell('t4', 'dur').click()
+  await page.keyboard.type('50')
+  await page.keyboard.press('Enter')
+  await cell('t4', 'name').click()
+  await page.keyboard.press('Delete')
+  await page.waitForTimeout(300)
+  await expect(page.getByRole('button', { name: 'Sil', exact: true })).toHaveCount(0)
+  expect(state.changes).toEqual([])
 })

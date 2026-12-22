@@ -252,6 +252,10 @@ export async function installMock(page, role, { projectKey = 'tiz', calls = [], 
         : json({ code: '42703', message: 'column role_sidebar_items.section_key does not exist' }, 400)
     }
     if (path === '/rest/v1/v_register_alerts') return json(menu === 'bolumlu' ? ALERTS : [])
+    // Kullanıcı listesi (tek satır istenmediğinde dizi döner)
+    if (path === '/rest/v1/profiles' && !req.url().includes('id=eq.')) {
+      return json(Object.entries(USERS).map(([key, u]) => ({ id: u.id, full_name: u.name, email: `${key}@kurgu.test`, role_key: key, project_id: key === 'santiye_sefi' ? PROJECTS.tiz.id : null, created_at: '2026-10-01T08:00:00Z' })))
+    }
     if (path === '/rest/v1/profiles') return json({ full_name: user.name, project_id: role === 'santiye_sefi' ? PROJECTS.tiz.id : null })
     if (menu === 'saha' && req.method() === 'GET') {
       const rows = sahaRest(path.split('/').pop())

@@ -9,16 +9,16 @@ const SHOTS = process.env.REGISTER_SCREENSHOT_DIR || 'test-results/register-ekra
 function assertReadOnly(calls) {
   expect(calls.filter(c => c.leaked), 'canlı Supabase adresine istek gitmemeli').toEqual([])
   const writes = calls.filter(c => c.method !== 'GET' && c.method !== 'HEAD' && c.method !== 'OPTIONS'
-    && !/^\/rest\/v1\/rpc\/(get_[a-z_]+)$/.test(c.path || ''))
+    && !/^\/rest\/v1\/rpc\/(get_[a-z_]+|has_purchasing_engineer)$/.test(c.path || ''))
   expect(writes, 'yalnızca okuma istekleri').toEqual([])
 }
 
 // Sade menü: yakın sayfalar tek öğede (sidebarMenu.MENU_GROUPS), bildirimler zilde.
 const EXPECTED_MENU = {
-  admin: ['Genel Bakış', 'Projeler', 'Satın Alma', 'Sorunlar', 'Yönetim'],
-  proje_yoneticisi: ['Genel Bakış', 'Projeler', 'Satın Alma', 'Sorunlar', 'Yönetim'],
-  santiye_sefi: ['Genel Bakış', 'İş Planı ve Raporlar', 'Satın Alma', 'Sorunlar'],
-  muhasebe: ['Genel Bakış', 'Bekleyenler'],
+  admin: ['Genel Bakış', 'Satın Alma', 'Sorunlar', 'Projeler', 'Yönetim'],
+  proje_yoneticisi: ['Genel Bakış', 'Satın Alma', 'Sorunlar', 'Projeler', 'Yönetim'],
+  santiye_sefi: ['Genel Bakış', 'İş Planı', 'Satın Alma', 'Günlük Raporlar', 'Sorunlar'],
+  muhasebe: ['Genel Bakış', 'Satın Alma'],
 }
 
 // Register uyarı rozetleri Kayıtlar ile birlikte menüden kalktı; menüde rozet kalmıyor.
@@ -185,3 +185,30 @@ test('Genel ekranda register uyarı kartları yok (Kayıtlar gizli)', async ({ p
   await expect(page.getByRole('region', { name: 'Proje kontrol uyarıları' })).toHaveCount(0)
   assertReadOnly(calls)
 })
+
+// 20261222120000 sonrası menü: beş rolün kendi işine göre.
+const ROLE_MENU = {
+  admin: ['Genel Bakış', 'İş Planı', 'Satın Alma', 'Günlük Raporlar', 'Sorunlar', 'Projeler', 'Yönetim'],
+  proje_yoneticisi: ['Genel Bakış', 'İş Planı', 'Satın Alma', 'Günlük Raporlar', 'Sorunlar', 'Projeler', 'Yönetim'],
+  satin_alma_muhendisi: ['Genel Bakış', 'Satın Alma', 'Sorunlar', 'Projeler'],
+  tasarim_muhendisi: ['Genel Bakış', 'İş Planı', 'Satın Alma', 'Günlük Raporlar', 'Sorunlar', 'Projeler'],
+  santiye_sefi: ['Genel Bakış', 'İş Planı', 'Satın Alma', 'Günlük Raporlar', 'Sorunlar'],
+}
+for (const role of Object.keys(ROLE_MENU)) {
+  test(`${role}: menüdeki her sayfa hatasız açılır, Malzeme Listesi hiçbir yerde yok`, async ({ page }) => {
+    const calls = []
+    const errors = []
+    page.on('pageerror', e => errors.push(e.message))
+    await installMock(page, role, { calls, menu: 'saha' })
+    await page.goto('/dashboard/genel')
+    await expect.poll(() => readMenu(page)).toEqual(ROLE_MENU[role])
+    for (const label of ROLE_MENU[role]) {
+      await page.locator('.sidebar-nav').getByRole('button', { name: label, exact: true }).click()
+      await page.waitForTimeout(400)
+      await expect(page.getByText('Malzeme Listesi')).toHaveCount(0)
+      await expect(page.getByText(/bir hata oluştu|yüklenemedi/i)).toHaveCount(0)
+    }
+    expect(errors).toEqual([])
+    assertReadOnly(calls)
+  })
+}

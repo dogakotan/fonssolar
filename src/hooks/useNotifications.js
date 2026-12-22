@@ -63,7 +63,8 @@ export function openNotification(n, { onGoToTicket, onOpenReport, onGoToRequest,
   switch (n.entity_type) {
     case 'ticket': return onGoToTicket?.(n.entity_id)
     case 'daily_report': return onOpenReport?.(n.entity_id, n.project_id)
-    case 'daily_report_reminder': return onOpenReport?.(n.entity_id)
+    // Hatırlatmanın kaydı yok: müdür projenin raporlarına, şantiye şefi forma gider.
+    case 'daily_report_reminder': return onOpenReport?.(null, n.project_id)
     case 'purchase_request': return onGoToRequest?.(n.entity_id)
     case 'invoice': return onGoToInvoice?.(n.entity_id, n.project_id)
     case 'procurement_item_change_request': return onGoToMalzemeListesi?.(n.project_id, n.entity_id)
