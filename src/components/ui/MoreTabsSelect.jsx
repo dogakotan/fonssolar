@@ -10,7 +10,7 @@ export default function MoreTabsSelect({ tabs = [], active, onSelect, label = 'D
       value={isActive ? active : ''}
       onChange={e => { if (e.target.value) onSelect(e.target.value) }}
     >
-      <option value="">{label} ▾</option>
+      <option value="">{label}</option>
       {tabs.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
     </select>
   )

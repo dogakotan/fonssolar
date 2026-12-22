@@ -5,8 +5,8 @@ import { getProjects } from '../../../api'
 import YeniProjeWizard from '../wizard/YeniProjeWizard'
 import ProjeEditWizard from '../wizard/ProjeEditWizard'
 import { importProjectExcel, exportProjectExcelBlob, downloadBlob, formatImportSummary } from '../../../utils/projectExcelBridge'
-import { PROJECT_STATUS_META } from '../../../utils/projectStatus'
 import { hideTestProjects, showTestProjects, setShowTestProjects } from '../../../utils/testProjects'
+import { formatDate } from '../../../lib/isPlan/dates'
 
 // Not: bu ekranın 'iptal edildi' etiketi ("İptal Edildi") diğer ekranlardan
 // ("İptal") kasıtlı olarak farklı — PROJECT_STATUS_META'nın ortak label'ı
@@ -17,8 +17,6 @@ const STATUS_LABEL = {
   'tamamlandı':   'Tamamlandı',
   'iptal edildi': 'İptal Edildi',
 }
-
-const STATUS_COLOR = PROJECT_STATUS_META
 
 // procurement_item_change_requests/adjustments ve daily_report_material_usage,
 // procurement_items'a NO ACTION ile bağlı — o yüzden procurement_items'tan ÖNCE
@@ -243,49 +241,27 @@ export default function TabProjeYonetimi({ onViewProject }) {
           satır aksiyonları (Düzenle/Excel export/Sil) ikisi de admin + proje_yoneticisi'ye
           açık — bkz. canCreateProject tanımındaki not. */}
       {canCreateProject && (
-        <div className="card-header">
-          <div style={{ flex: 1 }} />
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-            <button
-              onClick={handleDownloadTemplate}
-              style={{ padding: '0.5rem 1.1rem', background: 'transparent', color: '#64748b', border: '1px solid #cbd5e1', borderRadius: 'var(--radius-md)', fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <polyline points="7 10 12 15 17 10"/><line x1="12" y1="3" x2="12" y2="15"/>
-              </svg>
-              Şablon İndir
+        <div className="sd-bar" style={{ margin: 0, padding: '14px 20px', borderBottom: '1px solid var(--color-border)' }}>
+          {isAdmin && (
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, color: 'var(--color-muted)', cursor: 'pointer' }}>
+              <input type="checkbox" defaultChecked={showTestProjects()} onChange={e => { setShowTestProjects(e.target.checked); fetchProjects() }} />
+              Test projelerini göster
+            </label>
+          )}
+          <div className="sd-right">
+            <button type="button" className="sd-btn" onClick={() => setView('new')}>Manuel doldur</button>
+            <button type="button" className="sd-btn" onClick={handleDownloadTemplate}>Şablon İndir</button>
+            <button type="button" className="sd-btn primary" onClick={handleImportClick} disabled={importState === 'importing'}>
+              {importState === 'importing' ? 'Aktarılıyor…' : '+ Yeni Proje'}
             </button>
-            <button
-              onClick={handleImportClick}
-              disabled={importState === 'importing'}
-              style={{ padding: '0.5rem 1.25rem', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontSize: 13, fontWeight: 600, cursor: importState === 'importing' ? 'not-allowed' : 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: '0.4rem', opacity: importState === 'importing' ? 0.7 : 1 }}
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-              </svg>
-              {importState === 'importing' ? 'Aktarılıyor…' : 'Yeni Proje'}
-            </button>
-            <button
-              onClick={() => setView('new')}
-              style={{ padding: '0.5rem 0.75rem', background: 'none', border: 'none', color: 'var(--color-muted)', fontSize: 12.5, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2 }}
-            >
-              Manuel doldur
-            </button>
-            {isAdmin && (
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--color-muted)', cursor: 'pointer' }}>
-                <input type="checkbox" defaultChecked={showTestProjects()} onChange={e => { setShowTestProjects(e.target.checked); fetchProjects() }} />
-                Test projelerini göster
-              </label>
-            )}
           </div>
         </div>
       )}
 
       {/* ── Body ───────────────────────────────────────────────────────────── */}
-      <div style={{ padding: '1rem 1.5rem' }}>
+      <div>
         {(error || importError) && (
-          <div style={{ padding: '0.75rem 1rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 'var(--radius-md)', color: 'var(--color-danger)', fontSize: 13, marginBottom: '1rem', whiteSpace: 'pre-line' }}>
+          <div style={{ padding: '0.75rem 1rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 'var(--radius-md)', color: 'var(--color-danger)', fontSize: 13, margin: '14px 20px', whiteSpace: 'pre-line' }}>
             {error || importError}
           </div>
         )}
@@ -317,79 +293,44 @@ export default function TabProjeYonetimi({ onViewProject }) {
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <table className="sd-proj proje-yonet">
               <thead>
-                <tr style={{ background: '#f8fafc' }}>
-                  {['Proje Adı', 'ID', 'Konum', 'Durum', 'DC Güç', 'İlerleme', 'Başlangıç', 'Hedef Bitiş', ''].map(h => (
-                    <th
-                      key={h}
-                      style={{
-                        padding: '8px 10px', textAlign: 'left', color: '#64748b', fontWeight: 600, fontSize: 10.5,
-                        textTransform: 'uppercase', letterSpacing: '.04em', whiteSpace: 'nowrap', borderBottom: '1px solid #e2e8f0',
-                        
-                      }}
-                    >
-                      {h}
-                    </th>
-                  ))}
+                <tr>
+                  <th>Proje</th>
+                  <th className="sd-hide-m">Konum</th>
+                  <th className="sd-hide-m">Durum</th>
+                  <th className="num sd-hide-m">DC güç</th>
+                  <th className="sd-hide-m">İlerleme</th>
+                  <th className="sd-hide-m">Başlangıç</th>
+                  <th className="sd-hide-m">Hedef bitiş</th>
+                  {canCreateProject && <th><span className="sd-hide-m">İşlem</span></th>}
                 </tr>
               </thead>
               <tbody>
                 {projects.map(p => {
-                  const sc    = STATUS_COLOR[p.status] || { bg: '#f1f5f9', color: '#475569' }
                   const isDel = deleting === p.id
                   const isExp = exportLoadingId === p.id
                   return (
-                    <tr key={p.id} style={{ borderBottom: '1px solid #f1f5f9', opacity: isDel ? 0.5 : 1 }}>
-                      <td style={{ padding: '8px 10px', fontWeight: 600, color: 'var(--color-text)', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={p.name}>{p.name}</td>
-                      <td style={{ padding: '8px 10px', color: 'var(--color-muted)', fontFamily: 'monospace', fontSize: 11 }}>{p.id}</td>
-                      <td style={{ padding: '8px 10px', color: 'var(--color-text-sub)', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={p.location || ''}>{p.location || '—'}</td>
-                      <td style={{ padding: '8px 10px' }}>
-                        <span style={{ padding: '2px 8px', borderRadius: 12, fontSize: 11, fontWeight: 600, background: sc.bg, color: sc.color }}>
-                          {STATUS_LABEL[p.status] || p.status}
-                        </span>
+                    <tr key={p.id} style={{ opacity: isDel ? 0.5 : 1 }}>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{p.name}</div>
+                        <div className="sd-muted" style={{ fontSize: 12.5, marginTop: 2, overflowWrap: 'anywhere' }}>{p.id}</div>
                       </td>
-                      <td style={{ padding: '8px 10px', color: 'var(--color-text-sub)', whiteSpace: 'nowrap' }}>
-                        {p.capacity_kwp ? `${Number(p.capacity_kwp).toLocaleString('tr')} kWp` : '—'}
-                      </td>
-                      <td style={{ padding: '8px 10px', minWidth: 110 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <div style={{ flex: 1, height: 6, background: '#e2e8f0', borderRadius: 3 }}>
-                            <div style={{ width: `${p.progress || 0}%`, height: '100%', background: 'var(--color-primary)', borderRadius: 3 }} />
+                      <td className="sd-hide-m">{p.location || '-'}</td>
+                      <td className="sd-hide-m">{STATUS_LABEL[p.status] || p.status}</td>
+                      <td className="num sd-hide-m">{p.capacity_kwp ? `${Number(p.capacity_kwp).toLocaleString('tr')} kWp` : '-'}</td>
+                      <td className="sd-hide-m">%{p.progress || 0}</td>
+                      <td className="sd-hide-m">{formatDate(p.start_date)}</td>
+                      <td className="sd-hide-m">{formatDate(p.target_date)}</td>
+                      {canCreateProject && (
+                        <td>
+                          <div className="proje-islem">
+                            <button type="button" className="sd-btn small" onClick={() => { setEditProject(p); setView('edit') }} disabled={isDel || isExp}>Düzenle</button>
+                            <button type="button" className="sd-btn small" onClick={() => handleExport(p)} disabled={isDel || isExp}>{isExp ? '…' : 'Excel'}</button>
+                            <button type="button" className="sd-btn small danger" onClick={() => handleDelete(p)} disabled={isDel || isExp} title="Projeyi kalıcı olarak sil">{isDel ? '…' : 'Sil'}</button>
                           </div>
-                          <span style={{ fontSize: 11, color: 'var(--color-muted)', whiteSpace: 'nowrap', minWidth: 28 }}>{p.progress || 0}%</span>
-                        </div>
-                      </td>
-                      <td style={{ padding: '8px 10px', color: 'var(--color-text-sub)', whiteSpace: 'nowrap' }}>{p.start_date || '—'}</td>
-                      <td style={{ padding: '8px 10px', color: 'var(--color-text-sub)', whiteSpace: 'nowrap' }}>{p.target_date || '—'}</td>
-                      <td style={{ padding: '8px 10px', whiteSpace: 'nowrap', paddingRight: 24 }}>
-                        {canCreateProject && (
-                          <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                            <button
-                              onClick={() => { setEditProject(p); setView('edit') }}
-                              disabled={isDel || isExp}
-                              style={{ padding: '4px 10px', background: 'transparent', color: 'var(--color-primary)', border: '1px solid var(--color-primary)', borderRadius: 'var(--radius-md)', fontSize: 12, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}
-                            >
-                              Düzenle
-                            </button>
-                            <button
-                              onClick={() => handleExport(p)}
-                              disabled={isDel || isExp}
-                              style={{ padding: '4px 10px', background: 'transparent', color: '#15803d', border: '1px solid #16a34a', borderRadius: 'var(--radius-md)', fontSize: 12, fontWeight: 500, cursor: isExp ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: isExp ? 0.6 : 1 }}
-                            >
-                              {isExp ? '…' : 'Excel'}
-                            </button>
-                            <button
-                              onClick={() => handleDelete(p)}
-                              disabled={isDel || isExp}
-                              title="Projeyi kalıcı olarak sil"
-                              style={{ marginLeft: 12, whiteSpace: 'nowrap', padding: '4px 6px', background: 'transparent', color: 'var(--color-muted)', border: 'none', fontSize: 12, textDecoration: 'underline', cursor: isDel ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: isDel ? 0.6 : 1 }}
-                            >
-                              {isDel ? '…' : 'Sil'}
-                            </button>
-                          </div>
-                        )}
-                      </td>
+                        </td>
+                      )}
                     </tr>
                   )
                 })}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { HIDE_INVOICE_UI } from '../../../config/fieldMode'
 import { exportProjectExcelBlob, downloadBlob } from '../../../utils/projectExcelBridge'
 import TicketListesi from '../../../components/tickets/TicketListesi'
@@ -25,6 +25,13 @@ export default function ProjeDetay({ projectId, onBack, initialTab, onTabChange,
     try { return validTab(window.localStorage.getItem(`proje-detay-active-tab-${projectId}`)) } catch { return 'genel' }
   })
   const [exporting, setExporting] = useState(false)
+  const tabsRef = useRef(null)
+  // Telefonda sekme şeridi kayar; açık sekme şeridin dışında ya da yarım kalmasın.
+  useEffect(() => {
+    const strip = tabsRef.current
+    const active = strip?.querySelector('[aria-selected="true"]')
+    if (active) strip.scrollLeft = active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2
+  }, [tab])
   useEffect(() => { try { window.localStorage.setItem(`proje-detay-active-tab-${projectId}`, tab) } catch { /* yok say */ } }, [tab, projectId])
   useEffect(() => { if (initialTab) setTab(validTab(initialTab)) }, [initialTab])
 
@@ -42,7 +49,7 @@ export default function ProjeDetay({ projectId, onBack, initialTab, onTabChange,
 
   return (
     <div>
-      <div className="prj-tabs" role="tablist" aria-label="Proje sekmeleri">
+      <div ref={tabsRef} className="prj-tabs" role="tablist" aria-label="Proje sekmeleri">
         {TABS.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => go(key)}>{label}</button>)}
         <div className="prj-end">
           <button type="button" className="sd-btn small" disabled={exporting} onClick={downloadExcel} style={{ border: '1px solid #CBD5E1' }}>{exporting ? 'Hazırlanıyor…' : 'Proje Excel’i indir'}</button>

@@ -24,7 +24,7 @@ const sum = (rows, key) => rows.reduce((total, row) => total + (Number(row[key])
 const dayDiff = value => value ? Math.ceil((new Date(`${value}T23:59:59`) - new Date()) / 86400000) : null
 
 const KPI_META = [
-  { key: 'requests', label: 'Faturalanacak Talepler', color: '#D97706', bg: '#FFF7ED', icon: '⌛' },
+  { key: 'requests', label: 'Faturalanacak', color: '#D97706', bg: '#FFF7ED', icon: '⌛' },
   { key: 'approval', label: 'Yönetici Onayında', color: '#6D28D9', bg: '#F5F3FF', icon: '♙' },
   { key: 'takvim', label: 'Ödeme Takvimi', color: '#1D4ED8', bg: '#EFF6FF', icon: '▣' },
   { key: 'overdue', label: 'Vadesi Geçen', color: '#DC2626', bg: '#FEF2F2', icon: '!' },

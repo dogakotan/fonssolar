@@ -84,7 +84,7 @@ export default function TabIsPlaniProje({ tasks: serverTasks, project, projectId
   const [showCritical, setShowCritical] = useState(() => stored('is-plani-kritik', false))
   const [showLate, setShowLate] = useState(() => stored('is-plani-geciken', true))
   const [widths, setWidths] = useState(() => ({ ...Object.fromEntries(COLUMNS.map(c => [c.key, c.width])), ...stored('is-plani-sutunlar', {}) }))
-  const [tableW, setTableW] = useState(() => stored('is-plani-tablo-genislik', 640))
+  const [tableW, setTableW] = useState(() => stored('is-plani-tablo-genislik', 632))
   const [collapsed, setCollapsed] = useState(new Set())
   const [full, setFull] = useState(false)
   const [active, setActive] = useState(null)          // { key, col }
@@ -942,7 +942,7 @@ export default function TabIsPlaniProje({ tasks: serverTasks, project, projectId
             </div>
             <div className="msp-splitter" style={{ left: leftW }} onPointerDown={startSplit} role="separator" aria-label="Tablo genişliği" title="Sürükleyerek tabloyu daralt ya da genişlet" />
             <div className="msp-timescale" style={{ width: chartW }}>
-              <div className="msp-tier">{topTier.map(s => <span key={s.key} style={{ left: s.x, width: s.width }}>{s.width >= 26 ? s.label : ''}</span>)}</div>
+              <div className="msp-tier">{topTier.map(s => <span key={s.key} style={{ left: s.x, width: s.width }}>{s.width >= s.label.length * 6.4 + 8 ? s.label : s.width >= 30 ? s.label.slice(0, 3) : ''}</span>)}</div>
               <div className="msp-tier is-bottom">{bottomTier.map(s => <span key={s.key} className={s.weekend ? 'is-weekend' : ''} style={{ left: s.x, width: s.width }}>{s.width >= 16 ? s.label : ''}</span>)}</div>
             </div>
           </div>
@@ -991,7 +991,7 @@ export default function TabIsPlaniProje({ tasks: serverTasks, project, projectId
             <button type="button" onClick={() => { setAskDelete(false); focusGrid() }}>Vazgeç</button>
           </span>
         ) : message ? <span className={`is-${message.type}`} role={message.type === 'error' ? 'alert' : 'status'}>{message.text}</span>
-          : <span>{busy ? 'Kaydediliyor…' : canEdit ? 'Hazır. Hücreyi seçip yazın, çubuğu sürükleyin, sağ tıkla menüyü açın.' : 'Salt okunur. Görev bilgisi için çift tıklayın.'}</span>}
+          : <span className="msp-hint">{busy ? 'Kaydediliyor…' : canEdit ? 'Hazır. Hücreyi seçip yazın, çubuğu sürükleyin, sağ tıkla menüyü açın.' : 'Salt okunur. Görev bilgisi için çift tıklayın.'}</span>}
         <span className="msp-status-right">{tasks.length} görev{firstStart ? ` · ${formatDate(firstStart)} - ${formatDate(tasks.map(t => toKey(t.planned_end)).sort().pop())}` : ''}</span>
       </div>
 

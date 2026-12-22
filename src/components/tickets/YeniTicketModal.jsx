@@ -5,6 +5,7 @@ import { SEVERITY_OPTIONS } from '../../utils/ticketSeverity'
 import { CATEGORY_META } from '../../utils/ticketStatus'
 import { compressImageFile } from '../../utils/imageCompression'
 import { hideTestProjects } from '../../utils/testProjects'
+import DosyaSec from '../ui/DosyaSec'
 
 export default function YeniTicketModal({ onClose, onSaved, defaultProjectId }) {
   const { user, projectId } = useAuth()
@@ -88,9 +89,7 @@ export default function YeniTicketModal({ onClose, onSaved, defaultProjectId }) 
               <input className="sd-input" maxLength={120} placeholder="Blok, sıra, trafo…" value={location} onChange={e => setLocation(e.target.value)} />
             </label>
           </div>
-          <label className="sd-field">Fotoğraf veya dosya
-            <input className="sd-input" type="file" multiple accept="image/*,.pdf,.xls,.xlsx" onChange={e => setFiles(Array.from(e.target.files || []))} />
-          </label>
+          <DosyaSec label="Fotoğraf veya dosya" multiple accept="image/*,.pdf,.xls,.xlsx" onFiles={setFiles} />
           <div className="sd-actions" style={{ justifyContent: 'flex-end' }}>
             <button type="button" className="sd-btn" onClick={onClose}>Vazgeç</button>
             <button type="submit" className="sd-btn primary" disabled={saving || !title.trim() || !(project || fixed)}>{saving ? 'Kaydediliyor…' : 'Sorunu bildir'}</button>

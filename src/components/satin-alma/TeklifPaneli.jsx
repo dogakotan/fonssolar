@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { withSignedStorageUrls } from '../../utils/storageUrls'
 import { toUserMessage } from '../../utils/errors'
 import { MIN_OFFERS } from '../../lib/satinAlma/stage'
+import DosyaSec from '../ui/DosyaSec'
 
 const money = (v, c) => `${Number(v || 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ${c === 'TRY' || !c ? 'TL' : c}`
 const fmtDate = d => (d ? new Date(d).toLocaleDateString('tr-TR') : '')
@@ -102,7 +103,7 @@ export default function TeklifPaneli({ request, canBuy, canDecide, open, onChang
             <label className="sd-field">Para birimi<select className="sd-input" value={form.currency} onChange={set('currency')}><option value="TRY">TL</option><option value="USD">USD</option><option value="EUR">EUR</option></select></label>
             <label className="sd-field">Geçerlilik tarihi<input className="sd-input" type="date" value={form.valid_until} onChange={set('valid_until')} /></label>
             <label className="sd-field">Not<input className="sd-input" value={form.notes} onChange={set('notes')} /></label>
-            <label className="sd-field">Teklif dosyası<input className="sd-input" type="file" onChange={e => setFile(e.target.files?.[0] || null)} /></label>
+            <DosyaSec label="Teklif dosyası" onFiles={files => setFile(files[0] || null)} />
           </div>
           <div className="sd-actions">
             <button type="button" className="sd-btn primary" disabled={busy} onClick={addOffer}>{busy ? 'Kaydediliyor…' : 'Teklifi kaydet'}</button>

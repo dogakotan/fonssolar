@@ -173,7 +173,7 @@ export default function Login() {
               <button
                 type="button"
                 onClick={() => { setMode('reset'); setError('') }}
-                style={{ background: 'none', border: 'none', color: '#185FA5', fontSize: 13, cursor: 'pointer', textDecoration: 'underline' }}
+                style={{ background: 'none', border: 'none', color: '#BFDBFE', fontSize: 13, cursor: 'pointer', textDecoration: 'underline' }}
               >
                 Şifremi Unuttum
               </button>
