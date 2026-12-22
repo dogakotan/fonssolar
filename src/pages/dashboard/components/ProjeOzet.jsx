@@ -89,7 +89,7 @@ export default function ProjeOzet({ projectId, onGoTab }) {
         </dl>
       </section>
 
-      <div className="rap-two">
+      <div className="rap-two oz-two">
         <ListBox title="Geciken işler" count={late.length} tab="gantt" onGoTab={onGoTab} empty="Geciken iş yok."
           rows={late.slice(0, 5).map(t => ({ id: t.id, title: t.task_name, sub: `${diffDays(today, toKey(t.planned_end))} gün gecikti, %${Math.round(Number(t.progress_pct || 0))}`, bad: true }))} />
         <ListBox title="Önümüzdeki 7 gün" count={week.length} tab="gantt" onGoTab={onGoTab} empty="Bu hafta planlı iş yok."

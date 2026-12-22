@@ -66,10 +66,10 @@ export const SITE_CHIEF_PR_STATUS = {
 // tickets_status_check (DB) 5 değere izin verir — bu harita önceden yalnızca 4'ünü tanıyordu
 // (iptal_edildi eksikti), iptal edilmiş bir ticket ham enum metnine düşüyordu.
 export const TK_STATUS = {
-  gönderildi:   { label: 'Açık',         tone: 'primary' },
-  açık:         { label: 'Açık',         tone: 'primary' },
+  gönderildi:   { label: 'Yeni',         tone: 'primary' },
+  açık:         { label: 'Yeni',         tone: 'primary' },
   işlemde:      { label: 'İşlemde',      tone: 'warning' },
-  kapatıldı:    { label: 'Kapatıldı',    tone: 'success' },
+  kapatıldı:    { label: 'Çözüldü',      tone: 'success' },
   iptal_edildi: { label: 'İptal Edildi', tone: 'muted' },
 }
 export const TK_SEVERITY = {

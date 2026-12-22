@@ -111,6 +111,7 @@ export function rest(table) {
   if (table === 'task_dependencies') return DEPS
   if (table === 'project_tasks') return TASKS
   if (table === 'projects') return HOME.map(h => ({ id: h.id, name: h.name, progress: h.progress, target_date: h.target_date, status: 'aktif' }))
+  if (table === 'progress_daily') return TASKS.filter(t => t.target_qty && t.total_progress).map(t => ({ task_id: t.id, qty_added: t.total_progress, daily_reports: { report_date: dayFrom(-2), project_id: IZ.project_id } }))
   if (table === 'notifications') return NOTIFICATIONS
   return undefined
 }
