@@ -17,3 +17,11 @@ export const canCreateRequest = has(ROLE.YONETICI, ROLE.MUDUR, ROLE.SATIN_ALMA, 
 export const canEditPlan = has(ROLE.YONETICI, ROLE.MUDUR, ROLE.TASARIM)
 export const canManageTickets = has(ROLE.YONETICI, ROLE.MUDUR)
 export const seesAllProjects = has(ROLE.YONETICI, ROLE.MUDUR, ROLE.SATIN_ALMA, ROLE.TASARIM)
+export const ROLE_LABEL = {
+  admin: 'Yönetici',
+  proje_yoneticisi: 'Proje müdürü',
+  satin_alma_muhendisi: 'Satın alma mühendisi',
+  tasarim_muhendisi: 'Tasarım mühendisi',
+  santiye_sefi: 'Şantiye şefi',
+  muhasebe: 'Muhasebe',
+}

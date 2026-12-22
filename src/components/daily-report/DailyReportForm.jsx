@@ -141,14 +141,14 @@ function InfoTile({ label, value }) {
 const SECTION_DEFS = [
   { key: 'general',   label: 'Hava ve Genel Durum', icon: '☀️' },
   { key: 'personnel', label: 'Personel',            icon: '👷' },
-  { key: 'machinery', label: 'Makine / Ekipman',    icon: '🚜' },
+  { key: 'machinery', label: 'Makine / Ekipman',    icon: '🚜', optional: true, hideOptionalLabel: true },
   { key: 'tasks',     label: 'Günün İşleri',         icon: '🗓️' },
-  { key: 'progress',  label: 'İlerleme Girişi',      icon: '📈' },
+  { key: 'progress',  label: 'İlerleme Girişi',      icon: '📈', optional: true, hideOptionalLabel: true },
   { key: 'photos',    label: 'Fotoğraflar',          icon: '📷', optional: true, hideOptionalLabel: true },
   { key: 'notes',     label: 'Notlar',               icon: '🗒️', optional: true, hideOptionalLabel: true },
 ]
 
-export default function DailyReportForm({ reportId: initialReportId, onBack, onSaved, className = '' }) {
+export default function DailyReportForm({ reportId: initialReportId, initialDate, onBack, onSaved, className = '' }) {
   const { user, projectId } = useAuth()
   const fileInputRef = useRef(null)
 
@@ -168,7 +168,7 @@ export default function DailyReportForm({ reportId: initialReportId, onBack, onS
 
   // Step 1
   const [formData, setFormData] = useState({
-    report_date:    todayStr(),
+    report_date:    initialDate || todayStr(),
     weather:        'açık',
     weather_note:   '',
     general_status: 'normal',
@@ -591,6 +591,25 @@ export default function DailyReportForm({ reportId: initialReportId, onBack, onS
     setOpenSection(null)
   }
 
+  // Personel ve makine çoğu gün aynı kalır: son raporun sayıları tek tıkla gelir, kullanıcı yalnız değişeni düzeltir.
+  async function copyLastReport() {
+    const effectiveProjectId = resolvedProjectId || project?.id || projectId
+    const { data: last } = await supabase.from('daily_reports').select('id, report_date')
+      .eq('project_id', effectiveProjectId).lt('report_date', formData.report_date)
+      .order('report_date', { ascending: false }).limit(1).maybeSingle()
+    if (!last) { showToast('Önceki rapor bulunamadı'); return }
+    const { data } = await supabase.rpc('get_daily_report_detail', { p_report_id: last.id })
+    if (!data?.authorized) { showToast('Önceki rapor okunamadı'); return }
+    const rows = initPersonnel()
+    ;(data.personnel || []).forEach(e => {
+      const row = rows.find(x => x.shift === e.shift)
+      if (row && DEPARTMENTS.includes(e.department)) row[e.department] = e.count || 0
+    })
+    setPersonnel(rows)
+    setMachinery((data.machinery || []).map(m => ({ machine_type: m.machine_type || '', count: m.count || 0, status: m.status || 'çalışıyor', notes: '' })))
+    showToast(`${new Date(`${last.report_date}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} raporundaki personel ve makine getirildi`)
+  }
+
   async function handleWeatherLossDay() {
     if (saving) return
     setSaving(true)
@@ -925,7 +944,7 @@ export default function DailyReportForm({ reportId: initialReportId, onBack, onS
       preview: filledMachinery.length > 0 ? `${filledMachinery.length} makine` : 'Henüz girilmedi',
     },
     tasks: {
-      complete: filledDoneTasks.length > 0 && filledPlannedTasks.length > 0,
+      complete: filledDoneTasks.length > 0,
       preview: (filledDoneTasks.length + filledPlannedTasks.length) > 0
         ? `${filledDoneTasks.length} tamamlanan, ${filledPlannedTasks.length} planlanan`
         : 'Henüz girilmedi',
@@ -989,6 +1008,10 @@ export default function DailyReportForm({ reportId: initialReportId, onBack, onS
           <SummaryTile label="Genel Durum" value={formData.general_status} tone={formData.general_status} />
         </div>
       </div>
+
+      {!reportId && totalPersonnel === 0 && machinery.length === 0 && (
+        <button type="button" className="sd-btn" onClick={copyLastReport} style={{ width: '100%', marginBottom: 12 }}>Personel ve makineyi son rapordan getir</button>
+      )}
 
       {/* Bölüm listesi */}
       <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border-md)', borderRadius: 14, overflow: 'hidden', marginBottom: 16, boxShadow: 'var(--shadow-card)' }}>

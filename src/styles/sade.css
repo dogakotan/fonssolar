@@ -125,3 +125,49 @@
   .sd-bar .sd-right { margin-left:0; }
   .sd-hide-m { display:none; }
 }
+
+/* Günlük raporlar: ay takvimi + günün raporu */
+.rap { display:grid; grid-template-columns:290px minmax(0,1fr); gap:18px; align-items:start; }
+.rap-cal { padding:14px; position:sticky; top:12px; }
+.rap-cal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.rap-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+.rap-dow { text-align:center; font-size:12px; color:#64748B; padding-bottom:2px; }
+.rap-day { border:1px solid transparent; background:#F8FAFC; border-radius:8px; height:34px; font:500 13.5px inherit; font-family:inherit; color:#64748B; cursor:pointer; padding:0; }
+.rap-day:disabled { background:none; color:#CBD5E1; cursor:default; }
+.rap-day.has { background:#DCFCE7; color:#166534; }
+.rap-day.miss { background:#FEE2E2; color:#B91C1C; }
+.rap-day.today { border-color:#94A3B8; }
+.rap-day[aria-pressed="true"] { outline:2px solid #185FA5; outline-offset:1px; }
+.rap-legend { margin:12px 0 0; font-size:13px; color:#64748B; display:flex; align-items:center; gap:6px; }
+.rap-legend i { width:12px; height:12px; border-radius:4px; background:#DCFCE7; }
+.rap-legend i.miss { background:#FEE2E2; margin-left:8px; }
+.rap-sum { margin:8px 0 0; font-size:13.5px; }
+.rap-two { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:18px; }
+.rap-prog td, .rap-prog th { padding:9px 18px; }
+.sd-proj .rap-group { background:#F8FAFC; color:#334155; font-weight:600; border-bottom:1px solid #E2E8F0; white-space:normal; }
+.rap-photos { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+.rap-photos a { color:#475569; font-size:13px; text-decoration:none; }
+.rap-photos img { width:100%; height:120px; object-fit:cover; border-radius:8px; display:block; }
+.rap-photos span { display:block; margin-top:4px; }
+@media (max-width:900px) { .rap { grid-template-columns:minmax(0,1fr); } .rap-cal { position:static; } }
+
+/* Proje özeti */
+.oz-top { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:32px; align-items:center; padding:22px; }
+.oz-big { font-size:32px; font-weight:600; font-variant-numeric:tabular-nums; }
+.oz-big span { font-size:16px; font-weight:400; color:#64748B; }
+.oz-bar { position:relative; height:12px; border-radius:6px; background:#E2E8F0; margin-top:12px; }
+.oz-bar i { position:absolute; inset:0 auto 0 0; width:var(--v); background:#185FA5; border-radius:6px; }
+.oz-bar b { position:absolute; top:-5px; bottom:-5px; left:var(--p); width:2px; background:#0F172A; }
+.oz-bad { color:#B91C1C; }
+.oz-row { display:block; width:100%; text-align:left; border:0; border-top:1px solid #EEF2F7; background:#fff; padding:11px 18px; font:inherit; color:inherit; box-sizing:border-box; }
+.sd-box > h3 + .oz-row { border-top:0; }
+button.oz-row { cursor:pointer; }
+button.oz-row:hover { background:#F8FAFC; }
+.oz-t { font-weight:500; overflow-wrap:anywhere; }
+.oz-cat { display:grid; grid-template-columns:150px minmax(0,1fr); gap:14px; align-items:center; }
+.oz-info summary { padding:14px 18px; font-weight:600; cursor:pointer; font-size:15px; }
+.prj-tabs { display:flex; gap:4px; border-bottom:1px solid #E2E8F0; margin-bottom:18px; overflow-x:auto; align-items:center; }
+.prj-tabs button { border:0; background:none; padding:11px 14px; font:500 14.5px inherit; font-family:inherit; color:#475569; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; white-space:nowrap; }
+.prj-tabs button[aria-selected="true"] { color:#185FA5; border-bottom-color:#185FA5; font-weight:600; }
+.prj-tabs .prj-end { margin-left:auto; display:flex; gap:8px; padding-bottom:6px; }
+@media (max-width:760px) { .oz-top { grid-template-columns:minmax(0,1fr); gap:20px; } .prj-tabs .prj-end { display:none; } }

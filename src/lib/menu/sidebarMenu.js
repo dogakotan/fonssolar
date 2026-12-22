@@ -59,19 +59,21 @@ export function groupBadge(pageKeys, counts) {
 // Bildirimler menüde yok: sağ üstteki zilden açılır. Burada olmayan bir anahtar kendi başına sona eklenir.
 export const MENU_GROUPS = [
   { key: 'genel', label: 'Genel Bakış', pages: ['genel'] },
+  { key: 'is-plani', label: 'İş Planı', pages: ['is-plani'] },
+  { key: 'satin-alma', label: 'Satın Alma', pages: ['satin-alma'] },
+  { key: 'rapor-listesi', label: 'Günlük Raporlar', pages: ['rapor-listesi'] },
+  { key: 'tickets', label: 'Sorunlar', pages: ['tickets'] },
   { key: 'projeler', label: 'Projeler', pages: ['projeler'] },
-  { key: 'is-plani', label: 'İş Planı ve Raporlar', pages: ['is-plani', 'rapor-listesi'] },
-  { key: 'satin-alma', label: 'Satın Alma', pages: ['satin-alma', 'teklif-pazarlik-siparis'] },
   { key: 'finans', label: 'Finans', pages: ['finans', 'odemeler'] },
   // Kayıtlar (11 register) menüde gizli (18.12.2026, 2. sadeleştirme). Sayfalar adresle açılır
   // (/dashboard/register-rfi…) ve açılınca sekme şeridi yine görünür. Geri almak için hidden'ı silin.
   { key: 'kayitlar', label: 'Kayıtlar', pages: Object.keys(REGISTER_MENU_ITEMS), hidden: true },
-  { key: 'tickets', label: 'Sorunlar', pages: ['tickets'] },
   { key: 'yonetim', label: 'Yönetim', pages: ['proje-ekle', 'kullanicilar'] },
 ]
 
-// Menüde hiç gösterilmeyen anahtarlar (bildirimler zilde; eski tek "register" öğesi Kayıtlar'a dahil).
-export const HIDDEN_MENU_KEYS = ['bildirimler', 'register', 'daily-report']
+// Menüde hiç gösterilmeyen anahtarlar (bildirimler zilde; eski tek "register" öğesi Kayıtlar'a dahil;
+// eski Teklif / Pazarlık / Sipariş sayfasının işi talep detayında yapılıyor, sayfa adresle açılır).
+export const HIDDEN_MENU_KEYS = ['bildirimler', 'register', 'daily-report', 'teklif-pazarlik-siparis']
 
 // visibleKeys: rolün menü anahtarları. Dönüş: [{ key, label, pages }], yalnızca rolün gördüğü sayfalarla; boş grup yok.
 export function buildMenu(visibleKeys, groups = MENU_GROUPS) {

@@ -78,7 +78,7 @@ export default function Sidebar({ active, onTab, onLogout, isOpen }) {
       ),
     },
     {
-      key: 'rapor-listesi', label: 'Raporlarım',
+      key: 'rapor-listesi', label: 'Günlük Raporlar',
       icon: (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M9 11l3 3L22 4"/>
