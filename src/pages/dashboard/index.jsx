@@ -8,6 +8,7 @@ import FloatingAgent from '../../components/agent/FloatingAgent'
 import NotificationBell from '../../components/ui/NotificationBell'
 import { REGISTER_MENU_ITEMS, registerForTab, menuGroupOf } from '../../lib/menu/sidebarMenu'
 import './Dashboard.css'
+import '../../styles/sade.css'
 
 // Aktif sekmeye göre yalnızca biri render edildiğinden (activeTab kontrollü
 // koşullu render, ayrı <Route>'lar değil — bkz. CLAUDE.md routing notu) her

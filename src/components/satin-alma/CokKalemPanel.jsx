@@ -1,133 +1,157 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { toUserMessage } from '../../utils/errors'
+import { isApproved } from '../../lib/satinAlma/stage'
 
-// Çok kalemli (is_multi_item) talepte kalem listesi, PM/admin kalem bazlı onayı ve fiyat girişi.
-const STATUS_LABEL = { bekliyor: 'Bekliyor', onaylandi: 'Onaylandı', revize_onaylandi: 'Revize Onaylandı', reddedildi: 'Reddedildi' }
-const STATUS_COLOR = { bekliyor: '#64748B', onaylandi: '#16A34A', revize_onaylandi: '#D97706', reddedildi: '#DC2626' }
-const IN = { border: '1px solid #E5E7EB', borderRadius: 6, padding: '5px 7px', fontSize: 13, fontFamily: 'inherit', width: '100%', boxSizing: 'border-box' }
-const fmtMoney = v => (v == null || v === '' ? '—' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
+const TAG = { bekliyor: ['', 'Onay bekliyor'], onaylandi: ['green', 'Onaylandı'], revize_onaylandi: ['amber', 'Miktarı değişti'], reddedildi: ['red', 'Reddedildi'] }
+const num = v => Number(v || 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 })
+const money = v => Number(v || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const fmtDate = d => (d ? new Date(d).toLocaleDateString('tr-TR') : '')
+const PRICE_KEYS = ['supplier_name', 'unit_price', 'freight_price', 'expected_delivery', 'order_no']
 
-export default function CokKalemPanel({ request, items, canManage, canReceive, onChanged }) {
-  const stage = request.status === 'teklif_toplama'
+// Çok kalemli talebin kalemleri. Hangi adımdaysa yalnızca o adımın işlemi görünür: onay, fiyat ve sipariş, teslim.
+export default function CokKalemPanel({ request, items, step, canDecide, canPrice, canReceive, offerSupplier, onChanged }) {
   const [draft, setDraft] = useState({})
   const [price, setPrice] = useState({})
+  const [editPrice, setEditPrice] = useState(false)
   const [reopen, setReopen] = useState({})
-  const [saving, setSaving] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   const sorted = [...items].sort((a, b) => (a.item_no || 0) - (b.item_no || 0))
-  const d = it => draft[it.id] || { status: it.approval_status === 'bekliyor' ? '' : it.approval_status, qty: it.approved_qty ?? '', note: it.pm_note || '' }
-  const p = it => price[it.id] || { supplier_name: it.supplier_name || '', unit_price: it.unit_price ?? '', freight_price: it.freight_price ?? '', expected_delivery: it.expected_delivery || '', note: it.purchasing_note || '' }
-  const setD = (it, patch) => setDraft(s => ({ ...s, [it.id]: { ...d(it), ...patch } }))
-  const setP = (it, patch) => setPrice(s => ({ ...s, [it.id]: { ...p(it), ...patch } }))
+  const open = request.status === 'teklif_toplama'
+  const deciding = it => open && canDecide && (it.approval_status === 'bekliyor' || reopen[it.id])
+  const pending = sorted.filter(deciding)
+  const chosen = pending.filter(it => draft[it.id]?.status)
+  const approved = sorted.filter(isApproved)
+  const pricing = open && canPrice && approved.length > 0 && (step === 'siparis' || editPrice)
+  // Teklif seçilmeden fiyat girmek yalnızca müdür ve yöneticiye açık (küçük alımlar için).
+  const canEditPrice = open && canPrice && (step !== 'teklif' || canDecide)
+  const qty = it => Number(it.approved_qty ?? it.quantity) || 0
+  const total = approved.reduce((s, it) => s + qty(it) * (Number(it.unit_price) || 0) + (Number(it.freight_price) || 0), 0)
 
-  async function saveApprovals() {
-    const decisions = sorted.filter(it => d(it).status).map(it => ({ item_id: it.id, status: d(it).status, approved_qty: d(it).status === 'revize_onaylandi' ? Number(d(it).qty) : null, note: d(it).note }))
-    if (!decisions.length) { setError('En az bir kalem için karar seçin.'); return }
-    setSaving(true); setError('')
-    const { error: e } = await supabase.rpc('review_purchase_request_items', { p_request_id: request.id, p_decisions: decisions })
-    setSaving(false)
-    if (e) { setError(e.message); return }
-    setDraft({}); setReopen({}); onChanged?.()
+  const setD = (it, patch) => setDraft(s => ({ ...s, [it.id]: { qty: '', note: '', ...s[it.id], ...patch } }))
+  const p = it => price[it.id] || { supplier_name: it.supplier_name || offerSupplier || '', unit_price: it.unit_price ?? '', freight_price: it.freight_price ?? '', expected_delivery: it.expected_delivery || '', order_no: it.order_no || '' }
+  const setP = (it, key) => e => setPrice(s => ({ ...s, [it.id]: { ...p(it), [key]: e.target.value } }))
+
+  async function run(calls) {
+    setBusy(true); setError('')
+    for (const [fn, args] of calls) {
+      const { error: e } = await supabase.rpc(fn, args)
+      if (e) { setBusy(false); setError(toUserMessage(e)); await onChanged?.(); return false }
+    }
+    setBusy(false)
+    await onChanged?.()
+    return true
+  }
+
+  async function saveDecisions(all) {
+    const list = all
+      ? pending.map(it => ({ item_id: it.id, status: 'onaylandi', approved_qty: null, note: '' }))
+      : chosen.map(it => ({ item_id: it.id, status: draft[it.id].status, approved_qty: draft[it.id].status === 'revize_onaylandi' ? Number(draft[it.id].qty) : null, note: draft[it.id].note }))
+    const bad = list.find(d => (d.status === 'revize_onaylandi' && !(d.approved_qty > 0)) || (d.status === 'reddedildi' && !d.note.trim()))
+    if (bad) { setError(bad.status === 'reddedildi' ? 'Reddedilen kalem için nedenini yazın.' : 'Onayladığınız yeni miktarı yazın.'); return }
+    if (await run([['review_purchase_request_items', { p_request_id: request.id, p_decisions: list }]])) { setDraft({}); setReopen({}) }
   }
 
   async function savePricing() {
-    const rows = sorted.filter(it => ['onaylandi', 'revize_onaylandi'].includes(it.approval_status)).map(it => ({ item_id: it.id, supplier_name: p(it).supplier_name, unit_price: p(it).unit_price, freight_price: p(it).freight_price, expected_delivery: p(it).expected_delivery || null, note: p(it).note }))
-    if (!rows.length) { setError('Fiyat girilecek onaylı kalem yok.'); return }
-    setSaving(true); setError('')
-    const { error: e } = await supabase.rpc('save_purchase_request_item_pricing', { p_request_id: request.id, p_pricing: rows })
-    setSaving(false)
-    if (e) { setError(e.message); return }
-    setPrice({}); onChanged?.()
+    const rows = approved.map(it => ({ item_id: it.id, ...p(it), expected_delivery: p(it).expected_delivery || null, note: it.purchasing_note || '' }))
+    if (await run([['save_purchase_request_item_pricing', { p_request_id: request.id, p_pricing: rows }]])) { setPrice({}); setEditPrice(false) }
   }
 
-  async function saveOrderNo(it, value) {
-    if ((value || '') === (it.order_no || '')) return
-    setError('')
-    const { error: e } = await supabase.rpc('save_purchase_request_item_order_no', { p_item_id: it.id, p_order_no: value })
-    if (e) { setError(e.message); return }
-    onChanged?.()
+  // İlk kalemde yazılan tedarikçi, sipariş no ve teslim tarihini bütün kalemlere taşır.
+  function copyFirst() {
+    const first = p(approved[0])
+    setPrice(Object.fromEntries(approved.map(it => [it.id, { ...p(it), supplier_name: first.supplier_name, order_no: first.order_no, expected_delivery: first.expected_delivery }])))
   }
 
-  async function toggleReceived(it) {
-    setError('')
-    const { error: e } = await supabase.rpc('mark_purchase_request_item_received', { p_item_id: it.id, p_received: !it.received_at })
-    if (e) { setError(e.message); return }
-    onChanged?.()
-  }
-
-  const approvedItems = sorted.filter(it => ['onaylandi', 'revize_onaylandi'].includes(it.approval_status))
-  const total = approvedItems.reduce((s, it) => s + (Number(it.approved_qty ?? it.quantity) || 0) * (Number(it.unit_price) || 0) + (Number(it.freight_price) || 0), 0)
+  const receive = (list, received) => run(list.map(it => ['mark_purchase_request_item_received', { p_item_id: it.id, p_received: received }]))
+  const waiting = approved.filter(it => !it.received_at)
 
   return (
-    <section style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 10, padding: 14 }}>
-      <h3 style={{ margin: '0 0 10px', fontSize: 14 }}>Kalemler ({sorted.length})</h3>
-      <p style={{ margin: '0 0 8px', fontSize: 12.5, color: '#475569' }}>Aciliyet: <b style={{ color: request.urgency === 'çok_acil' ? '#DC2626' : request.urgency === 'acil' ? '#D97706' : undefined }}>{request.urgency === 'çok_acil' ? 'Çok Acil (iş durur)' : request.urgency === 'acil' ? 'Acil' : 'Normal'}</b>{request.needed_by ? <> · Sahada olması gereken: <b>{request.needed_by}</b></> : null}{request.receiver_name ? ` · Teslim alacak: ${request.receiver_name}` : ''}{request.contact_phone ? ` · ${request.contact_phone}` : ''}</p>
-      <div style={{ display: 'grid', gap: 8 }}>
-        {sorted.map(it => (
-          <div key={it.id} style={{ border: '1px solid #EEF2F7', borderRadius: 8, padding: 10, display: 'grid', gap: 6 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-              <div><b>{it.item_no}. {it.name}</b>{it.description ? <span style={{ color: '#64748B' }}> — {it.description}</span> : null}</div>
-              <span style={{ fontWeight: 700, fontSize: 12.5, color: STATUS_COLOR[it.approval_status] }}>● {STATUS_LABEL[it.approval_status] || it.approval_status}</span>
-            </div>
-            <div style={{ fontSize: 12.5, color: '#475569' }}>
-              {it.quantity} {it.unit}{it.approved_qty != null && Number(it.approved_qty) !== Number(it.quantity) ? ` → onaylanan ${it.approved_qty}` : ''}
-              {it.brand ? ` · ${it.brand}` : ''}{it.usage_area ? ` · ${it.usage_area}` : ''}{it.requester_note ? ` · Şef: ${it.requester_note}` : ''}{it.pm_note ? ` · PM: ${it.pm_note}` : ''}
-            </div>
-            {canManage && stage && (it.approval_status === 'bekliyor' || reopen[it.id]) && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 6 }}>
-                <select value={d(it).status} onChange={e => setD(it, { status: e.target.value })} style={IN}>
-                  <option value="">Karar seçin</option><option value="onaylandi">Onaylandı</option><option value="revize_onaylandi">Revize Onaylandı</option><option value="reddedildi">Reddedildi</option>
-                </select>
-                {d(it).status === 'revize_onaylandi' && <input type="number" min="0" step="any" placeholder="Onaylanan miktar" value={d(it).qty} onChange={e => setD(it, { qty: e.target.value })} style={IN} />}
-                <input placeholder={d(it).status === 'reddedildi' ? 'Ret notu (zorunlu)' : 'Not'} value={d(it).note} onChange={e => setD(it, { note: e.target.value })} style={IN} />
+    <section className="sd-box">
+      <h3>Kalemler <span className="sd-tag">{sorted.length}</span></h3>
+      {error && <div className="sd-pad" style={{ paddingBottom: 0 }}><div role="alert" className="sd-error" style={{ margin: 0 }}>{error}</div></div>}
+      {sorted.map(it => {
+        const [tone, label] = it.received_at ? ['green', `Teslim alındı ${fmtDate(it.received_at)}`] : TAG[it.approval_status] || ['', it.approval_status]
+        const d = draft[it.id] || {}
+        return (
+          <div key={it.id} className="sd-line">
+            <div className="sd-line-top">
+              <div style={{ minWidth: 0 }}>
+                <div className="n">{it.item_no ? `${it.item_no}. ` : ''}{it.name}</div>
+                <div className="sd-muted">{[it.description, it.brand && `Marka: ${it.brand}`, it.usage_area && `Yer: ${it.usage_area}`, it.requester_note && `Şef notu: ${it.requester_note}`].filter(Boolean).join(' · ')}</div>
+                {it.pm_note && <div className="sd-muted">Müdür notu: {it.pm_note}</div>}
               </div>
-            )}
-            {canManage && stage && it.approval_status !== 'bekliyor' && !reopen[it.id] && (
-              <button type="button" onClick={() => setReopen(r => ({ ...r, [it.id]: true }))} style={{ justifySelf: 'start', background: 'none', border: 'none', color: '#64748B', textDecoration: 'underline', cursor: 'pointer', fontSize: 12 }}>Kararı değiştir</button>
-            )}
-            {canManage && ['onaylandi', 'revize_onaylandi'].includes(it.approval_status) && !reopen[it.id] && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 6 }}>
-                <input placeholder="Tedarikçi" value={p(it).supplier_name} onChange={e => setP(it, { supplier_name: e.target.value })} style={IN} />
-                <input type="number" min="0" step="any" placeholder="Birim fiyat (TL)" value={p(it).unit_price} onChange={e => setP(it, { unit_price: e.target.value })} style={IN} />
-                <input type="number" min="0" step="any" placeholder="Nakliye (TL)" value={p(it).freight_price} onChange={e => setP(it, { freight_price: e.target.value })} style={IN} />
-                <input type="date" value={p(it).expected_delivery} onChange={e => setP(it, { expected_delivery: e.target.value })} style={IN} />
-                <input placeholder="Satınalma notu" value={p(it).note} onChange={e => setP(it, { note: e.target.value })} style={IN} />
+              <div className="sd-actions">
+                <span className="q"><b>{num(it.approved_qty ?? it.quantity)} {it.unit}</b>{it.approved_qty != null && Number(it.approved_qty) !== Number(it.quantity) && <span className="sd-muted"> (istenen {num(it.quantity)})</span>}</span>
+                <span className={`sd-tag ${tone}`}>{label}</span>
               </div>
-            )}
-            {['onaylandi', 'revize_onaylandi'].includes(it.approval_status) && (
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 12.5 }}>
-                {canManage ? (
-                  <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Sipariş no
-                    <input defaultValue={it.order_no || ''} onBlur={e => saveOrderNo(it, e.target.value)} placeholder="ör. SP-001" style={{ ...IN, width: 130 }} />
-                  </label>
-                ) : it.order_no ? <span>Sipariş no: <b>{it.order_no}</b></span> : null}
-                {it.received_at
-                  ? <span style={{ color: '#16A34A', fontWeight: 700 }}>✓ Teslim alındı ({new Date(it.received_at).toLocaleDateString('tr-TR')})</span>
-                  : <span style={{ color: '#64748B' }}>Teslim bekleniyor</span>}
-                {(canManage || canReceive) && (
-                  <button type="button" onClick={() => toggleReceived(it)} style={{ padding: '4px 10px', border: '1px solid #185FA5', borderRadius: 6, background: '#fff', color: '#185FA5', cursor: 'pointer', fontSize: 12.5 }}>
-                    {it.received_at ? 'Geri al' : 'Teslim alındı'}
-                  </button>
+            </div>
+
+            {deciding(it) && (
+              <>
+                <div className="sd-actions">
+                  <button type="button" aria-pressed={d.status === 'onaylandi'} className={`sd-btn small${d.status === 'onaylandi' ? ' on' : ''}`} onClick={() => setD(it, { status: 'onaylandi' })}>Onayla</button>
+                  <button type="button" aria-pressed={d.status === 'revize_onaylandi'} className={`sd-btn small${d.status === 'revize_onaylandi' ? ' on' : ''}`} onClick={() => setD(it, { status: 'revize_onaylandi' })}>Miktarı değiştir</button>
+                  <button type="button" aria-pressed={d.status === 'reddedildi'} className={`sd-btn small danger${d.status === 'reddedildi' ? ' on' : ''}`} onClick={() => setD(it, { status: 'reddedildi' })}>Reddet</button>
+                </div>
+                {d.status && d.status !== 'onaylandi' && (
+                  <div className="sd-grid">
+                    {d.status === 'revize_onaylandi' && <label className="sd-field">Onaylanan miktar ({it.unit})<input className="sd-input" type="number" min="0" step="any" value={d.qty} onChange={e => setD(it, { qty: e.target.value })} /></label>}
+                    <label className="sd-field">{d.status === 'reddedildi' ? 'Ret nedeni' : 'Not (isteğe bağlı)'}<input className="sd-input" value={d.note} onChange={e => setD(it, { note: e.target.value })} /></label>
+                  </div>
                 )}
+              </>
+            )}
+
+            {isApproved(it) && pricing && (
+              <div className="sd-grid">
+                <label className="sd-field">Tedarikçi<input className="sd-input" value={p(it).supplier_name} onChange={setP(it, 'supplier_name')} /></label>
+                <label className="sd-field">Birim fiyat (TL)<input className="sd-input" type="number" min="0" step="any" value={p(it).unit_price} onChange={setP(it, 'unit_price')} /></label>
+                <label className="sd-field">Nakliye (TL)<input className="sd-input" type="number" min="0" step="any" value={p(it).freight_price} onChange={setP(it, 'freight_price')} /></label>
+                <label className="sd-field">Teslim tarihi<input className="sd-input" type="date" value={p(it).expected_delivery} onChange={setP(it, 'expected_delivery')} /></label>
+                <label className="sd-field">Sipariş no<input className="sd-input" value={p(it).order_no} onChange={setP(it, 'order_no')} /></label>
               </div>
             )}
-            {it.unit_price != null && ['onaylandi', 'revize_onaylandi'].includes(it.approval_status) && (
-              <div style={{ fontSize: 12.5, color: '#0F172A' }}>
-                Malzeme {fmtMoney((Number(it.approved_qty ?? it.quantity) || 0) * Number(it.unit_price))} TL
-                {it.freight_price != null ? ` + nakliye ${fmtMoney(it.freight_price)} TL` : ''} = <b>{fmtMoney((Number(it.approved_qty ?? it.quantity) || 0) * Number(it.unit_price) + (Number(it.freight_price) || 0))} TL</b>
-                {it.supplier_name ? ` · ${it.supplier_name}` : ''}{it.expected_delivery ? ` · teslim ${it.expected_delivery}` : ''}
+            {isApproved(it) && !pricing && it.unit_price != null && (
+              <div>{[it.supplier_name, `${money(it.unit_price)} TL / ${it.unit}`, `toplam ${money(qty(it) * Number(it.unit_price) + (Number(it.freight_price) || 0))} TL`, it.order_no && `sipariş no ${it.order_no}`, it.expected_delivery && !it.received_at && `${fmtDate(it.expected_delivery)} bekleniyor`].filter(Boolean).join(' · ')}</div>
+            )}
+
+            {isApproved(it) && canReceive && !pricing && (step === 'teslim' || step === 'tamam') && (
+              <div className="sd-actions">
+                {it.received_at
+                  ? <button type="button" className="sd-link" disabled={busy} onClick={() => receive([it], false)}>Teslimi geri al</button>
+                  : <button type="button" className="sd-btn small primary" disabled={busy} onClick={() => receive([it], true)}>Teslim alındı</button>}
               </div>
+            )}
+            {open && canDecide && it.approval_status !== 'bekliyor' && !reopen[it.id] && !it.received_at && !PRICE_KEYS.some(k => it[k]) && (
+              <button type="button" className="sd-link" style={{ justifySelf: 'start', fontSize: 13 }} onClick={() => setReopen(s => ({ ...s, [it.id]: true }))}>Kararı değiştir</button>
             )}
           </div>
-        ))}
-      </div>
-      {error && <div role="alert" style={{ color: '#B91C1C', fontSize: 12.5, marginTop: 8 }}>{error}</div>}
-      {canManage && (
-        <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          {stage && sorted.some(it => it.approval_status === 'bekliyor' || reopen[it.id]) && <button type="button" disabled={saving} onClick={saveApprovals} style={{ padding: '8px 14px', border: 'none', borderRadius: 8, background: '#185FA5', color: '#fff', fontWeight: 600, cursor: 'pointer' }}>Kalem kararlarını kaydet</button>}
-          {approvedItems.length > 0 && <button type="button" disabled={saving} onClick={savePricing} style={{ padding: '8px 14px', border: '1px solid #185FA5', borderRadius: 8, background: '#fff', color: '#185FA5', fontWeight: 600, cursor: 'pointer' }}>Fiyatları kaydet</button>}
-          {total > 0 && <span style={{ fontSize: 13, marginLeft: 'auto' }}>Genel toplam: <b>{fmtMoney(total)} TL</b> (reddedilenler hariç)</span>}
+        )
+      })}
+
+      {pending.length > 0 && (
+        <div className="sd-foot">
+          {chosen.length > 0
+            ? <button type="button" className="sd-btn primary" disabled={busy} onClick={() => saveDecisions(false)}>{busy ? 'Kaydediliyor…' : `Kararı kaydet (${chosen.length} kalem)`}</button>
+            : <button type="button" className="sd-btn primary" disabled={busy} onClick={() => saveDecisions(true)}>{pending.length > 1 ? `${pending.length} kalemin hepsini onayla` : 'Kalemi onayla'}</button>}
+          <span className="sd-muted">Tek tek karar vermek için kalemin altındaki düğmeleri kullanın.</span>
+        </div>
+      )}
+      {pricing && (
+        <div className="sd-foot">
+          <button type="button" className="sd-btn primary" disabled={busy} onClick={savePricing}>{busy ? 'Kaydediliyor…' : 'Fiyat ve sipariş bilgisini kaydet'}</button>
+          {approved.length > 1 && <button type="button" className="sd-btn" onClick={copyFirst}>İlk kalemin tedarikçi, sipariş no ve tarihini hepsine yaz</button>}
+          {editPrice && step !== 'siparis' && <button type="button" className="sd-btn" onClick={() => { setEditPrice(false); setPrice({}) }}>Vazgeç</button>}
+        </div>
+      )}
+      {!pricing && pending.length === 0 && (total > 0 || (canEditPrice && approved.length > 0 && step !== 'karar')) && (
+        <div className="sd-foot">
+          {canReceive && step === 'teslim' && waiting.length > 1 && <button type="button" className="sd-btn primary" disabled={busy} onClick={() => receive(waiting, true)}>Kalan {waiting.length} kalemin hepsi geldi</button>}
+          {canEditPrice && <button type="button" className="sd-link" onClick={() => setEditPrice(true)}>{step === 'teklif' ? 'Teklif toplamadan fiyat gir' : 'Fiyat ve sipariş bilgisini düzelt'}</button>}
+          {total > 0 && <span className="sd-right">Genel toplam <b>{money(total)} TL</b></span>}
         </div>
       )}
     </section>

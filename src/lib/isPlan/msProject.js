@@ -204,3 +204,117 @@ export function nextTaskCode(codes) {
   while (taken.has(`Y${i}`)) i += 1
   return `Y${i}`
 }
+
+// ── MS Project davranışları (saf): bağlı görevleri kaydırma, kritik yol, girinti ──
+
+// Bağın ardıl görevi izin verdiği en erken başlangıç. dur: ardılın gün sayısı.
+function earliestStart(dep, pred, dur) {
+  const lag = Number(dep.lag_days || 0)
+  switch (dep.dep_type || 'FS') {
+    case 'SS': return addDays(pred.start, lag)
+    case 'FF': return addDays(pred.end, lag - dur + 1)
+    case 'SF': return addDays(pred.start, lag - dur + 1)
+    default: return addDays(pred.end, 1 + lag)
+  }
+}
+
+// Bir ya da birkaç görevin tarihi değişince ardılları da kaydırır (MS Project "otomatik zamanlama").
+// Öncülüne bitişik duran ardıl onunla birlikte ileri ve geri gider; arada boşluk varsa yalnızca bağ
+// bozulursa ileri itilir. Başlamış veya bitmiş görev yerinden oynatılmaz.
+// changes: Map(id → {start,end}); constrained: kendi öncüllerine göre de denetlenecek görevler.
+// Dönüş: Map(id → {start,end}), değişenler dahil.
+export function cascadeSchedule(tasks, deps, changes, constrained = []) {
+  const before = new Map()
+  tasks.forEach(t => { const s = toKey(t.planned_start), e = toKey(t.planned_end); if (s && e) before.set(t.id, { start: s, end: e }) })
+  const byId = new Map(tasks.map(t => [t.id, t]))
+  const now = new Map(before)
+  const out = new Map()
+  changes.forEach((v, id) => { now.set(id, v); out.set(id, v) })
+  const predsOf = new Map(), succOf = new Map()
+  deps.forEach(d => {
+    if (!predsOf.has(d.task_id)) predsOf.set(d.task_id, [])
+    predsOf.get(d.task_id).push(d)
+    if (!succOf.has(d.predecessor_id)) succOf.set(d.predecessor_id, [])
+    succOf.get(d.predecessor_id).push(d.task_id)
+  })
+  const limit = (id, map, dur) => {
+    let max = null
+    ;(predsOf.get(id) || []).forEach(d => {
+      const p = map.get(d.predecessor_id)
+      if (!p) return
+      const s = earliestStart(d, p, dur)
+      if (!max || s > max) max = s
+    })
+    return max
+  }
+  const queue = [...constrained]
+  changes.forEach((_, id) => (succOf.get(id) || []).forEach(s => queue.push(s)))
+  let guard = 0
+  while (queue.length && guard < 20000) {
+    guard += 1
+    const id = queue.shift()
+    const cur = now.get(id)
+    const task = byId.get(id)
+    if (!cur || !task) continue
+    if (Number(task.progress_pct || 0) > 0 || ['tamamlandi', 'iptal'].includes(task.status)) continue
+    const dur = diffDays(cur.end, cur.start) + 1
+    const newLimit = limit(id, now, dur)
+    if (!newLimit) continue
+    const orig = before.get(id)
+    const oldLimit = constrained.includes(id) ? null : limit(id, before, dur)
+    const driven = !changes.has(id) && oldLimit && orig && orig.start === oldLimit
+    const start = driven ? newLimit : (cur.start < newLimit ? newLimit : cur.start)
+    if (start === cur.start) continue
+    const v = { start, end: addDays(start, dur - 1) }
+    now.set(id, v)
+    out.set(id, v)
+    ;(succOf.get(id) || []).forEach(s => queue.push(s))
+  }
+  return out
+}
+
+// Kritik yol: bağ zinciri proje bitişine bolluksuz ulaşan görevler (bolluk = 0 gün).
+export function criticalTaskIds(tasks, deps) {
+  const span = new Map()
+  tasks.forEach(t => { const s = toKey(t.planned_start), e = toKey(t.planned_end); if (s && e) span.set(t.id, { start: s, end: e }) })
+  if (!span.size) return new Set()
+  const finish = [...span.values()].map(v => v.end).sort().pop()
+  const succ = new Map()
+  deps.forEach(d => { if (!succ.has(d.predecessor_id)) succ.set(d.predecessor_id, []); succ.get(d.predecessor_id).push(d) })
+  const memo = new Map()
+  function slack(id, trail) {
+    if (memo.has(id)) return memo.get(id)
+    if (trail.has(id)) return 0
+    trail.add(id)
+    const me = span.get(id)
+    let best = diffDays(finish, me.end)
+    ;(succ.get(id) || []).forEach(d => {
+      const s = span.get(d.task_id)
+      if (!s) return
+      const gap = diffDays(s.start, earliestStart(d, me, diffDays(s.end, s.start) + 1))
+      best = Math.min(best, Math.max(0, gap) + slack(d.task_id, trail))
+    })
+    trail.delete(id)
+    memo.set(id, best)
+    return best
+  }
+  return new Set([...span.keys()].filter(id => slack(id, new Set()) <= 0))
+}
+
+const PATH_SEP = ' › '
+// Girinti artır: görev, üstündeki görevle birlikte o görevin adını taşıyan yeni bir özet görevin altına girer.
+export function indentGroup(groupLabel, previousTaskName) {
+  return [groupLabel, String(previousTaskName || '').replaceAll('›', '-').trim()].filter(Boolean).join(PATH_SEP)
+}
+// Girinti azalt: bir üst özet görevin altına çıkar; en üstteyse null.
+export function outdentGroup(groupLabel) {
+  const parts = String(groupLabel || '').split(PATH_SEP).filter(Boolean)
+  return parts.length > 1 ? parts.slice(0, -1).join(PATH_SEP) : null
+}
+// Özet görevin adı değişince altındaki görevlerin yeni grup yolu.
+export function renameGroupPath(groupLabel, oldKey, newName) {
+  if (groupLabel !== oldKey && !String(groupLabel).startsWith(oldKey + PATH_SEP)) return groupLabel
+  const parts = oldKey.split(PATH_SEP)
+  parts[parts.length - 1] = newName
+  return parts.join(PATH_SEP) + String(groupLabel).slice(oldKey.length)
+}

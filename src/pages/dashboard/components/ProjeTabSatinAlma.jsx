@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { HIDE_INVOICE_UI } from '../../../config/fieldMode'
+import { HIDE_INVOICE_UI, HIDE_MATERIAL_LIST } from '../../../config/fieldMode'
 import { useAuth } from '../../../context/AuthContext'
 import { useDashboardData } from '../../../hooks/useDashboardData'
 import { useRealtimeRefresh } from '../../../hooks/useRealtimeRefresh'
@@ -10,6 +10,7 @@ import ProjeTabAylikPlan from './ProjeTabAylikPlan'
 import ProjeTabFaturaKesilecekler, { BekleyenDegisikliklerPanel } from './ProjeTabFaturaKesilecekler'
 import ProjeTabRiskler from './ProjeTabRiskler'
 import { buildMaterialListRows } from '../../../utils/satinAlma'
+import TalepListesi from '../../../components/satin-alma/TalepListesi'
 import MoreTabsSelect from '../../../components/ui/MoreTabsSelect'
 
 // activeSubTab/onSubTabChange kontrollüyse (ProjeDetay — Genel Proje'deki Riskler
@@ -19,8 +20,23 @@ import MoreTabsSelect from '../../../components/ui/MoreTabsSelect'
 // projeye özel localStorage'da kalıcı state'e düşülür (bkz. TabFinans.jsx'teki
 // aynı desen) — ProjeTabMalzemeListesi.jsx'teki activeSection/onSectionChange
 // ile birebir aynı fikir.
-export default function ProjeTabSatinAlma({
-  projectId, filterDate, siteChiefView = false,
+// Fatura ekranları ve Malzeme Listesi gizliyken geriye tek sayfa kalır: talepler. Sekme şeridi çizilmez.
+export default function ProjeTabSatinAlma(props) {
+  if (HIDE_INVOICE_UI && HIDE_MATERIAL_LIST) {
+    return (
+      <TalepListesi
+        projectId={props.projectId}
+        openRequestId={props.openRequestId}
+        onOpenedRequest={props.onOpenedRequest}
+        onSelectedRequestChange={props.onSelectedRequestChange}
+      />
+    )
+  }
+  return <SekmeliSatinAlma {...props} />
+}
+
+function SekmeliSatinAlma({
+  projectId, filterDate,
   openRequestId, onOpenedRequest, onSelectedRequestChange,
   activeSubTab, onSubTabChange,
   openChangeRequestId, onOpenedChangeRequest,
@@ -111,7 +127,7 @@ export default function ProjeTabSatinAlma({
   // (eski "Onay Bekleyenler") ve malzeme listesi değişiklik talepleri.
   const TABS = [
     { key: 'talepler', label: 'Talepler' },
-    { key: 'malzeme', label: 'Malzeme Listesi' },
+    ...(HIDE_MATERIAL_LIST ? [] : [{ key: 'malzeme', label: 'Malzeme Listesi' }]),
     ...(canManageProcurement ? [{ key: 'onaylar', label: 'Onaylar' }] : []),
     ...(canManageProcurement && !HIDE_INVOICE_UI ? [{ key: 'surec', label: 'Teklif / Pazarlık / Sipariş', more: true }] : []),
     ...(canManageProcurement && !HIDE_INVOICE_UI ? [{ key: 'aylik-plan', label: 'Aylık Satın Alma Planı', more: true }] : []),
@@ -156,13 +172,8 @@ export default function ProjeTabSatinAlma({
         <MoreTabsSelect label={moreTabs.map(t => t.label.split(' / ')[0]).join(' / ')} tabs={moreTabs} active={tab} onSelect={setTab} />
       </div>
       {tab === 'talepler' && (
-        <TabSatinAlmaTalepListesi
+        <TalepListesi
           projectId={projectId}
-          filterDate={filterDate}
-          onChanged={refresh}
-          procurement={procurement}
-          refreshKey={refreshKey}
-          siteChiefView={siteChiefView}
           openRequestId={openRequestId || planLinkedRequestId}
           onOpenedRequest={() => { onOpenedRequest?.(); setPlanLinkedRequestId(null) }}
           onSelectedRequestChange={onSelectedRequestChange}
