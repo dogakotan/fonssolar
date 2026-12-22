@@ -52,7 +52,7 @@ export default function PlanSerit({ canEdit, canProgress, canMoveProject, state,
       <Group title="Özellikler">
         <Cmd icon="info" label="Görev bilgileri" hint="Görev bilgileri (Shift+F2 ya da çift tık)" disabled={tasks.length !== 1} onClick={on.info} />
         {canProgress && <Cmd icon="progress" label="İlerleme gir" disabled={tasks.length !== 1 || busy} onClick={on.progress} />}
-        {canEdit && <Cmd icon="trash" label="Görevi sil" hint="Seçili görevleri sil (Delete)" disabled={!tasks.length || busy} onClick={on.remove} />}
+        {canEdit && <Cmd icon="trash" label="Görevi sil" hint="Seçili görevleri sil (Delete)" disabled={none} onClick={on.remove} />}
       </Group>
       <Group title="Görünüm">
         <label className="msp-field">Zaman ölçeği

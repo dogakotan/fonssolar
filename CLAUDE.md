@@ -136,10 +136,14 @@ Cron (hafta içi 06:00) rapor hatırlatması atar.
   Frontend bunu yeniden hesaplamaz.
 - `TabIsPlan.jsx` üç görünüm (`?view=proje|sade|aylik`): **Gantt Şeması** (`TabIsPlaniProje.jsx`, varsayılan), **Liste**
   (`TabIsPlaniSade.jsx`, telefonda varsayılan, ilerleme girişi `IsPlaniIlerleme.jsx`) ve **Aylık Plan** (salt okunur).
-- **Gantt Şeması MS Project gibi kullanılır:** hücreye tıkla ve yaz (F2, Enter, Tab, oklar), Insert seçili görevin üstüne yeni görev, Delete sil,
-  Alt+Shift+sağ/sol ok girinti, Ctrl+F2 bağla, Ctrl+Z/Y geri al/yinele, çubuğu sürükle/uzat/başka çubuğa bağla, sağ tık menüsü,
-  çift tık Görev Bilgileri (`src/components/isplani/`). Ardıl görevler otomatik kayar (`cascadeSchedule`), başlamış görev oynamaz.
-  Düzenleyenler: admin, müdür, tasarım mühendisi (`canEditPlan`). Saf hesaplar `src/lib/isPlan/msProject.js`.
+- **Gantt Şeması MS Project gibi kullanılır:** hücreye tıkla ve yaz (F2, Enter aşağı, Tab sağa, oklar), alttaki boş satırın herhangi bir hücresine
+  yazınca yeni görev (süre 1 gün, başlangıç proje başlangıcı ya da bugün), Insert seçili satırın üstüne ekler, Delete siler (özet ve miktarlı görevde sorar),
+  Ctrl+C/X/V (Excel'den satır yapıştırma; Kimlik hücresi seçiliyse satır olarak ekler), Ctrl+D aşağı doldur, Alt+Shift+sağ/sol girinti (üstteki boş görev özet
+  göreve dönüşür), Ctrl+F2 bağla, Ctrl+Z/Y, çubuğu sürükle/uzat/bağla, sağ tık menüsü, çift tık Görev Bilgileri (`src/components/isplani/`).
+  Ardıl görevler otomatik kayar (`cascadeSchedule`), başlamış görev oynamaz. Düzenleyenler: admin, müdür, tasarım mühendisi (`canEditPlan`).
+- **Süre iş günüdür** (pazartesi-cuma, `src/lib/isPlan/workdays.js`); eski hafta sonu tarihleri dokunulana kadar olduğu gibi kalır. Resmî tatil takvimi yok.
+  Kilometre taşı `project_tasks.is_milestone` (süre 0); Excel şablonunda bu alan yok, içe aktarılan tek günlük iş 1 gün görünür.
+  Saf hesaplar `src/lib/isPlan/msProject.js`; araya giren görevin kodu `codeBetween`.
 - Bütün plan yazımı tek RPC'den geçer: `save_project_plan(p_project_id, p_changes)` (insert/update/deps/remove/project, atomik,
   döngü denetimli). Gecikme riskleri işlem sonunda bir kez hesaplanır (`fons.defer_risks`). İlerlemesi olan görev silinemez.
 - Ağaç `group_label`'daki ` › ` ayracından (`buildGroupTree`), sıra görev kodundan (`compareTaskCode`) gelir.

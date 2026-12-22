@@ -99,6 +99,7 @@
 
 .msp-info { width:min(640px,100%); }
 .msp-info fieldset { border:0; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.msp-info .msp-info-hint { grid-column:1 / -1; margin:-6px 0 0; }
 .msp-info .wide { grid-column:1 / -1; }
 .msp-done { font-size:15px; color:#0F172A; padding-top:9px; }
 .msp-info-foot { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }

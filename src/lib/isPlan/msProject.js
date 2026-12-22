@@ -1,5 +1,6 @@
 // MS Project düzenindeki zaman çizelgesi için saf hesaplar (React'e bağlı değil, birim testli).
-import { addDays, addMonths, daysInclusive, diffDays, formatMonthLong, startOfMonth, startOfWeek, toKey, weekday } from './dates.js'
+import { addDays, addMonths, diffDays, formatMonthLong, startOfMonth, startOfWeek, todayKey, toKey, weekday } from './dates.js'
+import { addWorkdays, workdaysBetween, workdaysInclusive } from './workdays.js'
 
 // Ölçek seçenekleri: gün başına piksel ve iki katlı başlığın birimleri.
 export const ZOOM_LEVELS = {
@@ -9,6 +10,16 @@ export const ZOOM_LEVELS = {
 }
 
 const MONTH_SHORT = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara']
+
+const compareCode = (a, b) => String(a || '').trim().localeCompare(String(b || '').trim(), 'tr', { numeric: true, sensitivity: 'base' })
+
+// Bir özet görevin altındaki satırlar MS Project'teki sırayla: görevler ve alt özetler kod sırasında karışık durur.
+// Kodu sayısal olmayan planlarda önce görevler, sonra alt özetler gelir.
+function childrenOf(node) {
+  const items = [...node.tasks.map(task => ({ task, code: task.task_code })), ...node.childList.map(child => ({ child, code: child.firstCode }))]
+  if (!node.tasks.length || !node.childList.length || !items.every(i => /^\d/.test(String(i.code || '').trim()))) return items
+  return items.map((item, i) => ({ ...item, i })).sort((a, b) => compareCode(a.code, b.code) || a.i - b.i)
+}
 
 // Grup ağacını (buildGroupTree) MS Project gibi düz satır listesine açar.
 // Her satıra sıra numarası (Kimlik) verilir; kapalı özet satırlarının altı atlanır ama
@@ -20,11 +31,11 @@ export function flattenTree(nodes, collapsed = new Set()) {
     id += 1
     const open = !collapsed.has(node.key)
     if (!hidden) rows.push({ kind: 'summary', id, key: node.key, label: node.label, depth: node.depth, open, node })
-    node.tasks.forEach(task => {
+    childrenOf(node).forEach(({ task, child }) => {
+      if (child) { walk(child, hidden || !open); return }
       id += 1
       if (!hidden && open) rows.push({ kind: 'task', id, key: task.id, depth: node.depth + 1, task })
     })
-    node.childList.forEach(child => walk(child, hidden || !open))
   }
   nodes.forEach(n => walk(n, false))
   return rows
@@ -36,8 +47,7 @@ export function taskIdMap(nodes) {
   let id = 0
   function walk(node) {
     id += 1
-    node.tasks.forEach(task => { id += 1; map.set(task.id, id) })
-    node.childList.forEach(walk)
+    childrenOf(node).forEach(({ task, child }) => { if (child) walk(child); else { id += 1; map.set(task.id, id) } })
   }
   nodes.forEach(walk)
   return map
@@ -59,15 +69,13 @@ export function predecessorText(deps, idMap) {
 }
 
 export function durationText(start, end) {
-  const d = daysInclusive(start, end)
+  const d = workdaysInclusive(start, end)
   return d ? `${d} gün` : '—'
 }
 
-// Kilometre taşı: miktarsız ve tek günlük (ya da başlangıç = bitiş) görev.
+// Kilometre taşı: süresi 0 gün olan görev (is_milestone).
 export function isMilestone(task) {
-  const s = toKey(task.planned_start)
-  const e = toKey(task.planned_end)
-  return Boolean(s && e && s === e)
+  return task.is_milestone === true
 }
 
 // Çizelgenin gün aralığı: tüm tarihler + iki yanda pay; ölçeğe göre hafta/ay başına hizalı.
@@ -128,28 +136,30 @@ export function barGeometry(start, end, range, pxPerDay) {
 
 // ── Düzenleme yardımcıları (saf) ──
 
-// Süre metni: "12", "12 gün", "12g", "12 d" → 12; geçersizse null. En az 1 gün.
+// Süre metni, iş günü olarak: "12", "12 gün", "12g", "12d" → 12; "2 hf" → 10; "1 ay" → 20; "0" → 0 (kilometre taşı).
 export function parseDuration(text) {
-  const m = /^\s*(\d+)\s*(g|gün|gun|d)?\s*$/i.exec(String(text ?? ''))
+  const m = /^\s*(\d+)\s*(g|gün|gun|d|h|hf|hafta|w|ay|mo)?\s*\??\s*$/i.exec(String(text ?? ''))
   if (!m) return null
-  const n = Number(m[1])
-  return n >= 1 ? n : null
+  const unit = (m[2] || '').toLowerCase()
+  return Number(m[1]) * (['h', 'hf', 'hafta', 'w'].includes(unit) ? 5 : ['ay', 'mo'].includes(unit) ? 20 : 1)
 }
 
-// Başlangıç + süre (dahil gün) → bitiş. Süre 1 gün = başlangıçla aynı gün.
+// Başlangıç + süre (iş günü) → bitiş. Süre 1 gün = başlangıçla aynı gün. Başlangıç iş günü olmalı.
 export function endFromDuration(start, days) {
   const s = toKey(start)
-  return s && days >= 1 ? addDays(s, days - 1) : null
+  return s && days >= 1 ? addWorkdays(s, days - 1) : null
 }
 
-// Tarih metni: "gg.aa.yy", "gg.aa.yyyy" veya "YYYY-MM-DD" → "YYYY-MM-DD"; geçersizse null.
-export function parseDateInput(text) {
-  const t = String(text ?? '').trim().replace(/^[a-zçğıöşü]+\.?\s+/i, '') // "Sal 22.12.26" da kabul
+// Tarih metni: "gg.aa.yy", "gg.aa.yyyy", "gg.aa" (bu yıl), "gg" (bu ay), "bugün" veya "YYYY-MM-DD" → "YYYY-MM-DD"; geçersizse null.
+export function parseDateInput(text, today = todayKey()) {
+  const raw = String(text ?? '').trim()
+  if (/^bug[uü]n$/i.test(raw)) return today
+  const t = raw.replace(/^[a-zçğıöşü]+\.?\s+/i, '') // "Sal 22.12.26" da kabul
   if (toKey(t)) return toKey(t)
-  const m = /^(\d{1,2})[./](\d{1,2})[./](\d{2}|\d{4})$/.exec(t)
+  const m = /^(\d{1,2})(?:[./](\d{1,2})(?:[./](\d{2}|\d{4}))?)?$/.exec(t)
   if (!m) return null
-  const year = m[3].length === 2 ? `20${m[3]}` : m[3]
-  return toKey(`${year}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`)
+  const year = !m[3] ? today.slice(0, 4) : m[3].length === 2 ? `20${m[3]}` : m[3]
+  return toKey(`${year}-${(m[2] || today.slice(5, 7)).padStart(2, '0')}-${m[1].padStart(2, '0')}`)
 }
 
 // "3; 5SS+2; 7FS-1 g" → [{ rowId, dep_type, lag_days }]. Hata varsa { error }.
@@ -195,6 +205,12 @@ export function wouldCreateCycle(deps, taskId, newPredIds) {
   return false
 }
 
+// Yapıştırılan metin (Excel ya da MS Project'ten) → satır ve hücreler; sondaki boş satır atılır.
+export function parseClipboard(text) {
+  const lines = String(text ?? '').replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n')
+  return lines.map(l => l.split('\t').map(c => c.trim())).filter(cells => cells.some(Boolean))
+}
+
 // Grup içinde bir sonraki görev kodu: "2.3" varsa "2.4"; kodlar sayısal değilse "Y1", "Y2"… (benzersiz).
 export function nextTaskCode(codes) {
   const taken = new Set(codes.map(c => String(c || '').trim()))
@@ -213,14 +229,14 @@ export function nextTaskCode(codes) {
 
 // ── MS Project davranışları (saf): bağlı görevleri kaydırma, kritik yol, girinti ──
 
-// Bağın ardıl görevi izin verdiği en erken başlangıç. dur: ardılın gün sayısı.
+// Bağın ardıl görevi izin verdiği en erken başlangıç. dur: ardılın iş günü sayısı.
 function earliestStart(dep, pred, dur) {
   const lag = Number(dep.lag_days || 0)
   switch (dep.dep_type || 'FS') {
-    case 'SS': return addDays(pred.start, lag)
-    case 'FF': return addDays(pred.end, lag - dur + 1)
-    case 'SF': return addDays(pred.start, lag - dur + 1)
-    default: return addDays(pred.end, 1 + lag)
+    case 'SS': return addWorkdays(pred.start, lag)
+    case 'FF': return addWorkdays(addWorkdays(pred.end, lag), 1 - dur)
+    case 'SF': return addWorkdays(addWorkdays(pred.start, lag), 1 - dur)
+    default: return addWorkdays(pred.end, 1 + lag)
   }
 }
 
@@ -263,15 +279,15 @@ export function cascadeSchedule(tasks, deps, changes, constrained = []) {
     const task = byId.get(id)
     if (!cur || !task) continue
     if (Number(task.progress_pct || 0) > 0 || ['tamamlandi', 'iptal'].includes(task.status)) continue
-    const dur = diffDays(cur.end, cur.start) + 1
+    const dur = workdaysInclusive(cur.start, cur.end)
     const newLimit = limit(id, now, dur)
     if (!newLimit) continue
     const orig = before.get(id)
     const oldLimit = constrained.includes(id) ? null : limit(id, before, dur)
-    const driven = !changes.has(id) && oldLimit && orig && orig.start === oldLimit
-    const start = driven ? newLimit : (cur.start < newLimit ? newLimit : cur.start)
+    const driven = !changes.has(id) && oldLimit && orig && orig.start <= oldLimit
+    const start = driven || cur.start < newLimit ? newLimit : cur.start
     if (start === cur.start) continue
-    const v = { start, end: addDays(start, dur - 1) }
+    const v = { start, end: addWorkdays(start, dur - 1) }
     now.set(id, v)
     out.set(id, v)
     ;(succOf.get(id) || []).forEach(s => queue.push(s))
@@ -293,11 +309,11 @@ export function criticalTaskIds(tasks, deps) {
     if (trail.has(id)) return 0
     trail.add(id)
     const me = span.get(id)
-    let best = diffDays(finish, me.end)
+    let best = workdaysBetween(me.end, finish)
     ;(succ.get(id) || []).forEach(d => {
       const s = span.get(d.task_id)
       if (!s) return
-      const gap = diffDays(s.start, earliestStart(d, me, diffDays(s.end, s.start) + 1))
+      const gap = workdaysBetween(earliestStart(d, me, workdaysInclusive(s.start, s.end)), s.start)
       best = Math.min(best, Math.max(0, gap) + slack(d.task_id, trail))
     })
     trail.delete(id)
@@ -330,39 +346,34 @@ export function moveGroupPath(groupLabel, oldKey, newKey) {
   return newKey + String(groupLabel).slice(oldKey.length)
 }
 
-// Seçili görevin hemen altına girecek yeni görevin kodu: sondaysa "1.3" → "1.4",
-// aradaysa "1.2" → "1.2.1" (kod sırası 1.2, 1.2.1, 1.3 olur). groupCodes ekrandaki sırada.
-export function insertTaskCode(afterCode, groupCodes, allCodes) {
+// Sıralamada a ile b arasına düşen, kullanılmayan görev kodu. a yoksa b'nin önüne, b yoksa a'nın ardına.
+// "1.2" ile "1.3" arası "1.2.1"; "1.2.1" ile "1.3" arası "1.2.2"; "1.2" ile "1.2.1" arası "1.2.0.9".
+export function codeBetween(a, b, allCodes) {
   const taken = new Set(allCodes.map(c => String(c || '').trim()))
-  const after = String(afterCode || '').trim()
-  const isLast = !after || String(groupCodes[groupCodes.length - 1] || '').trim() === after
-  if (!isLast) {
-    let n = 1
-    while (taken.has(`${after}.${n}`)) n += 1
-    return `${after}.${n}`
+  const lo = String(a || '').trim(), hi = String(b || '').trim()
+  if (!lo && !hi) return nextTaskCode(allCodes)
+  const fits = c => !taken.has(c) && (!lo || compareCode(lo, c) < 0) && (!hi || compareCode(c, hi) < 0)
+  const split = code => /^(.*?)(\d+)$/.exec(code) || [null, `${code}.`, '0']
+  const series = (prefix, from) => {
+    for (let n = from; n < from + allCodes.length + 2; n += 1) {
+      const c = `${prefix}${n}`
+      if (hi && compareCode(c, hi) >= 0) return null
+      if (fits(c)) return c
+    }
+    return null
   }
-  const base = nextTaskCode(groupCodes.length ? groupCodes : allCodes)
-  if (!taken.has(base)) return base
-  const m = /^(.*?)(\d+)$/.exec(base)
-  let n = m ? Number(m[2]) : 1
-  const prefix = m ? m[1] : `${base}.`
-  while (taken.has(`${prefix}${n}`)) n += 1
-  return `${prefix}${n}`
-}
-
-// Seçili görevin hemen üstüne girecek kod: "1.2" ile "1.3" arasına "1.2.1"; grubun ilkiyse "1.1" → "1.0".
-// Üste sığacak kod yoksa altına girecek kod döner.
-export function taskCodeBefore(beforeCode, groupCodes, allCodes) {
-  const taken = new Set(allCodes.map(c => String(c || '').trim()))
-  const before = String(beforeCode || '').trim()
-  const i = groupCodes.findIndex(c => String(c || '').trim() === before)
-  if (i > 0) return insertTaskCode(groupCodes[i - 1], groupCodes, allCodes)
-  const m = /^(.*?)(\d+)$/.exec(before)
-  if (m && Number(m[2]) > 0) {
-    const code = `${m[1]}${Number(m[2]) - 1}`
-    if (!taken.has(code)) return code
+  if (lo) {
+    const [, prefix, n] = split(lo)
+    const found = series(prefix, Number(n) + 1) || series(`${lo}.`, 1)
+    if (found) return found
   }
-  return insertTaskCode(beforeCode, groupCodes, allCodes)
+  let [, prefix, n] = split(hi)
+  for (let depth = 0; depth < 50; depth += 1) {
+    for (let k = Number(n) - 1; k >= 1; k -= 1) if (fits(`${prefix}${k}`)) return `${prefix}${k}`
+    prefix = `${prefix}0.`
+    n = '10'
+  }
+  return nextTaskCode(allCodes)
 }
 
 const WEEKDAY_SHORT = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt']

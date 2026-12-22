@@ -28,10 +28,10 @@ test('predecessorText: 3; 2SS+4 g; 5FS-1 g', () => {
 })
 
 test('süre, kilometre taşı, aralık, başlık ve çubuk', () => {
-  assert.equal(durationText('2026-10-01', '2026-10-20'), '20 gün')
+  assert.equal(durationText('2026-10-01', '2026-10-20'), '14 gün')
   assert.equal(durationText(null, '2026-10-20'), '—')
-  assert.equal(isMilestone({ planned_start: '2027-03-20', planned_end: '2027-03-20' }), true)
-  assert.equal(isMilestone({ planned_start: '2027-03-20', planned_end: '2027-03-21' }), false)
+  assert.equal(isMilestone({ is_milestone: true }), true)
+  assert.equal(isMilestone({ planned_start: '2027-03-19', planned_end: '2027-03-19', is_milestone: false }), false) // 1 günlük iş
   const r = chartRange(['2026-10-07', '2026-10-20'], 'hafta', '2026-10-10')
   assert.equal(r.start, '2026-09-28') // pazartesiye hizalı, 7 gün pay
   assert.equal(r.end.length, 10)
@@ -45,10 +45,16 @@ import { parseDuration, endFromDuration, parseDateInput, parsePredecessors, woul
 test('düzenleme: süre, bitiş, tarih girişi', () => {
   assert.equal(parseDuration('12 gün'), 12)
   assert.equal(parseDuration('5'), 5)
-  assert.equal(parseDuration('0'), null)
+  assert.equal(parseDuration('0'), 0)
+  assert.equal(parseDuration('2 hf'), 10)
+  assert.equal(parseDuration('1 ay'), 20)
   assert.equal(parseDuration('abc'), null)
   assert.equal(endFromDuration('2026-10-01', 1), '2026-10-01')
-  assert.equal(endFromDuration('2026-10-01', 20), '2026-10-20')
+  assert.equal(endFromDuration('2026-10-01', 20), '2026-10-28')
+  assert.equal(endFromDuration('2026-12-25', 3), '2026-12-29') // cuma + 3 iş günü = salı
+  assert.equal(parseDateInput('15.01', '2027-02-03'), '2027-01-15')
+  assert.equal(parseDateInput('15', '2027-02-03'), '2027-02-15')
+  assert.equal(parseDateInput('bugün', '2027-02-03'), '2027-02-03')
   assert.equal(parseDateInput('01.10.26'), '2026-10-01')
   assert.equal(parseDateInput('1.10.2026'), '2026-10-01')
   assert.equal(parseDateInput('2026-10-01'), '2026-10-01')
@@ -80,4 +86,11 @@ test('düzenleme: sonraki görev kodu', () => {
   assert.equal(nextTaskCode(['M1', 'M2']), 'M3')
   assert.equal(nextTaskCode([]), 'Y1')
   assert.equal(nextTaskCode(['x', 'Y1']), 'Y2')
+})
+
+test('sıra: kodları sayısalsa görev ve alt özetler karışık durur', () => {
+  const t = [{ key: 'A', label: 'A', depth: 0, tasks: [{ id: 'x', task_code: '1.1' }, { id: 'y', task_code: '1.4' }],
+    childList: [{ key: 'A › B', label: 'B', depth: 1, firstCode: '1.2', tasks: [{ id: 'z', task_code: '1.2' }], childList: [] }] }]
+  assert.deepEqual(flattenTree(t).map(r => r.key), ['A', 'x', 'A › B', 'z', 'y'])
+  assert.equal(taskIdMap(t).get('y'), 5)
 })
