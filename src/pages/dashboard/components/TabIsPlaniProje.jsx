@@ -10,7 +10,7 @@ import { ROLE, canEditPlan } from '../../../config/roles'
 import { addDays, daysInclusive, diffDays, formatDate, isTaskLate, todayKey, toKey } from '../../../lib/isPlan'
 import {
   ZOOM_LEVELS, barGeometry, cascadeSchedule, chartRange, criticalTaskIds, endFromDuration, flattenTree, headerTier,
-  indentGroup, insertTaskCode, isMilestone, moveGroupPath, outdentGroup, parseDateInput, parseDuration, parsePredecessors,
+  indentGroup, insertTaskCode, isMilestone, moveGroupPath, outdentGroup, parseDateInput, parseDuration, parsePredecessors, taskCodeBefore,
   predecessorText, projectDate, renameGroupPath, taskIdMap, wouldCreateCycle,
 } from '../../../lib/isPlan/msProject'
 
@@ -149,10 +149,15 @@ export default function TabIsPlaniProje({ tasks: serverTasks, project, projectId
 
   const didScroll = useRef(false)
   useEffect(() => {
-    if (didScroll.current || !tasks.length || todayX === null || !scrollRef.current) return
+    if (didScroll.current || !tasks.length || !range || !scrollRef.current) return
     didScroll.current = true
-    scrollRef.current.scrollLeft = Math.max(0, todayX - 220)
-  }, [todayX, tasks.length])
+    // Plan bugünü kapsamıyorsa boş çizelge yerine planın başı gösterilir.
+    const starts = tasks.map(t => toKey(t.planned_start)).filter(Boolean).sort()
+    const ends = tasks.map(t => toKey(t.planned_end)).filter(Boolean).sort()
+    const inPlan = todayX !== null && asOf >= starts[0] && asOf <= ends[ends.length - 1]
+    const x = inPlan || !starts.length ? (todayX ?? 0) - 220 : barGeometry(starts[0], starts[0], range, z.pxPerDay).x - 40
+    scrollRef.current.scrollLeft = Math.max(0, x)
+  }, [todayX, tasks, range, asOf, z.pxPerDay])
 
   function showColumn(col) {
     let x = 0
@@ -340,15 +345,19 @@ export default function TabIsPlaniProje({ tasks: serverTasks, project, projectId
   }
   function closeInfo() { setInfo(null); setTimeout(focusGrid) }
 
+  // MS Project gibi: Insert seçili görevin üstüne ekler; seçim yoksa ya da en alttaki boş satırdan sona ekler.
   function addTask(patch = {}, atEnd = false) {
-    const anchor = atEnd ? rows[rows.length - 1] : (selection[selection.length - 1] || rows[rows.length - 1])
+    const above = !atEnd && selection[0]?.kind === 'task'
+    const anchor = atEnd ? rows[rows.length - 1] : (selection[0] || rows[rows.length - 1])
     const sameGroup = anchor ? (anchor.kind === 'task' ? tasks.filter(t => resolveGroup(t) === resolveGroup(anchor.task)) : anchor.node.tasks) : []
     const ordered = [...sameGroup].sort((a, b) => (idMap.get(a.id) || 0) - (idMap.get(b.id) || 0))
     const model = anchor?.kind === 'task' ? anchor.task : ordered[ordered.length - 1] || (anchor && collectNodeTasks(anchor.node)[0])
-    const start = anchor ? toKey(anchor.kind === 'task' ? anchor.task.planned_end : anchor.node.rangeStart) : toKey(project?.start_date) || asOf || todayKey()
+    const start = anchor ? toKey(anchor.kind === 'task' ? (above ? anchor.task.planned_start : anchor.task.planned_end) : anchor.node.rangeStart) : toKey(project?.start_date) || asOf || todayKey()
     const task = {
       id: crypto.randomUUID(),
-      task_code: insertTaskCode(anchor?.kind === 'task' ? anchor.task.task_code : null, ordered.map(t => t.task_code), tasks.map(t => t.task_code)),
+      task_code: above
+        ? taskCodeBefore(anchor.task.task_code, ordered.map(t => t.task_code), tasks.map(t => t.task_code))
+        : insertTaskCode(anchor?.kind === 'task' ? anchor.task.task_code : null, ordered.map(t => t.task_code), tasks.map(t => t.task_code)),
       task_name: 'Yeni görev', category: model?.category || 'mobilizasyon',
       group_label: anchor ? (anchor.kind === 'task' ? resolveGroup(anchor.task) : anchor.key) : 'Genel',
       planned_start: start, planned_end: addDays(start, 0), ...patch,

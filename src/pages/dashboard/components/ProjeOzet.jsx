@@ -61,7 +61,8 @@ export default function ProjeOzet({ projectId, onGoTab }) {
 
   const p = data.project || {}
   const report = data.report
-  const actual = Math.round(Number(data.overall_pct ?? p.progress ?? 0))
+  // Tek kaynak projects.progress: Genel Bakış ve Projeler listesiyle aynı sayı.
+  const actual = Math.round(Number(p.progress ?? data.overall_pct ?? 0))
   const planned = plannedPct(tasks, today)
   const gap = planned == null ? null : actual - planned
   const left = p.target_date ? diffDays(toKey(p.target_date), today) : null

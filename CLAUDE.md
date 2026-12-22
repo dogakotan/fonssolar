@@ -136,7 +136,7 @@ Cron (hafta içi 06:00) rapor hatırlatması atar.
   Frontend bunu yeniden hesaplamaz.
 - `TabIsPlan.jsx` üç görünüm (`?view=proje|sade|aylik`): **Gantt Şeması** (`TabIsPlaniProje.jsx`, varsayılan), **Liste**
   (`TabIsPlaniSade.jsx`, telefonda varsayılan, ilerleme girişi `IsPlaniIlerleme.jsx`) ve **Aylık Plan** (salt okunur).
-- **Gantt Şeması MS Project gibi kullanılır:** hücreye tıkla ve yaz (F2, Enter, Tab, oklar), Insert yeni görev, Delete sil,
+- **Gantt Şeması MS Project gibi kullanılır:** hücreye tıkla ve yaz (F2, Enter, Tab, oklar), Insert seçili görevin üstüne yeni görev, Delete sil,
   Alt+Shift+sağ/sol ok girinti, Ctrl+F2 bağla, Ctrl+Z/Y geri al/yinele, çubuğu sürükle/uzat/başka çubuğa bağla, sağ tık menüsü,
   çift tık Görev Bilgileri (`src/components/isplani/`). Ardıl görevler otomatik kayar (`cascadeSchedule`), başlamış görev oynamaz.
   Düzenleyenler: admin, müdür, tasarım mühendisi (`canEditPlan`). Saf hesaplar `src/lib/isPlan/msProject.js`.

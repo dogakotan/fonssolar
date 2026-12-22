@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  cascadeSchedule, criticalTaskIds, indentGroup, outdentGroup, renameGroupPath, moveGroupPath, insertTaskCode, projectDate, wouldCreateCycle,
+  cascadeSchedule, criticalTaskIds, indentGroup, outdentGroup, renameGroupPath, moveGroupPath, insertTaskCode, projectDate, taskCodeBefore, wouldCreateCycle,
 } from '../../src/lib/isPlan/msProject.js'
 
 const task = (id, s, e, o = {}) => ({ id, planned_start: s, planned_end: e, progress_pct: 0, status: 'beklemede', ...o })
@@ -46,4 +46,10 @@ test('yeni görev kodu: sonda bir sonraki, arada alt kod, hep benzersiz', () => 
   assert.equal(insertTaskCode('1.2', ['1.1', '1.2', '1.3'], ['1.1', '1.2', '1.3', '1.2.1']), '1.2.2')
   assert.equal(insertTaskCode('1.3', ['1.3'], ['1.3', '1.4']), '1.5')
   assert.equal(projectDate('2026-12-22'), 'Sal 22.12.26')
+})
+
+test('taskCodeBefore: araya alt kod, başa bir küçük kod, yer yoksa altına', () => {
+  assert.equal(taskCodeBefore('1.3', ['1.1', '1.2', '1.3'], ['1.1', '1.2', '1.3']), '1.2.1')
+  assert.equal(taskCodeBefore('1.1', ['1.1', '1.2'], ['1.1', '1.2']), '1.0')
+  assert.equal(taskCodeBefore('1.0', ['1.0', '1.1'], ['1.0', '1.1']), '1.0.1')
 })

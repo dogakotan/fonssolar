@@ -38,7 +38,7 @@ export default function PlanSerit({ canEdit, canProgress, canMoveProject, state,
             <Cmd row icon="redo" label="Yinele" hint="Yinele (Ctrl+Y)" disabled={!canRedo || busy} onClick={on.redo} /></div>
           </Group>
           <Group title="Ekle">
-            <Cmd icon="add" label="Görev" hint="Seçili satırın altına görev ekle (Insert)" disabled={busy} onClick={on.addTask} />
+            <Cmd icon="add" label="Görev" hint="Seçili görevin üstüne yeni görev ekle (Insert)" disabled={busy} onClick={on.addTask} />
             <Cmd icon="summary" label="Özet görev" hint="Seçili görevleri yeni bir özet görevin altında toplar" disabled={!tasks.length || busy} onClick={on.addSummary} />
           </Group>
           <Group title="Zamanlama">

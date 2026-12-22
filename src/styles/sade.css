@@ -20,7 +20,7 @@
 .sd-link:hover { text-decoration:underline; }
 .sd-btn:focus-visible, .sd-link:focus-visible, .sd-seg button:focus-visible, .sd-item:focus-visible, .sd-input:focus-visible { outline:2px solid #185FA5; outline-offset:2px; }
 .sd-input { border:1px solid #CBD5E1; border-radius:8px; padding:9px 11px; font-size:14px; font-family:inherit; color:#0F172A; background:#fff; width:100%; box-sizing:border-box; min-width:0; }
-.sd-input.auto { width:auto; }
+.sd-input.auto { width:auto; min-width:200px; }
 .sd-field { display:grid; gap:5px; font-size:13px; color:#475569; font-weight:500; min-width:0; }
 .sd-box { background:#fff; border:1px solid #E2E8F0; border-radius:12px; overflow:hidden; }
 .sd-box > h3 { margin:0; padding:14px 18px; font-size:15px; font-weight:600; border-bottom:1px solid #EEF2F7; display:flex; align-items:center; gap:10px; }
@@ -42,6 +42,7 @@
 .sd-who.mine b { color:#185FA5; }
 .sd-who.done b { color:#15803D; }
 .sd-who span { color:#64748B; font-size:13px; }
+.sd-who, .sd-who span { overflow-wrap:anywhere; }
 .sd-tag { display:inline-block; font-size:12px; font-weight:600; border-radius:6px; padding:2px 7px; background:#F1F5F9; color:#475569; vertical-align:middle; white-space:nowrap; }
 .sd-tag.red { background:#FEE2E2; color:#B91C1C; }
 .sd-tag.amber { background:#FEF3C7; color:#92400E; }

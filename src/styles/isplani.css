@@ -3,21 +3,21 @@
 .msp-window.is-full { position:fixed; inset:0; z-index:900; height:100vh; border:0; border-radius:0; }
 
 .msp-ribbon { display:flex; align-items:stretch; background:#F3F2F1; border-bottom:1px solid #C8C6C4; padding:4px 4px 0; overflow-x:auto; flex:0 0 auto; border-radius:4px 4px 0 0; }
-.msp-group { display:flex; flex-direction:column; justify-content:space-between; padding:0 8px; border-right:1px solid #D2D0CE; flex:0 0 auto; }
+.msp-group { display:flex; flex-direction:column; justify-content:space-between; padding:0 5px; border-right:1px solid #D2D0CE; flex:0 0 auto; }
 .msp-group:last-child { border-right:0; }
 .msp-group > small { text-align:center; font-size:11px; color:#605E5C; padding:2px 0 3px; }
 .msp-group-body { display:flex; align-items:center; gap:2px; min-height:56px; }
-.msp-cmd { border:1px solid transparent; background:none; border-radius:3px; font:inherit; font-size:12px; color:#252423; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:4px 6px; min-width:52px; max-width:74px; min-height:54px; line-height:1.15; }
+.msp-cmd { border:1px solid transparent; background:none; border-radius:3px; font:inherit; font-size:12px; color:#252423; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:4px 4px; min-width:48px; max-width:74px; min-height:54px; line-height:1.15; }
 .msp-cmd svg { width:19px; height:19px; color:#31752F; flex:0 0 auto; }
 .msp-stack { display:grid; gap:1px; }
-.msp-cmd.is-row { flex-direction:row; justify-content:flex-start; min-height:27px; max-width:none; padding:2px 7px; gap:6px; white-space:nowrap; }
+.msp-cmd.is-row { flex-direction:row; justify-content:flex-start; min-height:27px; max-width:none; padding:2px 5px; gap:4px; white-space:nowrap; }
 .msp-cmd.is-row svg { width:16px; height:16px; }
 .msp-cmd:hover:not(:disabled) { background:#E1DFDD; }
 .msp-cmd:disabled { opacity:.38; cursor:default; }
 .msp-cmd:focus-visible, .msp-text:focus-visible { outline:2px solid #31752F; }
 .msp-field { display:grid; gap:3px; font-size:11.5px; color:#605E5C; padding:0 6px; }
 .msp-field select { font:inherit; font-size:12.5px; padding:3px 4px; border:1px solid #8A8886; border-radius:2px; background:#fff; color:#252423; }
-.msp-checks { display:grid; gap:4px; font-size:12px; padding:0 6px; white-space:nowrap; justify-items:start; }
+.msp-checks { display:grid; gap:4px; font-size:12px; padding:0 4px; white-space:nowrap; justify-items:start; }
 .msp-checks label { display:flex; align-items:center; gap:5px; cursor:pointer; }
 .msp-checks input { accent-color:#31752F; margin:0; }
 .msp-text { border:0; background:none; font:inherit; font-size:12px; color:#252423; padding:1px 2px; cursor:pointer; }
@@ -109,3 +109,7 @@
 @media (max-width:760px) { .msp-info fieldset { grid-template-columns:1fr; } .msp-window { height:calc(100vh - 160px); } }
 .isp-views .proje-secim { margin-right:12px; }
 .proje-secim { display:flex; align-items:center; gap:10px; color:#64748B; font-size:14px; }
+
+.msp-body { user-select:none; -webkit-user-select:none; }
+.msp-body input, .msp-body textarea { user-select:text; -webkit-user-select:text; }
+@media (max-width:1400px) { .msp-checks + .msp-checks { display:none; } }

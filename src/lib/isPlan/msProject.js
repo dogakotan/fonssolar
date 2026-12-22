@@ -350,6 +350,21 @@ export function insertTaskCode(afterCode, groupCodes, allCodes) {
   return `${prefix}${n}`
 }
 
+// Seçili görevin hemen üstüne girecek kod: "1.2" ile "1.3" arasına "1.2.1"; grubun ilkiyse "1.1" → "1.0".
+// Üste sığacak kod yoksa altına girecek kod döner.
+export function taskCodeBefore(beforeCode, groupCodes, allCodes) {
+  const taken = new Set(allCodes.map(c => String(c || '').trim()))
+  const before = String(beforeCode || '').trim()
+  const i = groupCodes.findIndex(c => String(c || '').trim() === before)
+  if (i > 0) return insertTaskCode(groupCodes[i - 1], groupCodes, allCodes)
+  const m = /^(.*?)(\d+)$/.exec(before)
+  if (m && Number(m[2]) > 0) {
+    const code = `${m[1]}${Number(m[2]) - 1}`
+    if (!taken.has(code)) return code
+  }
+  return insertTaskCode(beforeCode, groupCodes, allCodes)
+}
+
 const WEEKDAY_SHORT = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt']
 // MS Project tarih biçimi: "Sal 22.12.26".
 export function projectDate(value) {

@@ -93,7 +93,7 @@ export default function TicketDetayModal({ ticketId, onClose }) {
         <header>
           <div style={{ minWidth: 0 }}>
             <h2 id="sorun-baslik">{ticketTitle(t)}</h2>
-            <p>{[ticketNo(t), t.project_name || 'Projesiz', `${t.creator_name || 'Bilinmiyor'} açtı`, when(t.created_at)].filter(Boolean).join(' · ')}</p>
+            <p>{[ticketNo(t), t.project_name || 'Projesiz', t.creator_name && `${t.creator_name} açtı`, when(t.created_at)].filter(Boolean).join(' · ')}</p>
           </div>
           <button type="button" className="sd-x" aria-label="Kapat" onClick={onClose}>×</button>
         </header>
