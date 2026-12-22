@@ -543,11 +543,7 @@ export default function Dashboard() {
 
         {role === 'santiye_sefi' && showReportModal && (
           <div
-            style={{
-              position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.48)',
-              zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center',
-              padding: 18,
-            }}
+            className="daily-report-modal-back"
             onMouseDown={(e) => {
               if (e.target === e.currentTarget) closeReportModal()
             }}
@@ -555,8 +551,8 @@ export default function Dashboard() {
             <div
               className="daily-report-modal-shell"
               style={{
-                width: 'min(1180px, 96vw)', maxHeight: '92vh', overflowY: 'auto',
-                background: '#F8FAFC', borderRadius: 18, boxShadow: '0 24px 80px rgba(15,23,42,.28)',
+                width: 'min(860px, 96vw)', maxHeight: '92vh', overflowY: 'auto',
+                background: '#F8FAFC', borderRadius: 14, boxShadow: '0 24px 80px rgba(15,23,42,.28)',
               }}
               onMouseDown={(e) => e.stopPropagation()}
             >

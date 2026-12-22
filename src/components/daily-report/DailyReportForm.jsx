@@ -972,7 +972,7 @@ export default function DailyReportForm({ reportId: initialReportId, initialDate
   const activeSectionDef = SECTION_DEFS.find(d => d.key === openSection)
 
   return (
-    <div className={className} style={{ fontFamily: 'Calibri, Inter, sans-serif' }}>
+    <div className={className} >
 
       {/* Toast */}
       {toast && (
@@ -985,56 +985,31 @@ export default function DailyReportForm({ reportId: initialReportId, initialDate
         </div>
       )}
 
-      {/* Üst bant — geri butonu + her zaman görünen özet kartları */}
-      <div style={{
-        background: '#1B3A6B', borderRadius: 16, padding: '14px 18px', marginBottom: 16,
-        boxShadow: 'var(--shadow-card)',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
-          <button onClick={handleBack} disabled={saving} style={{ ...BTN_BACK, opacity: saving ? .65 : 1 }}>{saving ? 'Taslak kaydediliyor…' : '← Geri'}</button>
-          {alreadyExists && !initialReportId && (
-            <span style={{
-              background: 'rgba(245, 158, 11, 0.18)', color: '#FDE68A', borderRadius: 8,
-              padding: '5px 10px', fontSize: 11.5, fontWeight: 700,
-            }}>
-              ⚠ Bu tarih için rapor zaten mevcut — düzenleniyor
-            </span>
-          )}
+      <header className="dr-head">
+        <div>
+          <h2>{new Date(`${formData.report_date}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' })}</h2>
+          <p>{project?.name || projectId || '—'}{totalPersonnel > 0 ? ` · ${totalPersonnel} kişi sahada` : ''}</p>
+          {alreadyExists && !initialReportId && <p className="dr-warn">Bu günün raporu zaten var, onu düzenliyorsunuz.</p>}
         </div>
-        <div className="sr-summary-grid">
-          <SummaryTile label="Proje" value={project?.name || projectId || '—'} />
-          <SummaryTile label="Tarih" value={new Date(formData.report_date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })} />
-          <SummaryTile label="Toplam İşçi" value={totalPersonnel} />
-          <SummaryTile label="Genel Durum" value={formData.general_status} tone={formData.general_status} />
-        </div>
-      </div>
+        <button type="button" className="sd-btn" onClick={handleBack} disabled={saving}>{saving ? 'Taslak kaydediliyor…' : 'Kapat'}</button>
+      </header>
 
       {!reportId && totalPersonnel === 0 && machinery.length === 0 && (
         <button type="button" className="sd-btn" onClick={copyLastReport} style={{ width: '100%', marginBottom: 12 }}>Personel ve makineyi son rapordan getir</button>
       )}
 
       {/* Bölüm listesi */}
-      <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border-md)', borderRadius: 14, overflow: 'hidden', marginBottom: 16, boxShadow: 'var(--shadow-card)' }}>
+      <div className="dr-sections">
         {SECTION_DEFS.map(def => {
           const state = SECTION_STATE[def.key]
           return (
-            <button
-              key={def.key}
-              type="button"
-              onClick={() => openPanel(def.key)}
-              className="ss-list-row"
-              style={{ width: '100%', border: 'none', borderBottom: '1px solid var(--color-border)', background: 'none', fontFamily: 'inherit' }}
-            >
-              <span style={{ fontSize: 18, flexShrink: 0 }}>{def.icon}</span>
-              <span className="ss-list-title" style={{ fontWeight: 600 }}>
-                {def.label}{def.optional && !def.hideOptionalLabel ? ' (Opsiyonel)' : ''}
-                <span style={{ display: 'block', fontSize: 11.5, fontWeight: 400, color: 'var(--color-muted-light)', marginTop: 2 }}>
-                  {state.preview}
-                </span>
+            <button key={def.key} type="button" className="dr-row" onClick={() => openPanel(def.key)}>
+              <span className={`dr-mark${state.complete ? ' is-done' : ''}`} aria-hidden="true">{state.complete ? '✓' : ''}</span>
+              <span className="dr-text">
+                <b>{def.label}{def.optional && !def.hideOptionalLabel ? ' (isteğe bağlı)' : ''}</b>
+                <span>{state.preview}</span>
               </span>
-              {state.complete
-                ? <span style={CHECK_BADGE} title="Dolduruldu">✓</span>
-                : <span style={{ color: 'var(--color-muted-light)', fontSize: 18, flexShrink: 0 }}>›</span>}
+              <span className="dr-go" aria-hidden="true">›</span>
             </button>
           )
         })}
@@ -1063,7 +1038,7 @@ export default function DailyReportForm({ reportId: initialReportId, initialDate
             </button>
           )}
           <button onClick={handleSave} disabled={saving || deleting} style={{ ...BTN_SUBMIT, opacity: saving || deleting ? 0.7 : 1 }}>
-            {saving ? 'Gönderiliyor…' : '📋 Raporu Gönder'}
+            {saving ? 'Gönderiliyor…' : 'Raporu gönder'}
           </button>
         </div>
       </div>
@@ -1100,7 +1075,7 @@ export default function DailyReportForm({ reportId: initialReportId, initialDate
                       <label style={LABEL}>Hava Durumu</label>
                       <div style={{ ...INPUT, background: 'var(--color-primary-bg)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                         <strong>{WEATHER_LABELS[formData.weather] || formData.weather}</strong>
-                        <span style={{ color: 'var(--color-primary)', fontSize: 11, fontWeight: 700 }}>API’den otomatik</span>
+                        <span style={{ color: 'var(--color-primary)', fontSize: 11, fontWeight: 700 }}>Otomatik</span>
                       </div>
                     </div>
                     <div>
@@ -1437,21 +1412,6 @@ export default function DailyReportForm({ reportId: initialReportId, initialDate
 }
 
 // ─── Özet kartı (üst bant) ──────────────────────────────────────────────────
-function SummaryTile({ label, value, tone }) {
-  const toneColor = tone === 'kritik' ? '#FCA5A5' : tone === 'dikkat' ? '#FDE68A' : '#BBF7D0'
-  return (
-    <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 10, padding: '8px 12px', minWidth: 0 }}>
-      <p style={{ margin: '0 0 3px', fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>{label}</p>
-      <p style={{
-        margin: 0, fontSize: 14, fontWeight: 700, color: tone ? toneColor : '#fff',
-        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textTransform: tone ? 'capitalize' : 'none',
-      }}>
-        {value}
-      </p>
-    </div>
-  )
-}
-
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const SECTION_LABEL = { margin: '0 0 10px', fontSize: 11, fontWeight: 700, color: 'var(--color-text-sub)', textTransform: 'uppercase', letterSpacing: '0.5px' }
 // Dar panel kutusunda yatay kaydırmalı tablo yerine bölüm/kalem başına dikey kart —
@@ -1469,15 +1429,10 @@ const TD = { padding: '6px 8px', textAlign: 'center', border: '1px solid var(--c
 const NUM_INPUT = { width: 64, textAlign: 'center', border: '1px solid var(--color-border-md)', borderRadius: 6, padding: '5px 6px', fontSize: 13, fontFamily: 'inherit', outline: 'none', minHeight: 40 }
 const BTN_PRIMARY   = { background: '#2563EB', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 22px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', minHeight: 44 }
 const BTN_GHOST     = { background: 'none', color: '#2563EB', border: '1px solid #2563EB', borderRadius: 8, padding: '7px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', minHeight: 40 }
-const BTN_BACK       = { background: 'rgba(255,255,255,0.12)', color: '#fff', border: 'none', borderRadius: 8, padding: '7px 14px', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', minHeight: 36 }
 const BTN_SUBMIT     = { background: '#2563EB', color: '#fff', border: 'none', borderRadius: 10, padding: '12px 22px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', minHeight: 48, whiteSpace: 'nowrap' }
 const BTN_WEATHER_LOSS = { background: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', border: '1px solid color-mix(in srgb, var(--color-warning) 35%, var(--color-border))', borderRadius: 8, padding: '9px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', minHeight: 38, whiteSpace: 'nowrap' }
 const BTN_DELETE_REPORT = { background: 'var(--color-danger-bg)', color: 'var(--color-danger-text)', border: '1px solid color-mix(in srgb, var(--color-danger) 24%, var(--color-border))', borderRadius: 10, padding: '11px 16px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', minHeight: 48, whiteSpace: 'nowrap' }
 const BTN_REMOVE    = { background: 'var(--color-danger-bg)', color: 'var(--color-danger)', border: 'none', borderRadius: 6, width: 32, height: 32, fontSize: 16, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'inherit', flexShrink: 0 }
-const CHECK_BADGE   = {
-  width: 24, height: 24, borderRadius: '50%', background: 'var(--color-success)', color: '#fff',
-  fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-}
 const MODAL_HEADER = {
   display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
   padding: '14px 20px', borderBottom: '1px solid var(--color-border)', flexShrink: 0,

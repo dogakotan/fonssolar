@@ -132,7 +132,8 @@ export function buildGroupTree(tasks) {
         if (t.planned_start && (!rangeStart || t.planned_start < rangeStart)) rangeStart = t.planned_start
         if (t.planned_end && (!rangeEnd || t.planned_end > rangeEnd)) rangeEnd = t.planned_end
       })
-      return { ...withChildren, rangeStart, rangeEnd }
+      const firstCode = [...collectNodeTasks(withChildren)].sort(compareTaskCode)[0]?.task_code?.trim() || ''
+      return { ...withChildren, rangeStart, rangeEnd, firstCode }
     })
   }
 
@@ -144,6 +145,10 @@ export function buildGroupTree(tasks) {
     arr.sort((a, b) => {
       if (a.label === '_diger') return 1
       if (b.label === '_diger') return -1
+      // Kodlar sayısalsa (1.2, 2.1…) sıra koddan gelir: MS Project'teki WBS sırası.
+      if (/^\d/.test(a.firstCode) && /^\d/.test(b.firstCode) && a.firstCode !== b.firstCode) {
+        return compareTaskCode({ task_code: a.firstCode }, { task_code: b.firstCode })
+      }
       if (isTop) {
         const ai = GROUP_ORDER.indexOf(a.label)
         const bi = GROUP_ORDER.indexOf(b.label)
