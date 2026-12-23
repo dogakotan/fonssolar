@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { toUserMessage } from '../../utils/errors'
+import { showAlert } from '../../utils/showAlert'
 import { isApproved } from '../../lib/satinAlma/stage'
 
 const TAG = { bekliyor: ['', 'Onay bekliyor'], mutabakat: ['amber', 'Şefin yanıtı bekleniyor'], onaylandi: ['green', 'Onaylandı'], revize_onaylandi: ['amber', 'Miktarı değişti'], reddedildi: ['red', 'Reddedildi'] }
@@ -26,6 +27,7 @@ export default function CokKalemPanel({ request, items, step, canDecide, canPric
   const asked = open && isRequester ? sorted.filter(it => it.approval_status === 'mutabakat') : []
   // Şef yanıtladıysa onaylanacak miktar iki tarafın üzerinde anlaştığı miktardır.
   const agreed = it => (it.requester_answer && it.proposed_qty != null ? Number(it.proposed_qty) : null)
+  const shownQty = it => Number(it.approved_qty ?? (it.approval_status === 'bekliyor' ? agreed(it) : null) ?? it.quantity)
   const approve = (it, note = '') => {
     const q = agreed(it)
     return q != null && q !== Number(it.quantity)
@@ -95,7 +97,7 @@ export default function CokKalemPanel({ request, items, step, canDecide, canPric
   return (
     <section className="sd-box">
       <h3>Kalemler <span className="sd-tag">{sorted.length}</span></h3>
-      {error && <div className="sd-pad" style={{ paddingBottom: 0 }}><div role="alert" className="sd-error" style={{ margin: 0 }}>{error}</div></div>}
+      {error && <div className="sd-pad" style={{ paddingBottom: 0 }}><div ref={showAlert} role="alert" className="sd-error" style={{ margin: 0 }}>{error}</div></div>}
       {sorted.map(it => {
         const [tone, label] = it.received_at ? ['green', `Teslim alındı ${fmtDate(it.received_at)}`] : TAG[it.approval_status] || ['', it.approval_status]
         const d = draft[it.id] || {}
@@ -110,7 +112,7 @@ export default function CokKalemPanel({ request, items, step, canDecide, canPric
                 {it.pm_note && <div className="sd-muted">Müdür notu: {it.pm_note}</div>}
               </div>
               <div className="sd-actions">
-                <span className="q"><b>{num(it.approved_qty ?? it.quantity)} {it.unit}</b>{it.approved_qty != null && Number(it.approved_qty) !== Number(it.quantity) && <span className="sd-muted"> (istenen {num(it.quantity)})</span>}</span>
+                <span className="q"><b>{num(shownQty(it))} {it.unit}</b>{shownQty(it) !== Number(it.quantity) && <span className="sd-muted"> (istenen {num(it.quantity)})</span>}</span>
                 <span className={`sd-tag ${tone}`}>{label}</span>
               </div>
             </div>

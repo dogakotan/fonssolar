@@ -184,3 +184,11 @@ test('Gantt Şeması: MS Project gibi art arda görev girişi', async ({ page })
   expect(new Set(state.tasks.map(t => t.task_code)).size).toBe(state.tasks.length)
   expect(last()).toBeTruthy()
 })
+
+test('Tam ekrandan Esc ile çıkılır, imleç tabloda olmasa da', async ({ page }) => {
+  await openGantt(page, 'proje_yoneticisi')
+  await page.getByRole('button', { name: 'Tam ekran' }).click()
+  await expect(page.locator('.msp-window')).toHaveClass(/is-full/)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.msp-window')).not.toHaveClass(/is-full/)
+})

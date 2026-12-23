@@ -5,6 +5,7 @@
  */
 
 import { supabase } from '../../lib/supabase'
+import { isOpenRequest, requestStage } from '../../lib/satinAlma/stage'
 
 // ─── Yardımcı ────────────────────────────────────────────────────────────────
 
@@ -35,6 +36,14 @@ function section(title, rows) {
   return `\n### ${title}\n${rows.join('\n')}`
 }
 
+/** Talepler, ekrandaki listeyle aynı kaynaktan: adım durum kolonundan değil requestStage'den okunur. */
+async function fetchRequests(pid, ceiling) {
+  const { data } = await supabase.rpc('get_purchase_requests_list', { p_project_id: pid, p_filter_date: null, p_only_pending: false })
+  return (data?.requests || [])
+    .filter(r => !ceiling || new Date(r.created_at) <= new Date(ceiling))
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+}
+
 // ─── Tab context fetch fonksiyonları ─────────────────────────────────────────
 
 async function ctxGenel(projectId, selectedDate) {
@@ -50,10 +59,7 @@ async function ctxGenel(projectId, selectedDate) {
       supabase.from('tickets').select('severity, status').neq('status', 'kapatıldı'),
       ceiling
     ),
-    withDateFilter(
-      supabase.from('purchase_requests').select('status', { count: 'exact', head: true }).eq('status', 'bekliyor'),
-      ceiling
-    ),
+    fetchRequests(pid, ceiling),
     supabase
       .from('project_tasks')
       .select('category, task_name, target_qty, total_progress')
@@ -63,7 +69,7 @@ async function ctxGenel(projectId, selectedDate) {
 
   const wps      = wpRes.status      === 'fulfilled' ? (wpRes.value.data      || []) : []
   const tickets  = ticketRes.status  === 'fulfilled' ? (ticketRes.value.data  || []) : []
-  const pendingPR = procRes.status   === 'fulfilled' ? (procRes.value.count   || 0)  : 0
+  const pendingPR = procRes.status   === 'fulfilled' ? procRes.value.filter(isOpenRequest).length : 0
   const progress = progressRes.status === 'fulfilled' ? (progressRes.value.data || []) : []
 
   const wpSummary = ['tamamlandi', 'devam_ediyor', 'askida', 'beklemede'].map(s => {
@@ -84,7 +90,7 @@ async function ctxGenel(projectId, selectedDate) {
   return [
     section('İş Paketi Durumu', wpSummary),
     section('Açık Sorunlar', ticketLines),
-    section('Bekleyen Satın Alma Talebi', [`  - Bekleyen: ${pendingPR} adet`]),
+    section('Tamamlanmamış Satın Alma Talebi', [`  - Açık: ${pendingPR} adet`]),
     section('İmalat İlerlemesi', progressLines),
   ].filter(Boolean).join('\n')
 }
@@ -132,14 +138,7 @@ async function ctxSatinAlma(projectId, selectedDate) {
   const ceiling = dateCeiling(selectedDate)
 
   const [prRes, procRes] = await Promise.allSettled([
-    withDateFilter(
-      supabase.from('purchase_requests')
-        .select('title, status, created_at')
-        .match(pid ? { project_id: pid } : {})
-        .order('created_at', { ascending: false })
-        .limit(20),
-      ceiling
-    ),
+    fetchRequests(pid, ceiling),
     // status/priority/expected_delivery/supplier kolonları eski (satın alma talebi
     // akışından önceki) bir sipariş-takip tasarımından kalma — artık hiçbir RPC/UI
     // bunları yazmıyor, bu yüzden burada okunmuyor; malzeme listesi artık yalnızca
@@ -154,12 +153,13 @@ async function ctxSatinAlma(projectId, selectedDate) {
       .limit(30),
   ])
 
-  const reqs  = prRes.status   === 'fulfilled' ? (prRes.value.data   || []) : []
+  const reqs  = prRes.status   === 'fulfilled' ? prRes.value.slice(0, 20) : []
   const items = procRes.status === 'fulfilled' ? (procRes.value.data || []) : []
 
-  const reqLines = reqs.map(r =>
-    `  - [${r.status}] ${r.title} | Tarih: ${fmt(r.created_at?.slice(0, 10))}`
-  )
+  const reqLines = reqs.map(r => {
+    const stage = requestStage(r)
+    return `  - ${r.title} | ${stage.text}${stage.who ? ` | Sıra: ${stage.who}` : ''} | Tarih: ${fmt(r.created_at?.slice(0, 10))}`
+  })
 
   const itemLines = items.map(i =>
     `  - ${i.equipment} | Kategori: ${fmt(i.category)} | Planlanan Miktar: ${fmt(i.planned_qty)}`

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { withSignedStorageUrls } from '../../utils/storageUrls'
 import { toUserMessage } from '../../utils/errors'
+import { showAlert } from '../../utils/showAlert'
 import { MIN_OFFERS } from '../../lib/satinAlma/stage'
 import DosyaSec from '../ui/DosyaSec'
 
@@ -18,6 +19,7 @@ export default function TeklifPaneli({ request, canBuy, canDecide, open, onChang
   const [adding, setAdding] = useState(false)
   const [returning, setReturning] = useState(false)
   const [note, setNote] = useState('')
+  const [askDelete, setAskDelete] = useState(null) // silinmek istenen teklifin id'si
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -64,6 +66,8 @@ export default function TeklifPaneli({ request, canBuy, canDecide, open, onChang
   }
 
   const submitted = !!request.offers_submitted_at
+  // Müdür geri gönderdiyse, satın alma yeniden gönderene kadar onay düğmesi görünmez.
+  const returned = !submitted && !!request.stage_rejection_note
   if (!open && offers.length === 0) return null
 
   return (
@@ -71,8 +75,8 @@ export default function TeklifPaneli({ request, canBuy, canDecide, open, onChang
       <h3>Teklifler <span className="sd-tag">{offers.length}</span>
         {open && canBuy && !submitted && offers.length < MIN_OFFERS && <span className="sd-muted" style={{ fontWeight: 400, fontSize: 13 }}>En az {MIN_OFFERS} teklif önerilir</span>}
       </h3>
-      {error && <div className="sd-pad" style={{ paddingBottom: 0 }}><div role="alert" className="sd-error" style={{ margin: 0 }}>{error}</div></div>}
-      {open && request.stage_rejection_note && !submitted && <div className="sd-pad" style={{ paddingBottom: 0 }}><span className="sd-tag amber">Müdür geri gönderdi</span> {request.stage_rejection_note}</div>}
+      {error && <div className="sd-pad" style={{ paddingBottom: 0 }}><div ref={showAlert} role="alert" className="sd-error" style={{ margin: 0 }}>{error}</div></div>}
+      {open && returned && <div className="sd-pad" style={{ paddingBottom: 0 }}><span className="sd-tag amber">Müdür geri gönderdi</span> {request.stage_rejection_note}</div>}
       {offers.length === 0 && <div className="sd-empty">Henüz teklif girilmedi.</div>}
       {offers.map(o => {
         const selected = request.selected_offer_id === o.id
@@ -86,10 +90,17 @@ export default function TeklifPaneli({ request, canBuy, canDecide, open, onChang
               <div className="sd-actions">
                 <span className="n" style={{ fontVariantNumeric: 'tabular-nums' }}>{money(o.amount, o.currency)}</span>
                 {o.signed_url && <a className="sd-btn small" href={o.signed_url} target="_blank" rel="noreferrer">Dosyayı aç</a>}
-                {open && canDecide && !request.selected_offer_id && <button type="button" className="sd-btn small primary" disabled={busy} onClick={() => call('decide_purchase_offer', { p_request_id: request.id, p_offer_id: o.id, p_note: null })}>Bu teklifi onayla</button>}
-                {open && canBuy && !submitted && <button type="button" className="sd-btn small danger" disabled={busy} onClick={() => call('delete_purchase_offer', { p_offer_id: o.id })}>Sil</button>}
+                {open && canDecide && !returned && !request.selected_offer_id && <button type="button" className="sd-btn small primary" disabled={busy} onClick={() => call('decide_purchase_offer', { p_request_id: request.id, p_offer_id: o.id, p_note: null })}>Bu teklifi onayla</button>}
+                {open && canBuy && !submitted && askDelete !== o.id && <button type="button" className="sd-btn small danger" disabled={busy} onClick={() => setAskDelete(o.id)}>Sil</button>}
               </div>
             </div>
+            {askDelete === o.id && (
+              <div className="sd-actions" role="group" aria-label="Teklifi silme onayı">
+                <span>Bu teklif silinsin mi? Geri alınamaz.</span>
+                <button type="button" className="sd-btn small danger" disabled={busy} onClick={async () => { if (await call('delete_purchase_offer', { p_offer_id: o.id })) setAskDelete(null) }}>Evet, sil</button>
+                <button type="button" className="sd-btn small" disabled={busy} onClick={() => setAskDelete(null)}>Vazgeç</button>
+              </div>
+            )}
           </div>
         )
       })}
