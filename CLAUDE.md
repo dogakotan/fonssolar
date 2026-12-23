@@ -133,7 +133,7 @@ Tickets'tan açılır); geri getirilmesi önerilirse kararı hatırlat.
 `daily_report_issues` salt-okunur arşiv. `daily_reports.notes` ve eski sorunlar
 `__REPORT_NOTES_META__`/`__ISSUE_META__` önekli JSON paketler; ekranda ham JSON
 gösterilmez (`decodeStoredMeta()`). İSG/olay notları kaydediliyor ama gösterilmiyor.
-Cron (hafta içi 06:00) rapor hatırlatması atar.
+Cron (pazartesi-cumartesi 06:00 UTC) rapor hatırlatması atar.
 İndirmeler: gün/hafta/ay PDF'i tarayıcıda üretilir (`periodReport.js`, `exportUtils.js`); `pdf-service` yalnızca `VITE_PDF_SERVICE_URL` tanımlıysa kullanılır (yayında yok).
 `saha-fotolari` klasörü herkese açık değil, fotoğraf hep imzalı adresle okunur.
 
@@ -151,7 +151,7 @@ Cron (hafta içi 06:00) rapor hatırlatması atar.
   Ctrl+C/X/V (Excel'den satır yapıştırma; Kimlik hücresi seçiliyse satır olarak ekler), Ctrl+D aşağı doldur, Alt+Shift+sağ/sol girinti (üstteki boş görev özet
   göreve dönüşür), Ctrl+F2 bağla, Ctrl+Z/Y, çubuğu sürükle/uzat/bağla, sağ tık menüsü, çift tık Görev Bilgileri (`src/components/isplani/`).
   Ardıl görevler otomatik kayar (`cascadeSchedule`), başlamış görev oynamaz. Düzenleyenler: admin, müdür (`canEditPlan`); tasarım mühendisi yalnızca görür.
-- **Süre iş günüdür** (pazartesi-cuma, `src/lib/isPlan/workdays.js`); eski hafta sonu tarihleri dokunulana kadar olduğu gibi kalır. Resmî tatil takvimi yok.
+- **Süre iş günüdür** (pazartesi-cumartesi, `src/lib/isPlan/workdays.js`, rapor takvimi de bunu kullanır); pazara denk gelen eski tarihler dokunulana kadar olduğu gibi kalır. Resmî tatil takvimi yok.
   Kilometre taşı `project_tasks.is_milestone` (süre 0); Excel şablonunda bu alan yok, içe aktarılan tek günlük iş 1 gün görünür.
   Saf hesaplar `src/lib/isPlan/msProject.js`; araya giren görevin kodu `codeBetween`.
 - Bütün plan yazımı tek RPC'den geçer: `save_project_plan(p_project_id, p_changes)` (insert/update/deps/remove/project, atomik,
@@ -257,7 +257,7 @@ malzeme onayı, değişiklik, hak talebi. Şimdilik **yalnızca okuma**:
 ### Bildirimler
 `notify_role`, `notify_user` ve satın almada `fn_notify_request` (hedef: talep_sahibi / onaylayan / satin_alma) çağrılır.
 Kişi başına kayıt başına tek satır vardır, yeni olay satırı günceller ve okunmamış yapar. `event_type` CHECK listesi sabit:
-yeni olayda listedeki bir değeri kullan. Metin veritabanında yazılır, ekran aynen gösterir. Rapor gelmeyen projeler hafta içi
+yeni olayda listedeki bir değeri kullan. Metin veritabanında yazılır, ekran aynen gösterir. Rapor gelmeyen projeler pazartesi-cumartesi
 20.00'de müdür ve yöneticiye bildirilir (`notify_missing_daily_reports`). Liste ortak: `src/hooks/useNotifications.js`. Zil `NotificationBell.jsx` (sade), tam sayfa `TabBildirimler.jsx`.
 Bildirime tıklamak ilgili listeye gidip satırı vurgular (`useHighlightRow`), modal
 açmaz. `notifications` REPLICA IDENTITY FULL (DELETE realtime'da yayılsın diye).

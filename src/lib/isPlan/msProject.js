@@ -1,6 +1,6 @@
 // MS Project düzenindeki zaman çizelgesi için saf hesaplar (React'e bağlı değil, birim testli).
 import { addDays, addMonths, diffDays, formatMonthLong, startOfMonth, startOfWeek, todayKey, toKey, weekday } from './dates.js'
-import { addWorkdays, workdaysBetween, workdaysInclusive } from './workdays.js'
+import { addWorkdays, isWorkday, WORK_WEEK, workdaysBetween, workdaysInclusive } from './workdays.js'
 
 // Ölçek seçenekleri: gün başına piksel ve iki katlı başlığın birimleri.
 export const ZOOM_LEVELS = {
@@ -118,7 +118,7 @@ export function headerTier(range, unit, pxPerDay) {
       label = cur.slice(0, 4)
     }
     const segEnd = next > range.end ? addDays(range.end, 1) : next
-    out.push({ key: `${unit}-${cur}`, label, x: diffDays(cur, range.start) * pxPerDay, width: diffDays(segEnd, cur) * pxPerDay, weekend: unit.startsWith('day') && [0, 6].includes(weekday(cur)) })
+    out.push({ key: `${unit}-${cur}`, label, x: diffDays(cur, range.start) * pxPerDay, width: diffDays(segEnd, cur) * pxPerDay, weekend: unit.startsWith('day') && !isWorkday(cur) })
     cur = next
   }
   return out
@@ -136,12 +136,12 @@ export function barGeometry(start, end, range, pxPerDay) {
 
 // ── Düzenleme yardımcıları (saf) ──
 
-// Süre metni, iş günü olarak: "12", "12 gün", "12g", "12d" → 12; "2 hf" → 10; "1 ay" → 20; "0" → 0 (kilometre taşı).
+// Süre metni, iş günü olarak: "12", "12 gün", "12g", "12d" → 12; "2 hf" → 12; "1 ay" → 24 (4 hafta); "0" → 0 (kilometre taşı).
 export function parseDuration(text) {
   const m = /^\s*(\d+)\s*(g|gün|gun|d|h|hf|hafta|w|ay|mo)?\s*\??\s*$/i.exec(String(text ?? ''))
   if (!m) return null
   const unit = (m[2] || '').toLowerCase()
-  return Number(m[1]) * (['h', 'hf', 'hafta', 'w'].includes(unit) ? 5 : ['ay', 'mo'].includes(unit) ? 20 : 1)
+  return Number(m[1]) * (['h', 'hf', 'hafta', 'w'].includes(unit) ? WORK_WEEK : ['ay', 'mo'].includes(unit) ? 4 * WORK_WEEK : 1)
 }
 
 // Başlangıç + süre (iş günü) → bitiş. Süre 1 gün = başlangıçla aynı gün. Başlangıç iş günü olmalı.

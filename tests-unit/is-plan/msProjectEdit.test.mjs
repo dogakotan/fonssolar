@@ -10,25 +10,25 @@ const task = (id, s, e, o = {}) => ({ id, planned_start: s, planned_end: e, prog
 const fs = (task_id, predecessor_id, o = {}) => ({ task_id, predecessor_id, dep_type: 'FS', lag_days: 0, ...o })
 const obj = map => Object.fromEntries(map)
 
-test('iş günü: hafta sonu atlanır', () => {
-  assert.equal(workdaysInclusive('2026-12-21', '2026-12-27'), 5)
-  assert.equal(workdaysInclusive('2026-12-25', '2026-12-28'), 2)
-  assert.equal(workdaysInclusive('2026-12-26', '2026-12-27'), 1) // yalnız hafta sonu: en az 1
-  assert.equal(nextWorkday('2026-12-26'), '2026-12-28')
-  assert.equal(prevWorkday('2026-12-27'), '2026-12-25')
-  assert.equal(addWorkdays('2026-12-25', 1), '2026-12-28')
-  assert.equal(addWorkdays('2026-12-28', -1), '2026-12-25')
-  assert.equal(workdaysBetween('2026-12-25', '2026-12-28'), 1)
-  assert.equal(workdaysBetween('2026-12-28', '2026-12-25'), -1)
+test('iş günü: cumartesi çalışılır, pazar atlanır', () => {
+  assert.equal(workdaysInclusive('2026-12-21', '2026-12-27'), 6)
+  assert.equal(workdaysInclusive('2026-12-25', '2026-12-28'), 3)
+  assert.equal(workdaysInclusive('2026-12-27', '2026-12-27'), 1) // yalnız pazar: en az 1
+  assert.equal(nextWorkday('2026-12-27'), '2026-12-28')
+  assert.equal(prevWorkday('2026-12-27'), '2026-12-26')
+  assert.equal(addWorkdays('2026-12-26', 1), '2026-12-28')
+  assert.equal(addWorkdays('2026-12-28', -1), '2026-12-26')
+  assert.equal(workdaysBetween('2026-12-26', '2026-12-28'), 1)
+  assert.equal(workdaysBetween('2026-12-28', '2026-12-26'), -1)
   for (let n = 1; n < 40; n += 1) assert.equal(workdaysInclusive('2026-12-23', addWorkdays('2026-12-23', n - 1)), n)
 })
 
 test('cascadeSchedule: bitişik ardıl ileri ve geri birlikte gider, iş günü süresi korunur', () => {
-  // a 1-4 Ara (Sal-Cum), b 7-9 Ara (Pzt-Çar), c 10 Ara
-  const tasks = [task('a', '2026-12-01', '2026-12-04'), task('b', '2026-12-07', '2026-12-09'), task('c', '2026-12-10', '2026-12-10')]
+  // a 1-5 Ara (Sal-Cmt), b 7-9 Ara (Pzt-Çar), c 10 Ara
+  const tasks = [task('a', '2026-12-01', '2026-12-05'), task('b', '2026-12-07', '2026-12-09'), task('c', '2026-12-10', '2026-12-10')]
   const deps = [fs('b', 'a'), fs('c', 'b')]
   assert.deepEqual(obj(cascadeSchedule(tasks, deps, new Map([['a', { start: '2026-12-01', end: '2026-12-09' }]]))), {
-    a: { start: '2026-12-01', end: '2026-12-09' }, b: { start: '2026-12-10', end: '2026-12-14' }, c: { start: '2026-12-15', end: '2026-12-15' },
+    a: { start: '2026-12-01', end: '2026-12-09' }, b: { start: '2026-12-10', end: '2026-12-12' }, c: { start: '2026-12-14', end: '2026-12-14' },
   })
   assert.equal(cascadeSchedule(tasks, deps, new Map([['a', { start: '2026-12-01', end: '2026-12-02' }]])).get('b').start, '2026-12-03')
 })
@@ -36,7 +36,7 @@ test('cascadeSchedule: bitişik ardıl ileri ve geri birlikte gider, iş günü 
 test('cascadeSchedule: arada boşluk varsa ancak bağ bozulunca iter; başlamış görev oynamaz', () => {
   const gap = [task('a', '2026-12-01', '2026-12-04'), task('b', '2026-12-10', '2026-12-11')]
   assert.equal(cascadeSchedule(gap, [fs('b', 'a')], new Map([['a', { start: '2026-12-01', end: '2026-12-08' }]])).has('b'), false)
-  assert.equal(cascadeSchedule(gap, [fs('b', 'a')], new Map([['a', { start: '2026-12-01', end: '2026-12-11' }]])).get('b').start, '2026-12-14')
+  assert.equal(cascadeSchedule(gap, [fs('b', 'a')], new Map([['a', { start: '2026-12-01', end: '2026-12-12' }]])).get('b').start, '2026-12-14')
   const started = [gap[0], task('b', '2026-12-07', '2026-12-11', { progress_pct: 20 })]
   assert.equal(cascadeSchedule(started, [fs('b', 'a')], new Map([['a', { start: '2026-12-01', end: '2026-12-09' }]])).has('b'), false)
 })

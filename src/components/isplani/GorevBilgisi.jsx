@@ -56,7 +56,7 @@ export default function GorevBilgisi({ task, rowId, predText, canEdit, busy, onS
             <label className="sd-field">Süre (iş günü)<input className="sd-input" inputMode="numeric" value={f.dur} onChange={e => set('dur', e.target.value)} /></label>
             <label className="sd-field">Başlangıç<input className="sd-input" type="date" value={f.start} onChange={e => set('start', e.target.value)} /></label>
             <label className="sd-field">Bitiş<input className="sd-input" type="date" value={f.end} onChange={e => set('end', e.target.value)} /></label>
-            <p className="sd-muted msp-info-hint">Hafta sonu sayılmaz. Süreye 0 yazarsanız kilometre taşı olur.</p>
+            <p className="sd-muted msp-info-hint">Pazar sayılmaz. Süreye 0 yazarsanız kilometre taşı olur.</p>
             <label className="sd-field wide">Öncüller<input className="sd-input" placeholder="Örnek: 3; 5SS+2 g" value={f.pred} onChange={e => set('pred', e.target.value)} /></label>
             <label className="sd-field wide">Kaynak (sorumlu)<input className="sd-input" value={f.responsible} onChange={e => set('responsible', e.target.value)} /></label>
             <label className="sd-field">Hedef miktar<input className="sd-input" inputMode="decimal" disabled={started} value={f.target_qty} onChange={e => set('target_qty', e.target.value)} /></label>

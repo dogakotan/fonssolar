@@ -40,7 +40,7 @@ Müdür, talebi açan yanıt vermeden miktarı değiştirip onaylayamaz. Bu kura
 
 ## A.4 İş planı
 
-Plan MS Project düzeninde kullanılır. Süre iş günüdür (pazartesi ile cuma arası). Planı yönetici ve proje müdürü düzenler, tasarım mühendisi görür, şantiye şefi yalnızca ilerleme girer. Bütün plan değişiklikleri tek işlemle kaydedilir. Kilometre taşı desteklenir.
+Plan MS Project düzeninde kullanılır. Süre iş günüdür (pazartesi ile cumartesi arası). Planı yönetici ve proje müdürü düzenler, tasarım mühendisi görür, şantiye şefi yalnızca ilerleme girer. Bütün plan değişiklikleri tek işlemle kaydedilir. Kilometre taşı desteklenir.
 
 ## A.5 Sorunlar
 
@@ -48,7 +48,7 @@ Her sorunun numarası vardır, ekranda `SRN-014 (NCR)` biçiminde görünür. Du
 
 ## A.6 Bildirimler
 
-Kişi başına, kayıt başına tek bildirim satırı vardır; yeni olay aynı satırı günceller. Raporu gelmeyen projeler hafta içi saat 20.00'de müdüre ve yöneticiye bildirilir.
+Kişi başına, kayıt başına tek bildirim satırı vardır; yeni olay aynı satırı günceller. Raporu gelmeyen projeler pazartesi ile cumartesi arası saat 20.00'de müdüre ve yöneticiye bildirilir.
 
 ## A.7 Gizlenen ekranlar
 

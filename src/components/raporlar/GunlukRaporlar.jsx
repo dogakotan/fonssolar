@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh'
+import { isWorkday } from '../../lib/isPlan/workdays'
 import RaporGunu from './RaporGunu'
 
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const parse = s => new Date(`${s}T12:00:00`)
-const isWeekday = s => ![0, 6].includes(parse(s).getDay())
 
 // Pazartesi başlayan ay takvimi (boş hücreler null).
 function monthCells(month) {
@@ -48,7 +48,7 @@ export default function GunlukRaporlar({ projectId, openReportId, onOpenedReport
 
   const report = byDate.get(day)
   const cells = monthCells(month)
-  const missing = cells.filter(d => d && d >= firstDay && d < today && isWeekday(d) && !byDate.has(d)).length
+  const missing = cells.filter(d => d && d >= firstDay && d < today && isWorkday(d) && !byDate.has(d)).length
   const shiftMonth = n => setMonth(m => new Date(m.getFullYear(), m.getMonth() + n, 1, 12))
 
   return (
@@ -65,7 +65,7 @@ export default function GunlukRaporlar({ projectId, openReportId, onOpenedReport
           {cells.map((d, i) => {
             if (!d) return <span key={`b${i}`} />
             const has = byDate.has(d)
-            const miss = !has && d >= firstDay && d < today && isWeekday(d)
+            const miss = !has && d >= firstDay && d < today && isWorkday(d)
             return (
               <button key={d} type="button" disabled={d > today} aria-pressed={d === day} className={`rap-day${has ? ' has' : miss ? ' miss' : ''}${d === today ? ' today' : ''}`}
                 aria-label={`${parse(d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}, ${has ? 'rapor var' : 'rapor yok'}`} onClick={() => setDay(d)}>{Number(d.slice(8))}</button>
