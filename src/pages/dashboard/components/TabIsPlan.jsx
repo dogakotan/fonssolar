@@ -244,7 +244,7 @@ function readSection(projectId) {
 }
 
 export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily', picker = null }) {
-  const { role } = useAuth()
+  const { role, projectId: homeProjectId } = useAuth()
   const [tasks, setTasks] = useState([])
   const [project, setProject] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -318,7 +318,7 @@ export default function TabIsPlan({ projectId, filterDate, reportPeriod = 'daily
     setLoading(false)
   }, [projectId, ganttData, ganttLoading, asOf])
 
-  const canAddProgress = Boolean(projectId && (role === 'santiye_sefi' || canEditPlan(role)))
+  const canAddProgress = Boolean(projectId && ((role === 'santiye_sefi' && projectId === homeProjectId) || canEditPlan(role)))
 
   if (loading) {
     return <div className="card"><p className="isp-empty">Yükleniyor…</p></div>

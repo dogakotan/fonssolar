@@ -74,6 +74,7 @@ Ekran tarafındaki yetki kuralları tek yerde: `src/config/roles.js` (`canEditPl
 - `cross_project=true`: proje_yoneticisi, satin_alma_muhendisi, tasarim_muhendisi (tüm projelere erişir).
 - Satın alma mühendisi tanımlı değilse (`has_purchasing_engineer()`) onun adımları ve bildirimleri proje müdürüne düşer.
 - santiye_sefi tek projeye bağlıdır (`profiles.project_id`), sahada telefondan, ofiste bilgisayardan kullanır (iki boyutta da test et).
+  Başka projeler `user_project_access` ile açılabilir: onları yalnızca görür; rapor, ilerleme ve hatırlatmalar ana projesinde kalır.
 - Muhasebe satın alma verisinin yalnızca faturalama aşamasını görür (`*_internal`
   RPC'ler ve RLS ile izole); bütçe verisine erişimi yok.
 - Menü ve sekme erişimi tamamen DB'den: `roles.tabs_unrestricted`/`default_tab`,

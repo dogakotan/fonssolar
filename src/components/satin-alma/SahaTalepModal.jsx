@@ -23,7 +23,7 @@ export default function SahaTalepModal({ onClose, onSaved, defaultProjectId }) {
   const [bomOptions, setBomOptions] = useState([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
-  const [form, setForm] = useState({ project_id: defaultProjectId || '', title: '', urgency: 'normal', needed_by: '', receiver_name: role === ROLE.SEF ? profile?.full_name || '' : '', contact_phone: '', request_note: '' })
+  const [form, setForm] = useState({ project_id: defaultProjectId || (role === ROLE.SEF && profile?.project_id) || '', title: '', urgency: 'normal', needed_by: '', receiver_name: role === ROLE.SEF ? profile?.full_name || '' : '', contact_phone: '', request_note: '' })
   const [items, setItems] = useState([emptyItem()])
 
   useEffect(() => {
