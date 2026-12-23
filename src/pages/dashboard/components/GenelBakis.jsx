@@ -140,7 +140,7 @@ export default function GenelBakis({ onNavigate, onOpenProject, onNewReport }) {
         </section>
       )}
 
-      {wide && (
+      {(wide || data.projects.length > 1) && (
         <section className="sd-box">
           <h3>Projeler</h3>
           {data.projects.length === 0 ? <div className="sd-empty">Erişebildiğiniz proje yok.</div> : (

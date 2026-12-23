@@ -61,7 +61,7 @@ export default function GorevBilgisi({ task, rowId, predText, canEdit, busy, onS
             <label className="sd-field wide">Kaynak (sorumlu)<input className="sd-input" value={f.responsible} onChange={e => set('responsible', e.target.value)} /></label>
             <label className="sd-field">Hedef miktar<input className="sd-input" inputMode="decimal" disabled={started} value={f.target_qty} onChange={e => set('target_qty', e.target.value)} /></label>
             <label className="sd-field">Birim<input className="sd-input" disabled={started} value={f.unit} onChange={e => set('unit', e.target.value)} /></label>
-            <div className="sd-field">Tamamlanan<strong className="msp-done">{Number(task.target_qty) > 0 ? `${num(task.total_progress)} / ${num(task.target_qty)} ${task.unit || ''} ` : ''}%{Math.round(Number(task.progress_pct || 0))}</strong></div>
+            <div className="sd-field">Tamamlanan<strong className="msp-done">{Number(task.target_qty) > 0 ? `${num(task.total_progress)} / ${num(task.target_qty)}${task.unit && task.unit !== '%' ? ` ${task.unit}` : ''} · ` : ''}%{Math.round(Number(task.progress_pct || 0))}</strong></div>
             <label className="sd-field wide">Notlar<textarea className="sd-input" rows={3} value={f.notes} onChange={e => set('notes', e.target.value)} /></label>
           </fieldset>
           {started && canEdit && <p className="sd-muted">Bu göreve ilerleme girildiği için hedef miktar ve birim buradan değişmez.</p>}

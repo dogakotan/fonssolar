@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { setHomeProject } from '../utils/testProjects'
 import { supabase } from '../lib/supabase'
 
 const AuthContext = createContext(null)
@@ -130,6 +131,7 @@ export function AuthProvider({ children }) {
           ? homeProjectId
           : null
 
+      setHomeProject(assignedProjectId)
       setProfile({
         id: authUser.id,
         email: authUser.email,

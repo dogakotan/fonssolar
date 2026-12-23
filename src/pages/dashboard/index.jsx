@@ -6,6 +6,7 @@ import { useScope } from '../../context/ScopeContext'
 import Sidebar from '../../components/layouts/Sidebar'
 import FloatingAgent from '../../components/agent/FloatingAgent'
 import ProjeSecici from '../../components/ui/ProjeSecici'
+import { saveProject } from '../../utils/selectedProject'
 import NotificationBell from '../../components/ui/NotificationBell'
 import { REGISTER_MENU_ITEMS, registerForTab, menuGroupOf } from '../../lib/menu/sidebarMenu'
 import './Dashboard.css'
@@ -104,7 +105,9 @@ export default function Dashboard() {
   // sadeleştirildi, scopeProjectId yalnızca tek-proje kullanıcıda otomatik çözülüyor).
   // proje_yoneticisi (cross_project=true, çoklu proje) için scopeProjectId boşken
   // 'genel' sekmesi TabGenel'e aggregate ("Tüm Projeler") modunda geçer (2026-07-21).
-  const { scopeProjectId } = useScope()
+  const { scopeProjectId, projects } = useScope()
+  // Şefe başka projeler de açılabilir (user_project_access): onları yalnızca görür, raporu ve ilerlemeyi ana projesine girer.
+  const isField = role === 'santiye_sefi'
   const location = useLocation()
   const navigate = useNavigate()
   // URL /dashboard/:tab(/:projectId(/:projectTab)) şeklinde parse edilir — tek bir
@@ -251,6 +254,12 @@ export default function Dashboard() {
   function goToProjectTab(id, tab, reportId = null) {
     setInitialReportId(reportId)
     navigate(`/dashboard/projeler/${id}/${tab}`)
+  }
+
+  // Şefin menüsünde Projeler yoktur; proje satırı aynı projenin kendi menüsündeki sayfasını açar.
+  function goToFieldProject(id, tab) {
+    saveProject(id)
+    handleTabChange({ raporlar: 'rapor-listesi', tickets: 'tickets', 'satin-alma': 'satin-alma' }[tab] || 'is-plani')
   }
 
   function handleTabChange(tab, query = '') {
@@ -452,21 +461,21 @@ export default function Dashboard() {
         <Suspense fallback={<div style={{ padding: 24, color: 'var(--color-muted)', fontSize: 13 }}>Yükleniyor…</div>}>
         {/* Register uyarı kartları Kayıtlar menüden gizlendiği için Genel Bakış'ta gösterilmiyor (18.12.2026).
             Geri almak için: {activeTab === 'genel' && <RegisterAlertCards onNavigate={handleTabChange} />} */}
-        {activeTab === 'genel' && role !== 'muhasebe' && <GenelBakis onNavigate={handleTabChange} onOpenProject={goToProjectTab} onNewReport={() => openReportModal(null)} />}
+        {activeTab === 'genel' && role !== 'muhasebe' && <GenelBakis onNavigate={handleTabChange} onOpenProject={isField ? goToFieldProject : goToProjectTab} onNewReport={() => openReportModal(null)} />}
         {activeTab === 'rapor-listesi' && (
-          <ProjeSecici fixedProjectId={role === 'santiye_sefi' ? projectId : null}>
+          <ProjeSecici homeProjectId={isField ? projectId : null}>
             {id => (
               <GunlukRaporlar
                 key={`${id}-${reportViewKey}`}
                 projectId={id}
-                onNewReport={role === 'santiye_sefi' ? day => openReportModal(null, day) : undefined}
-                onEditReport={role === 'santiye_sefi' ? openReportModal : undefined}
+                onNewReport={isField && id === projectId ? day => openReportModal(null, day) : undefined}
+                onEditReport={isField && id === projectId ? openReportModal : undefined}
               />
             )}
           </ProjeSecici>
         )}
         {activeTab === 'is-plani' && (
-          <ProjeSecici fixedProjectId={role === 'santiye_sefi' ? projectId : null}>
+          <ProjeSecici homeProjectId={isField ? projectId : null}>
             {(id, picker) => <TabIsPlan key={id} projectId={id} picker={picker} />}
           </ProjeSecici>
         )}
@@ -502,7 +511,7 @@ export default function Dashboard() {
         )}
         {activeTab === 'satin-alma' && (
           <TabSatinAlma
-            projectId={role === 'santiye_sefi' ? projectId : undefined}
+            projectId={isField && projects.length <= 1 ? projectId : undefined}
             openRequestId={openRequestId}
             onOpenedRequest={() => setOpenRequestId(null)}
             onSelectedRequestChange={(id) => syncEntityParam('talep', id)}

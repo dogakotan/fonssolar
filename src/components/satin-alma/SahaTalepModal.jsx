@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { hideTestProjects } from '../../utils/testProjects'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
+import { ROLE } from '../../config/roles'
 
 // Saha Talep Formu (Excel) ile aynı alanlar: başlıkta aciliyet/tarih/teslim alacak kişi,
 // satırlarda malzeme, açıklama, marka, birim, miktar, kullanım yeri, not. En fazla 30 kalem.
@@ -17,12 +18,12 @@ const LABEL = { fontSize: 12, fontWeight: 500, color: '#6B7280', display: 'block
 const emptyItem = () => ({ name: '', description: '', brand: '', quantity: '', unit: 'Adet', usage_area: '', note: '' })
 
 export default function SahaTalepModal({ onClose, onSaved, defaultProjectId }) {
-  const { user } = useAuth()
+  const { user, profile, role } = useAuth()
   const [projects, setProjects] = useState([])
   const [bomOptions, setBomOptions] = useState([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
-  const [form, setForm] = useState({ project_id: defaultProjectId || '', title: '', urgency: 'normal', needed_by: '', receiver_name: '', contact_phone: '', request_note: '' })
+  const [form, setForm] = useState({ project_id: defaultProjectId || (role === ROLE.SEF && profile?.project_id) || '', title: '', urgency: 'normal', needed_by: '', receiver_name: role === ROLE.SEF ? profile?.full_name || '' : '', contact_phone: '', request_note: '' })
   const [items, setItems] = useState([emptyItem()])
 
   useEffect(() => {

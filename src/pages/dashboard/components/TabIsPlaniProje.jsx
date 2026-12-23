@@ -60,25 +60,26 @@ function summaryPct(node) {
 const taskLabel = t => splitTaskName(t.task_name).base || t.task_name
 
 export default function TabIsPlaniProje({ tasks: serverTasks, project, projectId, asOf, onChanged }) {
-  const { role } = useAuth()
+  const { role, projectId: homeProjectId } = useAuth()
   const canEdit = Boolean(projectId) && canEditPlan(role)
-  const canProgress = Boolean(projectId) && (canEditPlan(role) || role === ROLE.SEF)
+  const canProgress = Boolean(projectId) && (canEditPlan(role) || (role === ROLE.SEF && projectId === homeProjectId))
 
   // Yazılan değişiklik sunucu yanıtı gelmeden ekrana yansır; taze veri gelince bu katman kalkar.
   const [local, setLocal] = useState(null) // { tasks, deps }
   const [serverDeps, setServerDeps] = useState([])
   const tasks = local?.tasks || serverTasks
   const deps = local?.deps || serverDeps
-  const [depsVersion, setDepsVersion] = useState(0)
+  const [syncedWrite, setSyncedWrite] = useState(0) // taze verinin kapsadığı son yazma
+  const writes = useRef(0)
   const queue = useRef(Promise.resolve())
   const pending = useRef(0)
   useEffect(() => {
     if (!projectId) { setServerDeps([]); return }
     let alive = true
     supabase.from('task_dependencies').select('task_id, predecessor_id, dep_type, lag_days').eq('project_id', projectId)
-      .then(({ data }) => { if (alive && !pending.current) { setServerDeps(data || []); setLocal(null) } })
+      .then(({ data }) => { if (alive && syncedWrite === writes.current) { setServerDeps(data || []); setLocal(null) } })
     return () => { alive = false }
-  }, [projectId, serverTasks, depsVersion])
+  }, [projectId, serverTasks, syncedWrite])
 
   const [zoom, setZoomState] = useState(() => { const z = stored('is-plani-olcek', 'hafta'); return ZOOM_LEVELS[z] ? z : 'hafta' })
   const [showCritical, setShowCritical] = useState(() => stored('is-plani-kritik', false))
@@ -225,6 +226,7 @@ export default function TabIsPlaniProje({ tasks: serverTasks, project, projectId
     const inverse = inverseOf(change)
     applyLocal(change)
     pending.current += 1
+    writes.current += 1
     setBusy(true)
     setMessage(null)
     setHistory(h => mode === 'undo' ? { undo: h.undo.slice(0, -1), redo: [...h.redo, inverse] }
@@ -239,13 +241,15 @@ export default function TabIsPlaniProje({ tasks: serverTasks, project, projectId
         setMessage({ type: 'error', text: /progress_daily/.test(error.message) ? 'Bu göreve ilerleme girilmiş, silinemez.' : `Kaydedilemedi. ${error.message}` })
       } else if (text) setMessage({ type: 'ok', text })
       if (!pending.current) {
+        // Yenileme sürerken yeni bir yazma olursa bu okuma onu içermez; yerel katman o yazmanın yenilemesine kadar kalır.
+        const covered = writes.current
         setBusy(false)
         await onChanged?.()
-        setDepsVersion(v => v + 1)
+        setSyncedWrite(covered)
       }
       return !error
     })
-    queue.current = job.catch(() => { pending.current = 0; setBusy(false); setLocal(null) })
+    queue.current = job.catch(() => { pending.current = 0; setBusy(false); setLocal(null); setSyncedWrite(writes.current) })
     return job
   }
   const undo = () => history.undo.length && run(history.undo[history.undo.length - 1], 'Son değişiklik geri alındı.', 'undo')

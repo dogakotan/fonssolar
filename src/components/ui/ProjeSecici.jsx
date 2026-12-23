@@ -1,26 +1,24 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { hideTestProjects } from '../../utils/testProjects'
-
-const KEY = 'secili-proje'
+import { savedProject, saveProject } from '../../utils/selectedProject'
 
 // Proje bazlı sayfalarda (İş Planı, Günlük Raporlar) seçili proje. Tek projeli kullanıcıda seçici çizilmez;
-// çok projelide son seçim hatırlanır. children: (projectId, seçici) => içerik.
-export default function ProjeSecici({ fixedProjectId, children }) {
+// çok projelide son seçim hatırlanır, seçim yoksa homeProjectId (şefin ana projesi) açılır. children: (projectId, seçici) => içerik.
+export default function ProjeSecici({ homeProjectId, children }) {
   const [projects, setProjects] = useState(null)
-  const [selected, setSelected] = useState(() => { try { return window.localStorage.getItem(KEY) || '' } catch { return '' } })
+  const [selected, setSelected] = useState(savedProject)
   useEffect(() => {
-    if (fixedProjectId) return
     supabase.rpc('get_my_projects').then(({ data }) => setProjects(hideTestProjects(Array.isArray(data) ? data : [])))
-  }, [fixedProjectId])
+  }, [])
 
-  if (fixedProjectId) return children(fixedProjectId)
   if (projects === null) return <div className="sd-empty">Yükleniyor…</div>
+  if (!projects.length && homeProjectId) return children(homeProjectId)
   if (!projects.length) return <div className="sd-box"><div className="sd-empty">Erişebildiğiniz proje yok.</div></div>
-  const current = projects.find(p => p.id === selected) || projects[0]
+  const current = projects.find(p => p.id === selected) || projects.find(p => p.id === homeProjectId) || projects[0]
   function pick(id) {
     setSelected(id)
-    try { window.localStorage.setItem(KEY, id) } catch { /* gizli pencerede saklanmaz */ }
+    saveProject(id)
   }
   const picker = projects.length > 1 ? (
     <label className="proje-secim">Proje
