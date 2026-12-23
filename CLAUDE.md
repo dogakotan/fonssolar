@@ -99,6 +99,7 @@ Ekran tarafındaki yetki kuralları tek yerde: `src/config/roles.js` (`canEditPl
   set etmez, `navigate()` çağırır.
 - **StrictMode tuzağı:** "seçim değişti, üst bileşene bildir" efektleri "ilk render'ı
   atla" sayacıyla değil, "son raporlanan değerle karşılaştır" deseniyle yazılır.
+- **Yeni sürüm:** açık sayfa eski parçayı yükleyemezse `src/lib/staleBuild.js` sayfayı bir kez yeniler; olmazsa `ErrorBoundary` "Sayfayı yenile" gösterir.
 - **Alt sekmeler** localStorage'da kalıcı (proje-özel anahtarlar `projectId` ile biter);
   açık bir deep-link her zaman önceliklidir.
 - **Auth:** `src/context/AuthContext.jsx` (`role`, `isAdmin` = `role==='admin'`,

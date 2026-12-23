@@ -151,6 +151,11 @@ export default function TabIsPlaniSade({ tasks, project, asOf, canAddProgress = 
     ]
   }
 
+  // Başlıktaki aralık Gantt Şeması'yla aynı: ilk görevin başlangıcı, son görevin bitişi.
+  const starts = tasks.map(t => toKey(t.planned_start)).filter(Boolean).sort()
+  const ends = tasks.map(t => toKey(t.planned_end)).filter(Boolean).sort()
+  const taskRange = starts.length && ends.length ? [starts[0], ends[ends.length - 1]] : null
+
   return (
     <div className="card isp-card">
       <div className="isp-head">
@@ -158,7 +163,7 @@ export default function TabIsPlaniSade({ tasks, project, asOf, canAddProgress = 
           <h3>İş Planı</h3>
           <p>
             {tasks.length} iş · genel ilerleme <b>%{overall}</b>
-            {timeline && ` · ${formatDate(timeline.min)} – ${formatDate(timeline.max)}`}
+            {taskRange && ` · ${formatDate(taskRange[0])} – ${formatDate(taskRange[1])}`}
           </p>
         </div>
         <input className="isp-search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="İş ara…" aria-label="İş ara" />
