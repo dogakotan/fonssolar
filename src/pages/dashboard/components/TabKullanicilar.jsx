@@ -297,7 +297,7 @@ function SifreBaglantisiModal({ user: target, onClose }) {
       <div role="dialog" aria-modal="true" aria-label="Giriş bağlantısı" style={{ background: '#fff', borderRadius: 16, width: '100%', maxWidth: 460, padding: 24 }}>
         <h3 style={{ margin: '0 0 8px', fontSize: 17, fontWeight: 600, color: '#111827' }}>{target.setup_token ? 'Hesap açıldı' : 'Giriş bağlantısı'}</h3>
         <p style={{ color: '#4B5563', fontSize: 14, lineHeight: 1.6, margin: '0 0 14px' }}>
-          <strong>{target.full_name || target.email}</strong> bu bağlantıyla şifresini kendisi belirler. Bağlantı tek kullanımlıktır ve kısa süre geçerlidir. Yalnızca bu kişiye gönderin. Yeni bağlantı üretince eskisi geçersiz olur.
+          <strong>{target.full_name || target.email}</strong> bu bağlantıyla şifresini kendisi belirler. Bağlantı tek kullanımlıktır ve 1 saat geçerlidir. Yalnızca bu kişiye gönderin. Yeni bağlantı üretince eskisi geçersiz olur.
         </p>
         {link && <textarea className="sd-input" aria-label="Gönderilecek mesaj" readOnly rows={6} value={message} onFocus={e => e.target.select()} style={{ width: '100%', boxSizing: 'border-box', resize: 'none', marginBottom: 12 }} />}
         {err && <div role="alert" className="sd-error">{err}</div>}
