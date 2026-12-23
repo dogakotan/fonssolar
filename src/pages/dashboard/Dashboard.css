@@ -2102,7 +2102,7 @@ th.aylik-col-detay { color: var(--color-primary) !important; user-select: none; 
 @media (max-width:760px) { .proje-islem { display:grid; } }
 
 /* Kullanıcı Yönetimi satırı: ad, rol ve işlemler aynı sütunda */
-.kul-satir { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 200px; align-items:center; gap:16px; padding:10px 20px; border-bottom:1px solid #F3F4F6; }
+.kul-satir { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 320px; align-items:center; gap:16px; padding:10px 20px; border-bottom:1px solid #F3F4F6; }
 .kul-rol { display:flex; flex-wrap:wrap; gap:2px 6px; min-width:0; }
 .kul-satir > :nth-child(3) { justify-content:flex-start; }
 @media (max-width:760px) { .kul-satir { grid-template-columns:minmax(0,1fr); gap:8px; padding:12px 16px; } .kul-satir > :not(:first-child) { padding-left:46px; } }
