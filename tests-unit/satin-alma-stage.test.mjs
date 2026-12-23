@@ -39,3 +39,13 @@ test('sıra kimde: satın alma mühendisi varken müdür onun işini görmez, yo
   assert.equal(isMyTurn(teslim, 'santiye_sefi', 'baska'), false)
   assert.equal(isMyTurn(req(), 'tasarim_muhendisi', 'u', true), false)
 })
+
+test('eski tek kalemli talep: satın alma mühendisi varsa sıra onda, yoksa müdürde', () => {
+  for (const status of ['teklif_toplama', 'pazarlik', 'onaylandi', 'siparis']) {
+    const old = { status, is_multi_item: false, requested_by: 'sef' }
+    assert.equal(isMyTurn(old, 'satin_alma_muhendisi', 'x', true), true, status)
+    assert.equal(isMyTurn(old, 'proje_yoneticisi', 'x', true), false, status)
+    assert.equal(isMyTurn(old, 'proje_yoneticisi', 'x', false), true, status)
+  }
+  assert.equal(isMyTurn({ status: 'pazarlik_onay_bekliyor' }, 'satin_alma_muhendisi', 'x', true), false)
+})

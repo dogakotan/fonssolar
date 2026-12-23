@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
+import { ROLE } from '../../config/roles'
 import { withSignedStorageUrls } from '../../utils/storageUrls'
 import { toUserMessage } from '../../utils/errors'
 
@@ -37,8 +38,8 @@ export default function TeklifPazarlikSiparisPanel({ request, status, onUpdated 
   const [cancelOpen, setCancelOpen] = useState(false)
   const [cancelNote, setCancelNote] = useState('')
 
-  const isProjectManager = role === 'proje_yoneticisi'
-  const canCancel = isProjectManager || isAdmin
+  const canBuy = role === ROLE.MUDUR || role === ROLE.SATIN_ALMA
+  const canCancel = role === ROLE.MUDUR || isAdmin
 
   useEffect(() => {
     supabase.from('suppliers').select('id, name').order('name').then(({ data }) => setSuppliers(data || []))
@@ -83,7 +84,7 @@ export default function TeklifPazarlikSiparisPanel({ request, status, onUpdated 
           offers={offers}
           suppliers={suppliers}
           loadingOffers={loadingOffers}
-          isProjectManager={isProjectManager}
+          canBuy={canBuy}
           isAdmin={isAdmin}
           saving={saving}
           setSaving={setSaving}
@@ -110,7 +111,7 @@ export default function TeklifPazarlikSiparisPanel({ request, status, onUpdated 
           request={request}
           offers={offers}
           suppliers={suppliers}
-          isProjectManager={isProjectManager}
+          canBuy={canBuy}
           saving={saving}
           setSaving={setSaving}
           setError={setError}
@@ -122,7 +123,7 @@ export default function TeklifPazarlikSiparisPanel({ request, status, onUpdated 
         <SiparisSection
           request={request}
           suppliers={suppliers}
-          isProjectManager={isProjectManager}
+          canBuy={canBuy}
           saving={saving}
           setSaving={setSaving}
           setError={setError}
@@ -208,7 +209,7 @@ function OfferList({ offers, suppliers, loadingOffers, onDelete, deletable, sele
   )
 }
 
-function TeklifToplamaSection({ request, offers, suppliers, loadingOffers, isProjectManager, isAdmin, saving, setSaving, setError, onChanged }) {
+function TeklifToplamaSection({ request, offers, suppliers, loadingOffers, canBuy, isAdmin, saving, setSaving, setError, onChanged }) {
   const [supplierId, setSupplierId] = useState('')
   const [supplierFreetext, setSupplierFreetext] = useState('')
   const [amount, setAmount] = useState('')
@@ -218,7 +219,7 @@ function TeklifToplamaSection({ request, offers, suppliers, loadingOffers, isPro
   const [file, setFile] = useState(null)
   const [lowOfferConfirmOpen, setLowOfferConfirmOpen] = useState(false)
 
-  const canManage = isProjectManager || isAdmin
+  const canManage = canBuy || isAdmin
 
   async function addOffer() {
     setError('')
@@ -331,7 +332,7 @@ function TeklifToplamaSection({ request, offers, suppliers, loadingOffers, isPro
         </>
       )}
 
-      {isProjectManager && (
+      {canBuy && (
         <div style={{ borderTop: '1px solid #E5E7EB', paddingTop: 10 }}>
           {lowOfferConfirmOpen ? (
             <div style={{ display: 'grid', gap: 8 }}>
@@ -407,7 +408,7 @@ function PazarlikOnayiSection({ request, offers, suppliers, isAdmin, saving, set
   )
 }
 
-function PazarlikSection({ request, offers, suppliers, isProjectManager, saving, setSaving, setError, onChanged }) {
+function PazarlikSection({ request, offers, suppliers, canBuy, saving, setSaving, setError, onChanged }) {
   const [selectedOfferId, setSelectedOfferId] = useState(request.selected_offer_id || '')
   const [amount, setAmount] = useState(request.negotiated_amount ?? '')
   const [currency, setCurrency] = useState(request.negotiated_currency || 'TRY')
@@ -445,10 +446,10 @@ function PazarlikSection({ request, offers, suppliers, isProjectManager, saving,
     <div style={{ display: 'grid', gap: 12 }}>
       <div>
         <p style={{ ...LABEL, marginBottom: 6, fontWeight: 700 }}>Kazanan Teklifi Seçin</p>
-        <OfferList offers={offers} suppliers={suppliers} loadingOffers={false} deletable={false} selectable={isProjectManager} selectedId={selectedOfferId} onSelect={setSelectedOfferId} />
+        <OfferList offers={offers} suppliers={suppliers} loadingOffers={false} deletable={false} selectable={canBuy} selectedId={selectedOfferId} onSelect={setSelectedOfferId} />
       </div>
 
-      {isProjectManager && (
+      {canBuy && (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 8 }}>
             <input type="number" min="0" step="any" placeholder="Nihai pazarlık tutarı" value={amount} onChange={event => setAmount(event.target.value)} style={INPUT} />
@@ -473,7 +474,7 @@ function PazarlikSection({ request, offers, suppliers, isProjectManager, saving,
   )
 }
 
-function SiparisSection({ request, suppliers, isProjectManager, saving, setSaving, setError, onChanged }) {
+function SiparisSection({ request, suppliers, canBuy, saving, setSaving, setError, onChanged }) {
   const item = (request.items || [])[0] || {}
   const [quantity, setQuantity] = useState(item.quantity ?? '')
   const [unitPrice, setUnitPrice] = useState(item.unit_price ?? '')
@@ -519,8 +520,8 @@ function SiparisSection({ request, suppliers, isProjectManager, saving, setSavin
     onChanged()
   }
 
-  if (!isProjectManager) {
-    return <p style={{ margin: 0, fontSize: 12.5, color: '#64748B' }}>Sipariş proje yöneticisi tarafından yürütülüyor.</p>
+  if (!canBuy) {
+    return <p style={{ margin: 0, fontSize: 12.5, color: '#64748B' }}>Siparişi satın alma yürütüyor.</p>
   }
 
   return (

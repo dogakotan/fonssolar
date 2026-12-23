@@ -180,7 +180,7 @@ Cron (hafta içi 06:00) rapor hatırlatması atar.
   `mark_purchase_request_item_received`. Ekran: `src/components/satin-alma/` (`TalepListesi`, `TalepDetayModal`, `TeklifPaneli`).
   Aşağıdaki iki zincir yalnızca eski tek kalemli talepler içindir (`EskiTalepIslemleri`).
 - **Teklif/pazarlık zinciri** (eski tek kalemli talepler): `teklif_toplama → pazarlik_onay_bekliyor →
-  pazarlik → siparis → satin_alindi`. PM yürütür; pazarlığa geçişte admin onayı
+  pazarlik → siparis → satin_alindi`. Satın alma mühendisi ya da PM yürütür (iptal yalnızca PM/admin); pazarlığa geçişte admin onayı
   (`review_purchase_request_negotiation_gate`, red `teklif_toplama`'ya döner).
   RPC'ler: `add/delete_purchase_offer`, `submit_purchase_request_for_negotiation`,
   `save_purchase_request_negotiation`, `advance_purchase_request_to_order`,

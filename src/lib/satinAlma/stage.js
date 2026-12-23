@@ -51,10 +51,10 @@ export function requestStage(request) {
     case 'talep_olusturuldu': case 'fiyat_girildi': case 'onay_bekliyor': case 'bekliyor':
       return { step: 'karar', who: 'Yönetici', text: 'Onay bekliyor', roles: [ROLE.YONETICI] }
     case 'pazarlik_onay_bekliyor': return { step: 'teklif', who: 'Yönetici', text: 'Teklif onayı bekliyor', roles: [ROLE.YONETICI] }
-    case 'teklif_toplama': return { step: 'teklif', who: 'Proje müdürü', text: 'Teklif toplanıyor', roles: DECIDERS }
-    case 'pazarlik': return { step: 'teklif', who: 'Proje müdürü', text: 'Pazarlık yapılıyor', roles: DECIDERS }
-    case 'onaylandi': return { step: 'siparis', who: 'Proje müdürü', text: 'Onaylandı, satın alınacak', roles: DECIDERS }
-    case 'siparis': return { step: 'teslim', who: 'Proje müdürü', text: 'Sipariş verildi, teslim bekleniyor', roles: DECIDERS }
+    case 'teklif_toplama': return { step: 'teklif', who: 'Satın alma', text: 'Teklif toplanıyor', roles: BUYERS }
+    case 'pazarlik': return { step: 'teklif', who: 'Satın alma', text: 'Pazarlık yapılıyor', roles: BUYERS }
+    case 'onaylandi': return { step: 'siparis', who: 'Satın alma', text: 'Onaylandı, satın alınacak', roles: BUYERS }
+    case 'siparis': return { step: 'teslim', who: 'Satın alma', text: 'Sipariş verildi, teslim bekleniyor', roles: BUYERS }
     default: return done
   }
 }
