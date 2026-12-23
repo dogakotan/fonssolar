@@ -78,7 +78,7 @@ export function AuthProvider({ children }) {
       ] = await Promise.all([
         supabase.rpc('get_my_role'),
         supabase.rpc('get_my_projects'),
-        supabase.from('profiles').select('full_name, project_id').eq('id', authUser.id).maybeSingle(),
+        supabase.from('profiles').select('full_name, project_id, job_title').eq('id', authUser.id).maybeSingle(),
         // Satın alma mühendisi tanımlı mı: tanımlıysa fiyat/sipariş işi yönetici ve müdüre "sıra sizde" diye düşmez.
         supabase.rpc('has_purchasing_engineer'),
       ])
@@ -136,7 +136,7 @@ export function AuthProvider({ children }) {
         full_name: profileData?.full_name || authUser.user_metadata?.full_name || authUser.user_metadata?.name || authUser.email,
         role_key: roleKey,
         project_id: assignedProjectId,
-        role_label: roleRow?.display_name || roleKey,
+        role_label: profileData?.job_title || roleRow?.display_name || roleKey,
         is_manager: roleRow?.is_manager ?? false,
         buyer_exists: buyerData === true,
         navigation: {

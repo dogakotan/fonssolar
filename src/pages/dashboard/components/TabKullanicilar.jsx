@@ -121,6 +121,7 @@ function KullaniciModal({ user: editUser, projects, onClose, onSaved, onCreated,
   const [form, setForm] = useState({
     full_name:  editUser?.full_name  || '',
     email:      editUser?.email      || '',
+    job_title:  editUser?.job_title  || '',
     role_key:   editUser?.role_key   || companyRoles[0],
     project_id: editUser?.project_id || '',
   })
@@ -161,6 +162,10 @@ function KullaniciModal({ user: editUser, projects, onClose, onSaved, onCreated,
           project_id: projId,
         }
         const created = await callEdgeFn('create-user', payload)
+        if (isAdmin && form.job_title.trim()) {
+          const { error: titleError } = await supabase.from('profiles').update({ job_title: form.job_title.trim() }).eq('id', created.user.id)
+          if (titleError) console.error('Unvan kaydedilemedi:', titleError.message)
+        }
         onCreated({ ...created.user, setup_token: created.setup_token })
       } else {
         // Bu ekranda e-posta/şifre değiştirilmediği için Edge Function'a gerek yok.
@@ -169,6 +174,7 @@ function KullaniciModal({ user: editUser, projects, onClose, onSaved, onCreated,
           full_name:  form.full_name.trim(),
           role_key:   form.role_key,
           project_id: projId,
+          job_title:  form.job_title.trim() || null,
         }).eq('id', editUser.id)
         if (profileError) throw new Error(profileError.message)
       }
@@ -232,6 +238,13 @@ function KullaniciModal({ user: editUser, projects, onClose, onSaved, onCreated,
               {(scope === 'company' ? companyRoles : PROJE_BAZLI_SECENEK).map(r => <option key={r} value={r}>{ROL_ETIKET[r] || r}</option>)}
             </select>
           </div>
+
+          {isAdmin && (
+            <label style={{ ...LBL, marginBottom: 0 }}>Unvan (isteğe bağlı)
+              <input style={{ ...INP, marginTop: 4 }} maxLength={60} value={form.job_title} onChange={e => set('job_title', e.target.value)} placeholder={ROL_ETIKET[form.role_key]} />
+              <span style={{ display: 'block', marginTop: 3, fontSize: 12, fontWeight: 400 }}>Adının altında görünür, yetkisini değiştirmez.</span>
+            </label>
+          )}
 
           {isPBazli(form.role_key) && (
             <div>
@@ -450,7 +463,7 @@ export default function TabKullanicilar() {
     // tablosunun eksik RLS kapsamını get_my_projects() ile tamamlıyor — raw
     // .from('projects') burada admin dışı roller için eksik liste dönerdi.
     const [{ data: u }, { data: p }] = await Promise.all([
-      supabase.from('profiles').select('id, full_name, email, role_key, project_id, created_at').order('full_name'),
+      supabase.from('profiles').select('id, full_name, email, role_key, project_id, job_title, created_at').order('full_name'),
       getProjects({ includeTest: true }),
     ])
     setUsers(u || [])
@@ -572,8 +585,11 @@ export default function TabKullanicilar() {
               {/* Rol + Proje Rozetleri */}
               <div className="kul-rol">
                 <span style={{ color: '#64748B', fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap' }}>
-                  {getRolEtiket(u.role_key)}
+                  {u.job_title || getRolEtiket(u.role_key)}
                 </span>
+                {u.job_title && u.job_title !== getRolEtiket(u.role_key) && (
+                  <span style={{ color: '#94A3B8', fontSize: 12 }}>· Yetki: {getRolEtiket(u.role_key)}</span>
+                )}
                 {projAdi && (
                   <span style={{ color: '#94A3B8', fontSize: 12, whiteSpace: 'nowrap' }}>
                     · {projAdi}
