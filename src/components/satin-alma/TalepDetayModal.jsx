@@ -137,7 +137,7 @@ export default function TalepDetayModal({ request, talepId, onClose }) {
 
           {!multi && req.id && (
             <>
-              <EskiTalepIslemleri request={req} userId={user?.id} canReview={isAdmin && status === 'bekliyor'} canComplete={decide && status === 'onaylandi'} onDone={onClose} />
+              <EskiTalepIslemleri request={req} userId={user?.id} canReview={isAdmin && status === 'bekliyor'} canComplete={price && status === 'onaylandi'} canCancel={decide} onDone={onClose} />
               {role !== ROLE.SEF && NEW_FLOW_STAGES.includes(status) && <TeklifPazarlikSiparisPanel request={req} status={status} onUpdated={reload} />}
               {items.length > 0 && (
                 <section className="sd-box">

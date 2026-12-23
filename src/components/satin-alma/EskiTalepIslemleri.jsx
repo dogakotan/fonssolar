@@ -3,8 +3,8 @@ import { supabase } from '../../lib/supabase'
 import { toUserMessage } from '../../utils/errors'
 import { normalizeStatus } from '../../utils/satinAlma'
 
-// Eski tek kalemli talepler: yönetici onayı ve proje müdürünün "satın alındı" işlemi.
-export default function EskiTalepIslemleri({ request, userId, canReview, canComplete, onDone }) {
+// Eski tek kalemli talepler: yönetici onayı ve satın almanın "satın alındı" işlemi.
+export default function EskiTalepIslemleri({ request, userId, canReview, canComplete, canCancel, onDone }) {
   const [note, setNote] = useState('')
   const [rejecting, setRejecting] = useState(false)
   const [supplierId, setSupplierId] = useState('')
@@ -63,7 +63,7 @@ export default function EskiTalepIslemleri({ request, userId, canReview, canComp
             <>
               {canReview && <button type="button" className="sd-btn primary" disabled={busy} onClick={() => setStatus('onaylandi')}>Talebi onayla</button>}
               {canComplete && <button type="button" className="sd-btn primary" disabled={busy || (delivery !== 'tam' && !deliveryNote.trim())} onClick={complete}>Satın alındı olarak kapat</button>}
-              <button type="button" className="sd-btn danger" onClick={() => setRejecting(true)}>{canReview ? 'Reddet' : 'İptal et'}</button>
+              {(canReview || canCancel) && <button type="button" className="sd-btn danger" onClick={() => setRejecting(true)}>{canReview ? 'Reddet' : 'İptal et'}</button>}
             </>
           )}
         </div>
