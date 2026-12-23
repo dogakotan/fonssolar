@@ -7,6 +7,7 @@ import { useScope } from '../../../context/ScopeContext'
 import { hideTestProjects, isTestProject, showTestProjects, setShowTestProjects } from '../../../utils/testProjects'
 import { requestNo } from '../../../utils/purchaseRequestNo'
 import { requestStage, isMyTurn, isOpenRequest } from '../../../lib/satinAlma/stage'
+import { isWorkday } from '../../../lib/isPlan/workdays'
 import { isMyTicket, isOpenTicket, openDays, ticketNo, ticketTitle } from '../../../utils/ticketStatus'
 import SahaTalepModal from '../../../components/satin-alma/SahaTalepModal'
 import TalepDetayModal from '../../../components/satin-alma/TalepDetayModal'
@@ -23,7 +24,7 @@ const SEVERITY = { kritik: 2, yüksek: 1 }
 // Bugünden önceki son iş günü: rapor bundan eskiyse gecikmiş sayılır.
 function lastWorkday() {
   const d = new Date()
-  do { d.setDate(d.getDate() - 1) } while ([0, 6].includes(d.getDay()))
+  do { d.setDate(d.getDate() - 1) } while (!isWorkday(iso(d)))
   return iso(d)
 }
 function reportText(p) {
@@ -85,7 +86,7 @@ export default function GenelBakis({ onNavigate, onOpenProject, onNewReport }) {
     action: t.assigned_to ? 'Aç' : 'Sorumlu ata', open: { type: 'sorun', id: t.id },
   }))
   const own = data.projects.find(p => p.id === projectId) || data.projects[0]
-  const reportDue = isField && own && !own.reported_today && ![0, 6].includes(new Date().getDay())
+  const reportDue = isField && own && !own.reported_today && isWorkday(iso(new Date()))
   const todo = [...myRequests, ...myTickets].sort((a, b) => b.rank - a.rank || new Date(a.at) - new Date(b.at))
   const shown = showAll ? todo : todo.slice(0, TODO_LIMIT)
   const count = todo.length + (reportDue ? 1 : 0)

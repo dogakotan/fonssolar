@@ -72,11 +72,11 @@ test('Gantt Şeması: MS Project sütunları, özet satırlar, kilometre taşı 
 test('Gantt Şeması düzenleme: hücreye yaz, öncül bağla, görev ekle, sil, geri al', async ({ page }) => {
   const { cell, last, state } = await openGantt(page, 'proje_yoneticisi')
 
-  // 50 iş günü: 10.11.2026 (salı) başlar, 18.01.2027 (pazartesi) biter; buna SS ile bağlı işler gerekmedikçe kaymaz.
+  // 50 iş günü: 10.11.2026 (salı) başlar, 06.01.2027 (çarşamba) biter; buna SS ile bağlı işler gerekmedikçe kaymaz.
   await cell('t4', 'dur').click()
   await page.keyboard.type('50')
   await page.keyboard.press('Enter')
-  await expect.poll(() => last()?.update?.find(u => u.id === 't4')?.planned_end).toBe('2027-01-18')
+  await expect.poll(() => last()?.update?.find(u => u.id === 't4')?.planned_end).toBe('2027-01-06')
 
   // Özet satır (1) öncül olamaz: kayıt gitmez.
   const before = state.changes.length
@@ -124,7 +124,7 @@ test('Gantt Şeması: MS Project gibi art arda görev girişi', async ({ page })
   // Ad yaz + Enter: sıradaki boş satır; ad + Tab + süre + Enter; süre iş günü.
   await blank.locator('.col-name').click()
   await keys('Kazı işleri', 'Enter', 'Hendek', 'Tab', '3', 'Enter')
-  await expect.poll(() => byName('Hendek')?.planned_end).toBe('2026-12-22') // cuma + 3 iş günü = salı
+  await expect.poll(() => byName('Hendek')?.planned_end).toBe('2026-12-21') // cuma + 3 iş günü = pazartesi
   expect(byName('Kazı işleri')).toMatchObject({ planned_start: '2026-12-18', planned_end: '2026-12-18', group_label: 'Devreye Alma' })
   await expect(blank.locator('.col-dur')).toHaveClass(/is-active/)
 
@@ -137,7 +137,7 @@ test('Gantt Şeması: MS Project gibi art arda görev girişi', async ({ page })
   const id = (await row('Hendek').locator('.col-id').innerText()).trim()
   await row('<Yeni Görev>').locator('.col-pred').click()
   await keys(id, 'Enter')
-  await expect.poll(() => byName('<Yeni Görev>')?.planned_start).toBe('2026-12-23')
+  await expect.poll(() => byName('<Yeni Görev>')?.planned_start).toBe('2026-12-22')
 
   // Girinti: üstteki boş görev özet göreve dönüşür; azaltınca yeniden görev olur; geri alınır.
   await row('Hendek').locator('.col-name').click()

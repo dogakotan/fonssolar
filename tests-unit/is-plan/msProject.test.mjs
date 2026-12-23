@@ -28,7 +28,7 @@ test('predecessorText: 3; 2SS+4 g; 5FS-1 g', () => {
 })
 
 test('süre, kilometre taşı, aralık, başlık ve çubuk', () => {
-  assert.equal(durationText('2026-10-01', '2026-10-20'), '14 gün')
+  assert.equal(durationText('2026-10-01', '2026-10-20'), '17 gün')
   assert.equal(durationText(null, '2026-10-20'), '—')
   assert.equal(isMilestone({ is_milestone: true }), true)
   assert.equal(isMilestone({ planned_start: '2027-03-19', planned_end: '2027-03-19', is_milestone: false }), false) // 1 günlük iş
@@ -46,12 +46,12 @@ test('düzenleme: süre, bitiş, tarih girişi', () => {
   assert.equal(parseDuration('12 gün'), 12)
   assert.equal(parseDuration('5'), 5)
   assert.equal(parseDuration('0'), 0)
-  assert.equal(parseDuration('2 hf'), 10)
-  assert.equal(parseDuration('1 ay'), 20)
+  assert.equal(parseDuration('2 hf'), 12)
+  assert.equal(parseDuration('1 ay'), 24)
   assert.equal(parseDuration('abc'), null)
   assert.equal(endFromDuration('2026-10-01', 1), '2026-10-01')
-  assert.equal(endFromDuration('2026-10-01', 20), '2026-10-28')
-  assert.equal(endFromDuration('2026-12-25', 3), '2026-12-29') // cuma + 3 iş günü = salı
+  assert.equal(endFromDuration('2026-10-01', 20), '2026-10-23')
+  assert.equal(endFromDuration('2026-12-25', 3), '2026-12-28') // cuma + 3 iş günü = pazartesi
   assert.equal(parseDateInput('15.01', '2027-02-03'), '2027-01-15')
   assert.equal(parseDateInput('15', '2027-02-03'), '2027-02-15')
   assert.equal(parseDateInput('bugün', '2027-02-03'), '2027-02-03')

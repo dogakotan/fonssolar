@@ -617,7 +617,7 @@ export default function TabIsPlaniProje({ tasks: serverTasks, project, projectId
   function moveProject(date) {
     const firstDay = firstStart
     const delta = diffDays(date, firstDay)
-    // Süreler iş günü olarak korunur; hafta sonuna düşen başlangıç pazartesiye alınır.
+    // Süreler iş günü olarak korunur; pazara düşen başlangıç pazartesiye alınır.
     const { update } = schedule(new Map(tasks.map(t => {
       const start = nextWorkday(addDays(toKey(t.planned_start), delta))
       return [t.id, { start, end: endFromDuration(start, taskDays(t) || 1) }]
