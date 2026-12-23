@@ -9,7 +9,7 @@ const num = n => Number(n || 0).toLocaleString('tr-TR', { maximumFractionDigits:
 const cap = v => { const s = String(v || '').replaceAll('_', ' ').trim(); return s ? s[0].toLocaleUpperCase('tr-TR') + s.slice(1) : '' }
 const DEPT = { idari: 'İdari', mekanik: 'Mekanik', elektrik: 'Elektrik', yevmiyeci: 'Yevmiyeci' }
 const DOWNLOADS = [
-  ['Bu günün raporu, PDF', (p, r) => downloadReportPdf(r.id, p)],
+  ['Bu günün raporu, PDF', (p, r) => downloadReportPdf(r.id, p, r.report_date)],
   ['Bu günün raporu, Excel', (p, r) => downloadReportExcel(r.id, p)],
   ['Bu haftanın özeti, PDF', (p, r) => downloadPeriodReport(p, 'hafta', r.report_date, 'pdf')],
   ['Bu haftanın özeti, Excel', (p, r) => downloadPeriodReport(p, 'hafta', r.report_date, 'excel')],

@@ -110,6 +110,13 @@ export default function TabIsPlaniProje({ tasks: serverTasks, project, projectId
   const leftW = Math.min(tableW, fullTable)
 
   useEffect(() => { setHistory({ undo: [], redo: [] }); setSelected([]); setActive(null); setMessage(null) }, [projectId])
+  // Tam ekrandan Esc ile çıkış, imleç tabloda değilken de çalışır. Açık pencere, menü ya da hücre varsa Esc önce onu kapatır.
+  useEffect(() => {
+    if (!full || editing || info || progressTask || menu || askDelete) return
+    const onEsc = e => { if (e.key === 'Escape' && !e.defaultPrevented) setFull(false) }
+    window.addEventListener('keydown', onEsc)
+    return () => window.removeEventListener('keydown', onEsc)
+  }, [full, editing, info, progressTask, menu, askDelete])
   useEffect(() => store('is-plani-kritik', showCritical), [showCritical])
   useEffect(() => store('is-plani-geciken', showLate), [showLate])
   function setZoom(k) { setZoomState(k); store('is-plani-olcek', k); didScroll.current = false }

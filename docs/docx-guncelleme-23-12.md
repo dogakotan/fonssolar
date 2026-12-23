@@ -98,3 +98,9 @@ Malzeme Listesi, finans ekranları ve Kayıtlar menüde görünmez. Verileri ve 
 | `tickets` | `tickets_select_participant` | Sorunla ilgili kişiler |
 | `suppliers` | `suppliers_select_purchasing` | Satın alma |
 | `daily_reports` | `daily_reports_select_office` | Ofis rolleri |
+
+## B.4 Şantiye şefine ek proje ve eski taleplerin sahibi
+
+- `user_project_access`: şantiye şefine ana projesi dışındaki projeleri açar. Şef onları yalnızca görür; raporu ve ilerlemeyi ana projesine (`profiles.project_id`) girer.
+- `create_daily_report_reminders` ve `notify_missing_daily_reports`: ana projesi olan şefte yalnızca ana projeyi sayar.
+- Eski tek kalemli taleplerin teklif, pazarlık, sipariş ve teslim fonksiyonları (`submit_purchase_request_for_negotiation`, `save_purchase_request_negotiation`, `advance_purchase_request_to_order`, `save_purchase_request_order`, `complete_purchase_request_delivery`, `complete_project_manager_purchase_request`) satın alma mühendisine de açıktır. Bildirim, tanımlıysa ona gider. Yönetici onayı ve iptal yetkisi değişmedi.

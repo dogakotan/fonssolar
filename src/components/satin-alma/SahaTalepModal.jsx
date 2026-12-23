@@ -160,10 +160,10 @@ export default function SahaTalepModal({ onClose, onSaved, defaultProjectId }) {
             <label style={LABEL}>Genel not</label>
             <textarea value={form.request_note} onChange={setF('request_note')} rows={2} style={INPUT} />
           </div>
-          {error && <div role="alert" style={{ color: '#B91C1C', fontSize: 13 }}>{error}</div>}
         </div>
 
-        <div style={{ padding: '12px 20px', borderTop: '1px solid #E5E7EB', display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+        <div style={{ padding: '12px 20px', borderTop: '1px solid #E5E7EB', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+          {error && <div role="alert" style={{ flex: '1 1 220px', color: '#B91C1C', fontSize: 13 }}>{error}</div>}
           <button type="button" onClick={onClose} style={{ padding: '9px 16px', border: '1px solid #E5E7EB', borderRadius: 8, background: '#fff', cursor: 'pointer' }}>İptal</button>
           <button type="button" onClick={handleSubmit} disabled={saving} style={{ padding: '9px 18px', border: 'none', borderRadius: 8, background: '#185FA5', color: '#fff', fontWeight: 600, cursor: 'pointer' }}>{saving ? 'Kaydediliyor…' : 'Talebi Gönder'}</button>
         </div>

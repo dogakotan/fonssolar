@@ -24,4 +24,5 @@ export default [
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
+  { files: ['src/**/*.{js,jsx}'], rules: { 'no-undef': 'error' } },
 ]

@@ -1,5 +1,6 @@
 // Bir haftanın ya da ayın günlük raporlarından özet rapor (PDF / Excel).
 import { supabase } from '../lib/supabase'
+import { withSignedStorageUrls } from './storageUrls'
 import { exportPeriodReportPdf, exportPeriodReportExcel } from './exportUtils'
 
 function norm(value) {
@@ -18,10 +19,10 @@ function decodeStoredMeta(prefix, value) {
 
 // Haftalık/aylık müşteri raporu için dönem verisini toplar — bilinçli olarak
 // maliyet/tedarik/talep/fatura ve kişi adı (assigned_to vb.) hiç sorgulanmaz.
-async function buildPeriodReportData(projectId, startDate, endDate) {
+async function buildPeriodReportData(projectId, startDate, endDate, daily) {
   const { data: reportsData } = await supabase
     .from('daily_reports')
-    .select('id, report_date, notes')
+    .select('id, report_date, notes, weather, weather_note, weather_loss_day, created_by')
     .eq('project_id', projectId)
     .gte('report_date', startDate)
     .lte('report_date', endDate)
@@ -42,7 +43,7 @@ async function buildPeriodReportData(projectId, startDate, endDate) {
     await Promise.all([
       reportIds.length ? supabase.from('personnel_log_entries').select('department, shift, count').in('report_id', reportIds) : empty,
       reportIds.length ? supabase.from('machinery_logs').select('machine_type, count').in('report_id', reportIds) : empty,
-      reportIds.length ? supabase.from('daily_tasks').select('report_id, description').in('report_id', reportIds).eq('type', 'tamamlandı').order('order_index') : empty,
+      reportIds.length ? supabase.from('daily_tasks').select('report_id, type, description').in('report_id', reportIds).order('order_index') : empty,
       reportIds.length ? supabase.from('daily_report_issues').select('report_id, topic, description').in('report_id', reportIds) : empty,
       reportIds.length ? supabase.from('progress_daily').select('task_id, qty_added').in('report_id', reportIds) : empty,
       priorReportIds.length ? supabase.from('progress_daily').select('task_id, qty_added').in('report_id', priorReportIds) : empty,
@@ -75,7 +76,8 @@ async function buildPeriodReportData(projectId, startDate, endDate) {
     .filter(([, total]) => total > 0)
     .map(([type, total]) => ({ type, total }))
 
-  const completedTasks = (tasksRes.data || []).map(t => t.description).filter(Boolean).slice(0, 40)
+  const taskTexts = type => (tasksRes.data || []).filter(t => t.type === type).map(t => t.description).filter(Boolean).slice(0, 40)
+  const completedTasks = taskTexts('tamamlandı')
 
   const priorTotals = new Map()
   ;(priorProgressRes.data || []).forEach(row => {
@@ -102,6 +104,9 @@ async function buildPeriodReportData(projectId, startDate, endDate) {
     const meta = decodeStoredMeta('__REPORT_NOTES_META__', r.notes)
     if (meta.isg_notes) notes.push({ date: r.report_date, type: 'İSG', text: meta.isg_notes })
     if (meta.incident_notes) notes.push({ date: r.report_date, type: 'Olağandışı Olay', text: meta.incident_notes })
+    // Genel not iç yazışmadır: günlük raporda görünür, müşteriye giden haftalık/aylık özete girmez.
+    if (daily && meta.description) notes.push({ date: r.report_date, type: 'Genel', text: meta.description })
+    if (daily && r.weather_note) notes.push({ date: r.report_date, type: 'Hava', text: r.weather_note })
   })
   ;(issuesRes.data || []).forEach(issue => {
     if (!issue.description) return
@@ -109,14 +114,22 @@ async function buildPeriodReportData(projectId, startDate, endDate) {
   })
   notes.sort((a, b) => (a.date || '').localeCompare(b.date || ''))
 
-  const photos = (photosRes.data || []).map(p => p.storage_path)
+  // Fotoğraf klasörü herkese açık değil; geçici imzalı adres gerekir.
+  const photos = (await withSignedStorageUrls('saha-fotolari', photosRes.data || [])).map(p => p.signed_url).filter(Boolean)
 
-  return { reportCount: periodReports.length, activeDays, personnel, equipment, completedTasks, progressItems, notes, photos }
+  let day = null
+  if (daily && periodReports.length) {
+    const r = periodReports[0]
+    const { data: names } = r.created_by ? await supabase.rpc('get_profile_names', { p_ids: [r.created_by] }) : { data: [] }
+    day = { weather: r.weather || '', weatherLoss: !!r.weather_loss_day, preparedBy: names?.[0]?.full_name || '', plannedTasks: taskTexts('planlandı') }
+  }
+
+  return { reportCount: periodReports.length, activeDays, personnel, equipment, completedTasks, progressItems, notes, photos, day }
 }
 
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
-// period: 'hafta' | 'ay', day: YYYY-MM-DD (dönemin içindeki herhangi bir gün), type: 'pdf' | 'excel'
+// period: 'gun' (yalnızca PDF) | 'hafta' | 'ay', day: YYYY-MM-DD (dönemin içindeki herhangi bir gün), type: 'pdf' | 'excel'
 export async function downloadPeriodReport(projectId, period, day, type) {
   const ref = new Date(`${day}T12:00:00`)
   const start = new Date(ref)
@@ -125,16 +138,17 @@ export async function downloadPeriodReport(projectId, period, day, type) {
     start.setDate(ref.getDate() - ((ref.getDay() + 6) % 7))
     end.setTime(start.getTime())
     end.setDate(start.getDate() + 6)
-  } else {
+  } else if (period === 'ay') {
     start.setDate(1)
     end.setMonth(ref.getMonth() + 1, 0)
   }
   const [{ data: project }, data] = await Promise.all([
     supabase.from('projects').select('name, capacity_kwp, progress').eq('id', projectId).maybeSingle(),
-    buildPeriodReportData(projectId, iso(start), iso(end)),
+    buildPeriodReportData(projectId, iso(start), iso(end), period === 'gun'),
   ])
   const meta = { name: project?.name || projectId, capacityKwp: project?.capacity_kwp, progress: project?.progress }
-  const args = [meta, period === 'hafta' ? 'Haftalık' : 'Aylık', `${start.toLocaleDateString('tr-TR')} – ${end.toLocaleDateString('tr-TR')}`, data]
+  const range = period === 'gun' ? start.toLocaleDateString('tr-TR') : `${start.toLocaleDateString('tr-TR')} – ${end.toLocaleDateString('tr-TR')}`
+  const args = [meta, { gun: 'Günlük', hafta: 'Haftalık', ay: 'Aylık' }[period], range, data]
   if (type === 'pdf') await exportPeriodReportPdf(...args)
   else await exportPeriodReportExcel(...args)
 }
