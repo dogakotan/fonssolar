@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../../../lib/supabase'
 import { useAuth } from '../../../context/AuthContext'
 import { getProjects } from '../../../api'
+import { getAuthRedirectUrl } from '../../../lib/authRedirect'
 
 const SIRKET_GENELI = ['admin', 'proje_yoneticisi', 'satin_alma_muhendisi', 'tasarim_muhendisi', 'muhasebe']
 
@@ -108,7 +109,7 @@ function PasswordEye({ hidden }) {
   )
 }
 
-function KullaniciModal({ user: editUser, projects, onClose, onSaved, isAdmin }) {
+function KullaniciModal({ user: editUser, projects, onClose, onSaved, onCreated, isAdmin }) {
   const isNew   = !editUser
   const isPBazli = (rk) => PROJE_BAZLI.includes(rk)
   // proje_yoneticisi yeni kullanıcı oluşturabilir ama 'admin' rolünde biri
@@ -122,10 +123,8 @@ function KullaniciModal({ user: editUser, projects, onClose, onSaved, isAdmin })
     email:      editUser?.email      || '',
     role_key:   editUser?.role_key   || companyRoles[0],
     project_id: editUser?.project_id || '',
-    password:   '',
   })
   const [scope, setScope] = useState(initialScope)
-  const [showPassword, setShowPassword] = useState(false)
   const [saving, setSaving] = useState(false)
   const [err,    setErr]    = useState('')
 
@@ -149,7 +148,6 @@ function KullaniciModal({ user: editUser, projects, onClose, onSaved, isAdmin })
     e.preventDefault()
     if (!form.full_name.trim() || !form.email.trim()) return
     if (scope === 'project' && !form.project_id) { setErr('Proje bazlı kullanıcı için proje seçimi zorunludur.'); return }
-    if (isNew && form.password.length < 8) { setErr('Geçici şifre en az 8 karakter olmalıdır.'); return }
     setSaving(true)
     setErr('')
     try {
@@ -161,9 +159,9 @@ function KullaniciModal({ user: editUser, projects, onClose, onSaved, isAdmin })
           full_name:  form.full_name.trim(),
           role_key:   form.role_key,
           project_id: projId,
-          password:   form.password,
         }
-        await callEdgeFn('create-user', payload)
+        const created = await callEdgeFn('create-user', payload)
+        onCreated({ ...created.user, setup_token: created.setup_token })
       } else {
         // Bu ekranda e-posta/şifre değiştirilmediği için Edge Function'a gerek yok.
         // Proje ve rol doğrudan profiles tablosundaki kullanıcı profiline kaydedilir.
@@ -249,18 +247,9 @@ function KullaniciModal({ user: editUser, projects, onClose, onSaved, isAdmin })
           )}
 
           {isNew && (
-            <div>
-              <label style={LBL}>Geçici şifre *</label>
-              <div style={{ position: 'relative' }}>
-                <input type={showPassword ? 'text' : 'password'} style={{ ...INP, paddingRight: 44 }} value={form.password} onChange={e => set('password', e.target.value)} placeholder="En az 8 karakter" minLength={8} autoComplete="new-password" required />
-                <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', border: 0, background: 'transparent', cursor: 'pointer', fontSize: 18, color: '#64748B' }}>
-                  <PasswordEye hidden={!showPassword} />
-                </button>
-              </div>
-              <p style={{ fontSize: 11, color: '#6B7280', margin: '5px 0 0', lineHeight: 1.5 }}>
-                E-posta gönderilmez. Bu şifreyi kullanıcıya güvenli bir kanaldan iletin.
-              </p>
-            </div>
+            <p style={{ fontSize: 13, color: '#6B7280', margin: 0, lineHeight: 1.5 }}>
+              Şifre yazmanız gerekmez. Hesap açılınca çıkan bağlantıyı kişiye gönderin, şifresini kendisi belirler.
+            </p>
           )}
 
           {err && <p style={{ color: '#EF4444', fontSize: 13, margin: 0 }}>{err}</p>}
@@ -276,6 +265,48 @@ function KullaniciModal({ user: editUser, projects, onClose, onSaved, isAdmin })
             </button>
           </div>
         </form>
+      </div>
+    </div>
+  )
+}
+
+// Tek kullanımlık şifre belirleme bağlantısı: yeni hesapta hazır gelir, var olan kullanıcıda düğmeyle üretilir.
+function SifreBaglantisiModal({ user: target, onClose }) {
+  const [token, setToken] = useState(target.setup_token || '')
+  const [loading, setLoading] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [err, setErr] = useState('')
+  const link = token ? `${getAuthRedirectUrl('/hesap-olustur')}#token_hash=${token}` : ''
+  const message = `Merhaba ${target.full_name || ''}, Fons Solar hesabınız hazır.\nŞifrenizi buradan belirleyin: ${link}\nSonra ${target.email} adresinizle giriş yapın: ${getAuthRedirectUrl('/login')}`
+
+  async function create() {
+    setLoading(true); setErr(''); setCopied(false)
+    try {
+      const data = await callManageFn('password-link', target.id)
+      setToken(data.setup_token)
+    } catch (e) { setErr(e.message || 'Bağlantı üretilemedi.') }
+    setLoading(false)
+  }
+  async function copy() {
+    try { await navigator.clipboard.writeText(message); setCopied(true); setErr('') }
+    catch { setErr('Kopyalanamadı. Metni seçip elle kopyalayın.') }
+  }
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div role="dialog" aria-modal="true" aria-label="Giriş bağlantısı" style={{ background: '#fff', borderRadius: 16, width: '100%', maxWidth: 460, padding: 24 }}>
+        <h3 style={{ margin: '0 0 8px', fontSize: 17, fontWeight: 600, color: '#111827' }}>{target.setup_token ? 'Hesap açıldı' : 'Giriş bağlantısı'}</h3>
+        <p style={{ color: '#4B5563', fontSize: 14, lineHeight: 1.6, margin: '0 0 14px' }}>
+          <strong>{target.full_name || target.email}</strong> bu bağlantıyla şifresini kendisi belirler. Bağlantı tek kullanımlıktır ve 1 saat geçerlidir. Yalnızca bu kişiye gönderin. Yeni bağlantı üretince eskisi geçersiz olur.
+        </p>
+        {link && <textarea className="sd-input" aria-label="Gönderilecek mesaj" readOnly rows={6} value={message} onFocus={e => e.target.select()} style={{ width: '100%', boxSizing: 'border-box', resize: 'none', marginBottom: 12 }} />}
+        {err && <div role="alert" className="sd-error">{err}</div>}
+        <div className="sd-actions" style={{ justifyContent: 'flex-end' }}>
+          <button type="button" className="sd-btn" onClick={onClose}>Kapat</button>
+          {link
+            ? <button type="button" className="sd-btn primary" onClick={copy}>{copied ? 'Kopyalandı' : 'Mesajı kopyala'}</button>
+            : <button type="button" className="sd-btn primary" disabled={loading} onClick={create}>{loading ? 'Hazırlanıyor…' : 'Bağlantı oluştur'}</button>}
+        </div>
       </div>
     </div>
   )
@@ -411,6 +442,7 @@ export default function TabKullanicilar() {
   const [editUser,    setEditUser]    = useState(null)
   const [resetUser,   setResetUser]   = useState(null)
   const [silUser,     setSilUser]     = useState(null)
+  const [linkUser,    setLinkUser]    = useState(null)
 
   async function fetchData() {
     setLoading(true)
@@ -419,7 +451,7 @@ export default function TabKullanicilar() {
     // .from('projects') burada admin dışı roller için eksik liste dönerdi.
     const [{ data: u }, { data: p }] = await Promise.all([
       supabase.from('profiles').select('id, full_name, email, role_key, project_id, created_at').order('full_name'),
-      getProjects(),
+      getProjects({ includeTest: true }),
     ])
     setUsers(u || [])
     setProjects((p || []).slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))))
@@ -560,6 +592,7 @@ export default function TabKullanicilar() {
                   <button onClick={() => { setEditUser(u); setModal('kullanici') }} type="button" className="sd-btn small">
                     Düzenle
                   </button>
+                  {!isMe && <button onClick={() => setLinkUser(u)} type="button" className="sd-btn small">Giriş bağlantısı</button>}
                   <button onClick={() => setResetUser(u)} type="button" className="sd-btn small">
                     Şifre
                   </button>
@@ -586,9 +619,11 @@ export default function TabKullanicilar() {
           isAdmin={isAdmin}
           onClose={() => { setModal(null); setEditUser(null) }}
           onSaved={fetchData}
+          onCreated={setLinkUser}
         />
       )}
       {resetUser && <SifreSifirlaModal user={resetUser} onClose={() => setResetUser(null)} />}
+      {linkUser  && <SifreBaglantisiModal user={linkUser} onClose={() => setLinkUser(null)} />}
       {silUser   && <SilModal user={silUser} onClose={() => setSilUser(null)} onDeleted={fetchData} />}
     </div>
   )

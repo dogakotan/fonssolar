@@ -66,6 +66,21 @@ Deno.serve(async (req: Request) => {
       return json({ success: true }, 200)
     }
 
+    // E-posta göndermeden tek kullanımlık şifre belirleme bağlantısının anahtarını üretir; mevcut şifre değişmez.
+    if (action === 'password-link') {
+      if (userId === caller.id) return json({ error: 'Kendi hesabınız için bağlantı üretemezsiniz' }, 400)
+      const { data: authUser, error: authUserError } = await adminClient.auth.admin.getUserById(userId)
+      const email = authUser?.user?.email
+      if (authUserError || !email) return json({ error: 'Kullanıcının giriş hesabı bulunamadı' }, 404)
+      const { data: link, error: linkError } = await adminClient.auth.admin.generateLink({ type: 'recovery', email })
+      if (linkError || !link?.properties?.hashed_token) return json({ error: linkError?.message || 'Bağlantı üretilemedi' }, 400)
+      const { error: auditError } = await adminClient.from('user_management_audit').insert({
+        actor_id: caller.id, target_user_id: userId, target_email: targetProfile.email, action: 'password_link_created',
+      })
+      if (auditError) console.error('Şifre bağlantısı günlüğe yazılamadı:', auditError.message)
+      return json({ success: true, setup_token: link.properties.hashed_token }, 200)
+    }
+
     if (action !== 'delete') return json({ error: 'Geçersiz işlem' }, 400)
     if (userId === caller.id) return json({ error: 'Kendi hesabınızı silemezsiniz' }, 400)
 

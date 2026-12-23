@@ -80,6 +80,11 @@ Ekran tarafındaki yetki kuralları tek yerde: `src/config/roles.js` (`canEditPl
   `role_allowed_tabs`, `role_sidebar_items(section_key)`, `sidebar_sections`.
   Erişim değiştirmek kod değişikliği gerektirmez; yeni bir menü **anahtarı** eklemek
   `Sidebar.jsx`'e ikon/etiket eklemeyi de gerektirir.
+- **Hesap açma şifresizdir:** `create-user` hesabı şifresiz açar ve tek kullanımlık anahtar döner; kişi
+  `/hesap-olustur#token_hash=…` bağlantısında şifresini kendisi belirler. Anahtar yalnızca form gönderilince harcanır (bağlantı
+  önizlemesi bozmaz). Yeni bağlantı: Kullanıcılar > "Giriş bağlantısı" (`manage-user` `password-link`, yalnızca admin, günlüğe yazılır).
+  E-posta gönderilmez.
+- Test projeleri (`src/utils/testProjects.js`) gizlidir; Genel Bakış'taki "Test projelerini göster" tarayıcı başına açar.
 - Kullanıcı düzenleme/şifre/silme yalnızca admin; proje oluşturma/düzenleme/silme
   admin ve proje yöneticisi.
 
@@ -167,7 +172,7 @@ Cron (hafta içi 06:00) rapor hatırlatması atar.
 - **Saha talebi** (`purchase_requests.is_multi_item`, bütün yeni talepler; 1–30 kalem): talep onayı → teklif → sipariş → teslim →
   tamam. Adım ve sıranın kimde olduğu DB durumundan değil kalem/teklif verisinden türer: `src/lib/satinAlma/stage.js`
   (liste, detay ve Genel Bakış aynı fonksiyonu kullanır). RPC sırası: `create_purchase_request_multi` →
-  `review_purchase_request_items` (müdür, kalem kalem; miktarı değiştirirse kalem `mutabakat` olur, talebi açan `respond_purchase_request_items` ile kabul eder ya da başka miktar yazar, son onay yine müdürde) → `add_purchase_offer` + `submit_purchase_offers` (satın alma) →
+  `review_purchase_request_items` (müdür, kalem kalem; miktarı değiştirirse kalem `mutabakat` olur, talebi açan `respond_purchase_request_items` ile kabul eder ya da başka miktar yazar, son onay yine müdürde; yanıt gelmeden miktarı değiştirip onaylamayı RPC reddeder) → `add_purchase_offer` + `submit_purchase_offers` (satın alma) →
   `decide_purchase_offer` (müdür seçer ya da notla geri gönderir) → `save_purchase_request_item_pricing` (fiyat + sipariş no) →
   `mark_purchase_request_item_received`. Ekran: `src/components/satin-alma/` (`TalepListesi`, `TalepDetayModal`, `TeklifPaneli`).
   Aşağıdaki iki zincir yalnızca eski tek kalemli talepler içindir (`EskiTalepIslemleri`).

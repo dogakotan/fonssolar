@@ -9,6 +9,9 @@ export default function HesapOlustur() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [completed, setCompleted] = useState(false)
+  // Yöneticinin ilettiği tek kullanımlık anahtar. Yalnızca form gönderilince kullanılır; böylece mesajlaşma
+  // uygulamalarının bağlantı önizlemesi anahtarı harcamaz. Adresin # kısmı sunucu kayıtlarına düşmez.
+  const [token, setToken] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('token_hash'))
 
   useEffect(() => {
     const hashError = new URLSearchParams(window.location.hash.slice(1)).get('error_description')
@@ -28,6 +31,15 @@ export default function HesapOlustur() {
     if (password !== confirmation) { setError('Şifreler eşleşmiyor.'); return }
 
     setSaving(true)
+    if (token) {
+      const { error: tokenError } = await supabase.auth.verifyOtp({ type: 'recovery', token_hash: token })
+      if (tokenError) {
+        setError('Bu bağlantının süresi dolmuş veya daha önce kullanılmış. Yöneticinizden yeni bağlantı isteyin.')
+        setSaving(false)
+        return
+      }
+      setToken(null)
+    }
     const { error: updateError } = await supabase.auth.updateUser({ password })
     if (updateError) {
       setError(updateError.message)
@@ -52,7 +64,7 @@ export default function HesapOlustur() {
               <p style={{ color: '#166534', fontWeight: 600 }}>Şifreniz oluşturuldu.</p>
               <button className="login-btn" onClick={() => window.location.assign('/login')}>Giriş Yap</button>
             </div>
-          ) : ready ? (
+          ) : ready || token ? (
             <form className="login-form" onSubmit={handleSubmit}>
               <p style={{ color: '#6B7280', fontSize: 13, lineHeight: 1.6 }}>Hesabınıza giriş yaparken kullanacağınız şifreyi belirleyin.</p>
               <input type="password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Yeni şifre (en az 8 karakter)" autoComplete="new-password" required minLength={8} />
