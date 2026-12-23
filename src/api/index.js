@@ -2,9 +2,9 @@ import { supabase } from '../lib/supabase'
 import { hideTestProjects } from '../utils/testProjects'
 
 // ── Projeler ──────────────────────────────────────────────────────────────────
-export async function getProjects() {
+export async function getProjects({ includeTest = false } = {}) {
   const res = await getProjectsRaw()
-  return res.data ? { ...res, data: hideTestProjects(res.data) } : res
+  return res.data && !includeTest ? { ...res, data: hideTestProjects(res.data) } : res
 }
 
 async function getProjectsRaw() {

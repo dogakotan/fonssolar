@@ -50,9 +50,11 @@ Deno.serve(async (req: Request) => {
     const projectId = typeof body.project_id === 'string' && body.project_id ? body.project_id : null
     const password = typeof body.password === 'string' ? body.password : ''
 
-    if (!email || !fullName || !roleKey || password.length < 8) {
-      return json({ error: 'E-posta, ad soyad, rol ve en az 8 karakterlik şifre zorunludur' }, 400)
+    if (!email || !fullName || !roleKey) {
+      return json({ error: 'E-posta, ad soyad ve rol zorunludur' }, 400)
     }
+    // Şifre verilmezse hesap şifresiz açılır; kişi tek kullanımlık bağlantıyla şifresini kendisi belirler.
+    if (password && password.length < 8) return json({ error: 'Şifre en az 8 karakter olmalıdır' }, 400)
     if (!COMPANY_ROLES.includes(roleKey) && !PROJECT_ROLES.includes(roleKey)) {
       return json({ error: 'Geçersiz kullanıcı rolü' }, 400)
     }
@@ -73,7 +75,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: createData, error: createError } = await adminClient.auth.admin.createUser({
       email,
-      password,
+      ...(password ? { password } : {}),
       email_confirm: true,
       user_metadata: { full_name: fullName, role_key: roleKey, project_id: projectId },
     })
@@ -82,9 +84,17 @@ Deno.serve(async (req: Request) => {
       return json({ error: createError.message || 'Kullanıcı oluşturulamadı' }, 400)
     }
 
+    let setupToken: string | null = null
+    if (!password) {
+      const { data: link, error: linkError } = await adminClient.auth.admin.generateLink({ type: 'recovery', email })
+      if (linkError) console.error('Şifre bağlantısı üretilemedi:', linkError.message)
+      setupToken = link?.properties?.hashed_token ?? null
+    }
+
     return json({
       success: true,
       message: 'Kullanıcı oluşturuldu',
+      setup_token: setupToken,
       user: { id: createData.user.id, email, full_name: fullName, role_key: roleKey, project_id: projectId },
     }, 200)
   } catch (error) {

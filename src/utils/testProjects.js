@@ -1,5 +1,5 @@
 // Test projelerini (id'si "test-" ile başlayan veya adında "TEST" geçen) liste/seçicilerden gizler.
-// Veri silinmez; yalnızca arayüz filtresidir. Yalnızca admin "Test projelerini göster" ile açabilir.
+// Veri silinmez; yalnızca arayüz filtresidir. Tarayıcı başına, Genel Bakış'taki "Test projelerini göster" ile açılır.
 // Kullanıcının erişebildiği TEK tür proje test projesiyse (ör. test hesapları) filtre uygulanmaz.
 const KEY = 'show-test-projects'
 

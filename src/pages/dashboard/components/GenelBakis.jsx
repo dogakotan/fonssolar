@@ -3,7 +3,8 @@ import { supabase } from '../../../lib/supabase'
 import { useAuth } from '../../../context/AuthContext'
 import { useRealtimeRefresh } from '../../../hooks/useRealtimeRefresh'
 import { ROLE, canManageTickets, seesAllProjects } from '../../../config/roles'
-import { hideTestProjects } from '../../../utils/testProjects'
+import { useScope } from '../../../context/ScopeContext'
+import { hideTestProjects, isTestProject, showTestProjects, setShowTestProjects } from '../../../utils/testProjects'
 import { requestNo } from '../../../utils/purchaseRequestNo'
 import { requestStage, isMyTurn, isOpenRequest } from '../../../lib/satinAlma/stage'
 import { isMyTicket, isOpenTicket, openDays, ticketNo, ticketTitle } from '../../../utils/ticketStatus'
@@ -41,6 +42,7 @@ export default function GenelBakis({ onNavigate, onOpenProject, onNewReport }) {
   const [dialog, setDialog] = useState(null) // { type: 'talep' | 'sorun' | 'yeni-talep' | 'yeni-sorun', id }
   const [showAll, setShowAll] = useState(false)
   const isField = role === ROLE.SEF
+  const { refetchProjects } = useScope()
   const wide = seesAllProjects(role)
 
   const load = useCallback(async () => {
@@ -51,11 +53,13 @@ export default function GenelBakis({ onNavigate, onOpenProject, onNewReport }) {
     ])
     if (home.error && reqs.error && tks.error) { setError('Veriler yüklenemedi. Sayfayı yenileyip tekrar deneyin.'); return }
     setError(home.error || reqs.error || tks.error ? 'Bazı bilgiler yüklenemedi, liste eksik olabilir.' : '')
-    const projects = hideTestProjects(Array.isArray(home.data) ? home.data : [])
+    const all = Array.isArray(home.data) ? home.data : []
+    const projects = hideTestProjects(all)
     const ids = new Set(projects.map(p => p.id))
     const inScope = x => !x.project_id || !ids.size || ids.has(x.project_id)
     setData({
       projects,
+      canToggleTest: all.some(isTestProject) && !all.every(isTestProject),
       requests: (reqs.data?.requests || []).filter(inScope),
       tickets: (Array.isArray(tks.data) ? tks.data : []).filter(inScope),
     })
@@ -162,6 +166,11 @@ export default function GenelBakis({ onNavigate, onOpenProject, onNewReport }) {
                   })}
                 </tbody>
               </table>
+            </div>
+          )}
+          {data.canToggleTest && (
+            <div className="sd-foot">
+              <button type="button" className="sd-link" onClick={() => { setShowTestProjects(!showTestProjects()); refetchProjects(); load() }}>{showTestProjects() ? 'Test projelerini gizle' : 'Test projelerini göster'}</button>
             </div>
           )}
         </section>
