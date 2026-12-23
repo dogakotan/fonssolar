@@ -12,7 +12,7 @@ test('yönetici şifre girmeden hesap açar, gönderilecek bağlantıyı alır; 
   let linkArgs = null
   await installMock(page, 'admin', { calls: [], menu: 'saha' })
   await page.route(`http://${MOCK_HOST}/rest/v1/projects**`, route => reply(route, [{ id: 'kurgu-izmir', name: 'Kurgu İzmir GES' }, { id: 'test-kurgu', name: 'Kurgu Deneme – TEST' }]))
-  await page.route(`http://${MOCK_HOST}/rest/v1/profiles**`, route => (route.request().url().includes('created_at') ? reply(route, [{ id: 'u-9', full_name: 'Kurgu Eski', email: 'eski@kurgu.test', role_key: 'muhasebe', project_id: null }]) : route.fallback()))
+  await page.route(`http://${MOCK_HOST}/rest/v1/profiles**`, route => (route.request().url().includes('created_at') ? reply(route, [{ id: 'u-9', full_name: 'Kurgu Eski', email: 'eski@kurgu.test', role_key: 'muhasebe', job_title: 'Mali İşler Müdürü', project_id: null }]) : route.fallback()))
   await page.route(`http://${MOCK_HOST}/functions/v1/create-user`, route => {
     if (route.request().method() === 'OPTIONS') return reply(route, 'ok')
     sent = route.request().postDataJSON()
@@ -25,6 +25,8 @@ test('yönetici şifre girmeden hesap açar, gönderilecek bağlantıyı alır; 
   })
 
   await page.goto('/dashboard/kullanicilar')
+  await expect(page.getByText('Mali İşler Müdürü')).toBeVisible()
+  await expect(page.getByText('Yetki: Muhasebe')).toBeVisible()
   await page.getByRole('button', { name: '+ Kullanıcı Ekle' }).click()
   await page.getByPlaceholder('Örn: Ahmet Yılmaz').fill('Kurgu Şef')
   await page.getByPlaceholder('kullanici@fonssolar.com').fill('sef@kurgu.test')

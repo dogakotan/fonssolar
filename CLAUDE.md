@@ -84,6 +84,7 @@ Ekran tarafındaki yetki kuralları tek yerde: `src/config/roles.js` (`canEditPl
   `/hesap-olustur#token_hash=…` bağlantısında şifresini kendisi belirler. Anahtar yalnızca form gönderilince harcanır (bağlantı
   önizlemesi bozmaz). Yeni bağlantı: Kullanıcılar > "Giriş bağlantısı" (`manage-user` `password-link`, yalnızca admin, günlüğe yazılır).
   E-posta gönderilmez.
+- `profiles.job_title` yalnızca görünen unvandır (boşsa rol adı); yetki `role_key`'den gelir.
 - Test projeleri (`src/utils/testProjects.js`) gizlidir; Genel Bakış'taki "Test projelerini göster" tarayıcı başına açar.
 - Kullanıcı düzenleme/şifre/silme yalnızca admin; proje oluşturma/düzenleme/silme
   admin ve proje yöneticisi.

@@ -69,6 +69,7 @@ Malzeme Listesi, finans ekranları ve Kayıtlar menüde görünmez. Verileri ve 
 | `tickets` | `ticket_no` | Sorun numarası, sıradan üretilir, benzersiz |
 | `project_tasks` | `is_milestone` | Kilometre taşı |
 | `profiles` | `role_key` | İzinli değerlere iki yeni rol eklendi |
+| `profiles` | `job_title` | Görünen unvan, yetki vermez, boşsa rol adı gösterilir |
 | `user_management_audit` | `action` | İzinli değerlere `password_link_created` eklendi |
 
 ## B.2 Yeni fonksiyonlar
