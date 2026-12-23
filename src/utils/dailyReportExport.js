@@ -3,8 +3,10 @@ import { unzipSync, strFromU8, strToU8 } from 'fflate'
 import { supabase } from '../lib/supabase'
 import { fetchXlsxTemplate, setTemplateCell as setExcelTemplateCell, xlsxZipBlob, downloadXlsxZip, formatExcelDate } from './excelUtils'
 import { downloadBlob } from './projectExcelBridge'
+import { downloadPeriodReport } from './periodReport'
 
-const PDF_SERVICE_ENDPOINT = import.meta.env.VITE_PDF_SERVICE_URL || '/generate-pdf'
+// Ayrı PDF servisi yalnızca adresi tanımlıysa kullanılır; yayındaki sitede yoktur, PDF tarayıcıda üretilir.
+const PDF_SERVICE_ENDPOINT = import.meta.env.VITE_PDF_SERVICE_URL
 
 function todayStr() {
   const d = new Date()
@@ -13,6 +15,12 @@ function todayStr() {
 
 function norm(value) {
   return String(value || '').toLocaleLowerCase('tr-TR')
+}
+
+// Kayıttaki 'gayk_delici' gibi değerin ekranda okunan hâli.
+function displayLabel(value) {
+  const text = String(value || '').replaceAll('_', ' ').trim()
+  return text ? text.charAt(0).toLocaleUpperCase('tr-TR') + text.slice(1) : '—'
 }
 
 function sumCount(rows, predicate) {
@@ -259,7 +267,8 @@ export async function downloadReportExcel(reportId, projectId) {
   downloadXlsxZip(files, `gunluk-rapor-${projectId}-${reportDate}.xlsx`)
 }
 
-export async function downloadReportPdf(reportId, projectId) {
+export async function downloadReportPdf(reportId, projectId, reportDay) {
+  if (!PDF_SERVICE_ENDPOINT) return downloadPeriodReport(projectId, 'gun', reportDay, 'pdf')
   const { files, reportDate, metadata } = await buildReportExcelById(reportId, projectId)
   const { data: photos } = await supabase.from('daily_report_photos').select('storage_path')
     .eq('project_id', projectId).eq('report_date', reportDate).order('created_at', { ascending: true })

@@ -653,9 +653,9 @@ export async function exportGunlukRaporExcel(project, workPackages = [], ilerlem
 // Günlük rapor formatındaki gibi bölümlü (personel/ekipman/iş kalemi/notlar/
 // fotoğraf) ama dönem toplamı olarak. Maliyet/tedarik/talep/fatura ve kişi adı
 // hiç göstermez — sadece buildPeriodReportData()'nın topladığı veriyi render eder.
-async function fetchImageAsDataUrl(publicUrl) {
+async function fetchImageAsDataUrl(url) {
   try {
-    const res = await fetch(publicUrl)
+    const res = await fetch(url)
     if (!res.ok) return null
     const blob = await res.blob()
     return await new Promise(resolve => {
@@ -669,16 +669,8 @@ async function fetchImageAsDataUrl(publicUrl) {
   }
 }
 
-function storagePublicUrl(bucket, path) {
-  const baseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://bshhgvdzemgfijkzhcrf.supabase.co'
-  const safePath = String(path || '')
-    .split('/')
-    .map(part => encodeURIComponent(part))
-    .join('/')
-  return `${baseUrl}/storage/v1/object/public/${bucket}/${safePath}`
-}
-
 export async function exportPeriodReportPdf(project, periodLabel, periodRangeLabel, data, opts = {}) {
+  const day = data.day // yalnızca tek günlük raporda dolu
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
   await registerUnicodeFont(doc)
   const W = doc.internal.pageSize.getWidth()
@@ -732,20 +724,29 @@ export async function exportPeriodReportPdf(project, periodLabel, periodRangeLab
   doc.setFont('Roboto', 'bold')
   doc.setFontSize(10)
   doc.setTextColor(...BRAND.white)
-  doc.text(`${periodLabel} İlerleme Raporu — ${projAd}`, 14, 29.5)
+  doc.text(day ? `Günlük Saha Raporu — ${projAd}` : `${periodLabel} İlerleme Raporu — ${projAd}`, 14, 29.5)
   doc.setFont('Roboto', 'normal')
   doc.setFontSize(8)
   doc.text([kapsite, periodRangeLabel].filter(Boolean).join(' | '), W - 14, 29.5, { align: 'right' })
 
   let y = 37
+  if (day) {
+    doc.setFont('Roboto', 'normal')
+    doc.setFontSize(8.5)
+    doc.setTextColor(...BRAND.dark)
+    const weather = day.weather ? day.weather.charAt(0).toLocaleUpperCase('tr-TR') + day.weather.slice(1) : '—'
+    doc.text(`Hava: ${weather}${day.weatherLoss ? ' (hava kayıplı gün)' : ''}    Hazırlayan: ${day.preparedBy || '—'}`, 14, y + 2)
+    y += 7
+  }
 
-  y = sectionTitle(y, 'A', 'PERSONEL DURUMU (DÖNEM TOPLAMI)')
+  y = sectionTitle(y, 'A', day ? 'PERSONEL' : 'PERSONEL DURUMU (DÖNEM TOPLAMI)')
   const DEPT_LABELS = { idari: 'İDARİ', mekanik: 'MEKANİK', elektrik: 'ELEKTRİK', yevmiyeci: 'YEVMİYECİ', diger: 'DİĞER' }
   const persRows = Object.entries(DEPT_LABELS).map(([key, label]) => {
     const d = data.personnel?.[key] || { muhendis: 0, usta: 0, isci: 0 }
     const total = d.muhendis + d.usta + d.isci
     return [label, String(d.muhendis), String(d.usta), String(d.isci), String(total)]
-  })
+  }).filter(r => !day || r[4] !== '0')
+  if (!persRows.length) persRows.push(['Personel girilmemiş.', '', '', '', ''])
   autoTable(doc, {
     startY: y,
     head: [['Departman', 'Mühendis', 'Usta', 'İşçi', 'Toplam']],
@@ -760,11 +761,11 @@ export async function exportPeriodReportPdf(project, periodLabel, periodRangeLab
   y = doc.lastAutoTable.finalY + 6
 
   y = ensureSpace(y, 30)
-  y = sectionTitle(y, 'B', 'İŞ MAKİNALARI VE EKİPMAN (DÖNEM TOPLAM ADET-GÜN)')
+  y = sectionTitle(y, 'B', day ? 'İŞ MAKİNALARI VE EKİPMAN' : 'İŞ MAKİNALARI VE EKİPMAN (DÖNEM TOPLAM ADET-GÜN)')
   autoTable(doc, {
     startY: y,
-    head: [['Ekipman', 'Toplam Adet-Gün']],
-    body: data.equipment?.length ? data.equipment.map(e => [e.type, String(e.total)]) : [['—', 'Dönemde aktif ekipman bulunmamaktadır.']],
+    head: [['Ekipman', day ? 'Adet' : 'Toplam Adet-Gün']],
+    body: data.equipment?.length ? data.equipment.map(e => [e.type.replaceAll('_', ' '), String(e.total)]) : [['—', day ? 'Makine girilmemiş.' : 'Dönemde aktif ekipman bulunmamaktadır.']],
     styles: { font: 'Roboto', fontSize: 8, cellPadding: 2.5, textColor: BRAND.dark, lineColor: BRAND.border, lineWidth: 0.1 },
     headStyles: { font: 'Roboto', fillColor: BRAND.primary, textColor: BRAND.white, fontStyle: 'bold' },
     columnStyles: { 1: { halign: 'center' } },
@@ -775,14 +776,16 @@ export async function exportPeriodReportPdf(project, periodLabel, periodRangeLab
   y = doc.lastAutoTable.finalY + 6
 
   y = ensureSpace(y, 30)
-  y = sectionTitle(y, 'C', 'DÖNEMDE TAMAMLANAN İŞLER')
+  y = sectionTitle(y, 'C', day ? 'YAPILAN VE PLANLANAN İŞLER' : 'DÖNEMDE TAMAMLANAN İŞLER')
   autoTable(doc, {
     startY: y,
-    head: [['#', 'İş Kalemi']],
-    body: data.completedTasks?.length ? data.completedTasks.map((t, i) => [String(i + 1), t]) : [['—', 'Dönemde tamamlanan iş kaydı bulunmamaktadır.']],
+    head: [day ? ['', 'İş'] : ['#', 'İş Kalemi']],
+    body: day
+      ? [...data.completedTasks.map(t => ['Yapıldı', t]), ...day.plannedTasks.map(t => ['Yarın', t]), ...(data.completedTasks.length + day.plannedTasks.length ? [] : [['—', 'İş yazılmamış.']])]
+      : data.completedTasks?.length ? data.completedTasks.map((t, i) => [String(i + 1), t]) : [['—', 'Dönemde tamamlanan iş kaydı bulunmamaktadır.']],
     styles: { font: 'Roboto', fontSize: 8, cellPadding: 2.5, textColor: BRAND.dark, lineColor: BRAND.border, lineWidth: 0.1 },
     headStyles: { font: 'Roboto', fillColor: BRAND.secondary, textColor: BRAND.white, fontStyle: 'bold' },
-    columnStyles: { 0: { cellWidth: 10, halign: 'center' } },
+    columnStyles: { 0: { cellWidth: day ? 18 : 10, halign: 'center' } },
     alternateRowStyles: { fillColor: BRAND.lightBg },
     margin: { left: 14, right: 14 },
     didDrawPage: drawFooter,
@@ -790,11 +793,11 @@ export async function exportPeriodReportPdf(project, periodLabel, periodRangeLab
   y = doc.lastAutoTable.finalY + 6
 
   y = ensureSpace(y, 40)
-  y = sectionTitle(y, 'D', 'İLERLEME DURUMU (DÖNEM BAŞI → DÖNEM SONU)')
+  y = sectionTitle(y, 'D', day ? 'İLERLEME DURUMU' : 'İLERLEME DURUMU (DÖNEM BAŞI → DÖNEM SONU)')
   const fmt = v => Number(v || 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 })
   autoTable(doc, {
     startY: y,
-    head: [['İş Kalemi', 'Birim', 'Hedef', 'Dönem Başı', 'Dönem İçi', 'Dönem Sonu', '%']],
+    head: [['İş Kalemi', 'Birim', 'Hedef', ...(day ? ['Önceki', 'Bugün', 'Toplam'] : ['Dönem Başı', 'Dönem İçi', 'Dönem Sonu']), '%']],
     body: data.progressItems?.length
       ? data.progressItems.map(it => [it.name, it.unit || '', fmt(it.target), fmt(it.before), fmt(it.added), fmt(it.after), `%${it.pct}`])
       : [['—', '', '', '', '', '', '']],
@@ -817,7 +820,7 @@ export async function exportPeriodReportPdf(project, periodLabel, periodRangeLab
     head: [['Tarih', 'Tip', 'Not']],
     body: data.notes?.length
       ? data.notes.map(n => [n.date ? new Date(n.date).toLocaleDateString('tr-TR') : '—', n.type, n.text])
-      : [['—', '—', 'Dönemde kayda değer bir not bulunmamaktadır.']],
+      : [['—', '—', day ? 'Not yazılmamış.' : 'Dönemde kayda değer bir not bulunmamaktadır.']],
     styles: { font: 'Roboto', fontSize: 8, cellPadding: 2.5, textColor: BRAND.dark, lineColor: BRAND.border, lineWidth: 0.1 },
     headStyles: { font: 'Roboto', fillColor: BRAND.primary, textColor: BRAND.white, fontStyle: 'bold' },
     columnStyles: { 0: { cellWidth: 22 }, 1: { cellWidth: 32 } },
@@ -827,8 +830,8 @@ export async function exportPeriodReportPdf(project, periodLabel, periodRangeLab
   })
 
   if (data.photos?.length) {
-    doc.addPage()
-    y = 20
+    if (day) y = ensureSpace(y, 60)
+    else { doc.addPage(); y = 20 }
     y = sectionTitle(y, 'F', 'SAHA FOTOĞRAFLARI')
     y += 4
     const uw = W - 28
@@ -836,20 +839,24 @@ export async function exportPeriodReportPdf(project, periodLabel, periodRangeLab
     const imgH = imgW * 0.72
     let x = 14
     for (let i = 0; i < data.photos.length; i++) {
-      const url = storagePublicUrl('saha-fotolari', data.photos[i])
-      const dataUrl = await fetchImageAsDataUrl(url)
+      const dataUrl = await fetchImageAsDataUrl(data.photos[i])
       if (dataUrl) {
-        try { doc.addImage(dataUrl, 'JPEG', x, y, imgW, imgH) } catch { /* bozuk goruntu, atla */ }
+        try {
+          // Oran korunur; dikey fotoğraf kutuya sığdırılır.
+          const p = doc.getImageProperties(dataUrl)
+          const k = Math.min(imgW / p.width, imgH / p.height)
+          doc.addImage(dataUrl, p.fileType, x + (imgW - p.width * k) / 2, y + (imgH - p.height * k) / 2, p.width * k, p.height * k)
+        } catch { /* bozuk goruntu, atla */ }
       }
       doc.setDrawColor(...BRAND.border)
       doc.rect(x, y, imgW, imgH)
-      if ((i + 1) % 3 === 0) { x = 14; y += imgH + 3 } else { x += imgW + 3 }
+      if ((i + 1) % 3 === 0) { x = 14; y = i + 1 < data.photos.length ? ensureSpace(y + imgH + 3, imgH) : y } else { x += imgW + 3 }
     }
   }
 
   drawFooter()
   const safeName = projAd.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_ÇçĞğİıÖöŞşÜü]/g, '')
-  doc.save(`FonsSolar_${safeName}_${periodLabel}IlerlemeRaporu_${fileDate()}.pdf`)
+  doc.save(`FonsSolar_${safeName}_${day ? `GunlukRapor_${periodRangeLabel.replace(/\./g, '-')}` : `${periodLabel}IlerlemeRaporu_${fileDate()}`}.pdf`)
 }
 
 export async function exportPeriodReportExcel(project, periodLabel, periodRangeLabel, data) {

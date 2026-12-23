@@ -134,6 +134,8 @@ Tickets'tan açılır); geri getirilmesi önerilirse kararı hatırlat.
 `__REPORT_NOTES_META__`/`__ISSUE_META__` önekli JSON paketler; ekranda ham JSON
 gösterilmez (`decodeStoredMeta()`). İSG/olay notları kaydediliyor ama gösterilmiyor.
 Cron (hafta içi 06:00) rapor hatırlatması atar.
+İndirmeler: gün/hafta/ay PDF'i tarayıcıda üretilir (`periodReport.js`, `exportUtils.js`); `pdf-service` yalnızca `VITE_PDF_SERVICE_URL` tanımlıysa kullanılır (yayında yok).
+`saha-fotolari` klasörü herkese açık değil, fotoğraf hep imzalı adresle okunur.
 
 ### İş planı ve ilerleme
 - Tek kaynak `project_tasks` (`target_qty`, `unit`, `total_progress`, `progress_pct`).
